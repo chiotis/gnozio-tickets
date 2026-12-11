@@ -220,6 +220,10 @@ test('payments: the webhook GET returns the verification key', function () {
     viva_setup();
     $res = http('GET', '/payments/viva/webhook');
     assert_same(['Key' => 'WEBHOOK-KEY-123'], json_decode($res->body, true));
+    assert_same(['verify', 'key_sent'], array_values(Database::one('SELECT event_type, result FROM webhook_log')));
+    Setting::set('viva.api_key', App\Core\Crypto::encrypt('wrong'));
+    assert_same(503, http('GET', '/payments/viva/webhook')->status, 'wrong Basic credentials: Viva cannot verify us');
+    assert_contains('HTTP 401', (string) Database::one('SELECT error FROM webhook_log ORDER BY id DESC')['error']);
 });
 
 // ---------------------------------------------------------------- returns
@@ -416,10 +420,20 @@ test('settings: payments tab stores Viva secrets encrypted and tests the connect
     assert_same('live', VivaClient::env());
 
     $viva = FakeViva::install();
+    $own = ['status' => 200, 'body' => '{"Key":"WEBHOOK-KEY-123"}'];
+    App\Services\Http\HttpClient::fake(function (string $method, string $url, ...$rest) use ($viva, &$own) {
+        if ($url === 'https://tickets.example.com/payments/viva/webhook') {
+            return ['status' => $own['status'], 'headers' => [], 'body' => $own['body']]; // our own public address
+        }
+        return $viva->handle($method, $url, ...$rest);
+    });
     post('/admin/settings/payments/test');
-    $flash = $_SESSION['_flash'] ?? $_SESSION['flash'] ?? [];
-    assert_contains('credentials work', json_encode($flash, JSON_UNESCAPED_UNICODE));
+    assert_contains('credentials work', json_encode($_SESSION['_flash'] ?? [], JSON_UNESCAPED_UNICODE));
     assert_true(in_array('GET /api/messages/config/token', $viva->calls, true));
+    $_SESSION['_flash'] = [];
+    $own = ['status' => 403, 'body' => '<h1>Forbidden</h1>'];
+    post('/admin/settings/payments/test');
+    assert_contains('answered HTTP 403', json_encode($_SESSION['_flash'] ?? [], JSON_UNESCAPED_UNICODE));
 
     post('/admin/settings/payments', ['viva_env' => 'demo', 'viva_source_code' => '12', 'viva_payment_minutes' => '500']);
     assert_same(['viva_source_code', 'viva_payment_minutes'], array_keys($_SESSION['_errors'] ?? []));
@@ -430,7 +444,15 @@ test('cron: the console command and the dashboard run the payment housekeeping',
     book();
     Database::query('UPDATE bookings SET hold_expires_at = ?', [gmdate('Y-m-d\TH:i:s\Z', time() - 60)]);
     Database::query("UPDATE payments SET status = 'cancelled'");
-    $out = PaymentService::cron();
+    $out = PaymentService::cron('dashboard');
     assert_same(1, $out['expired']);
     assert_true(Setting::get('cron.last_run') !== null);
+    assert_same(null, Setting::get('cron.last_cli_run'), 'the dashboard does not count as a cron job');
+    post('/logout');
+    sign_in_admin();
+    $page = http('GET', '/admin/settings', [], ['tab' => 'system', 'lang' => 'en']);
+    assert_contains('/bin/console cron &gt; /dev/null 2&gt;&amp;1', $page->body);
+    assert_contains('Not set up yet', $page->body);
+    PaymentService::cron('cli');
+    assert_contains('Running, last', http('GET', '/admin/settings', [], ['tab' => 'system'])->body);
 });

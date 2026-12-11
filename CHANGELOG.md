@@ -33,6 +33,21 @@ All notable changes to this project are documented here. The format follows
   bookings per day, top bookers and codes. The admin dashboard lists events with their numbers.
 - Emails: balance received, balance reminder, booking cancelled, custom message.
 
+## [0.5.2] - 2026-12-11
+
+### Added
+- Settings → System shows the exact crontab line for this installation (PHP path and folder)
+  and whether the cron job has run in the last 20 minutes. Runs started by the dashboard no
+  longer count as a working cron job.
+
+## [0.5.1] - 2026-12-11
+
+### Changed
+- Viva's webhook verification (the GET on `/payments/viva/webhook`) is now logged, so
+  Settings → Payments shows whether Viva reached the site and why a verification failed.
+- "Test connection" also opens the site's own webhook address the way Viva does and says what
+  is wrong (not https, unreachable, blocked or the wrong answer).
+
 ## [0.5.0] - 2026-12-11
 
 ### Added
