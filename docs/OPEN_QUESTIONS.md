@@ -9,8 +9,6 @@ Answer inline (or in the linked issue) and move answered items to the bottom wit
 
 ## First client (Island Dance Festival 2027)
 
-- **Q1.** Full Pass has no room step: can one Full Pass booking include several people
-  (choose 1–N attendees), or is it always one person? (Room logic for 3/5-Day is answered below.)
 - **Q6.** Are rooms limited per type (e.g. 12 triples), or is only the Bootcamp limited? How many
   Bootcamp spots?
 - **Q7.** Is the village social party offered as a paid extra for Full Pass / 3-Day? At what price?
@@ -32,6 +30,8 @@ Answer inline (or in the linked issue) and move answered items to the bottom wit
 
 ## Answered
 
+- 2026-12-11. **Q1 (Full Pass)**: a Full Pass booking can include several people (quantity),
+  each with their own attendee card and price; no room or ferry.
 - 2026-12-11. **Q1 (rooms)**: the buyer pays only for the people booked. "1 person in a triple"
   = one form, one price, vendor places them offline; "3 in a triple" = three forms, three prices.
 - 2026-12-11. **Q2 Deposit**: configurable per package, so the 5-Day Love Offer uses 150/person.

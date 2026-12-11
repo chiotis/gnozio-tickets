@@ -230,8 +230,9 @@ The buyer pays only for the people in the booking: "1 person in a shared triple"
 attendee form and one person's price; the vendor places them with others offline. "3 people in
 a triple" means three attendee forms and three people's price (confirmed by the client).
 
-Full Pass skips this step. Its attendee count is 1, or a quantity selector if Q1 says group
-bookings are allowed.
+Full Pass skips this step (no room, no ferry). Instead the buyer picks the **number of
+people** (quantity 1–N, `count_from: quantity`); each person gets an attendee card and pays the
+Full Pass price (confirmed by the client).
 
 ### Step 3: attendees (one card per person)
 
@@ -256,6 +257,7 @@ Booker / discount code (−5 per booking, stackable with the Love Offer), paymen
 | Scenario | Calculation | Total | Due now |
 |---|---|---|---|
 | Full Pass, booked 15/12/26, bootcamp yes, boat yes | 95 + 40 + 90 | 225 | 225 (full only) |
+| Full Pass ×3, booked 10/3/27, 1 of 3 takes boat trip | 3×115 + 90 | 435 | 435 (full only) |
 | 3-Day, single room, booked 10/1/27, deposit | 365 + 25×2 | 415 | 150 |
 | 5-Day, 2 in double, booked 10/2/27, code ANNA, deposit | 2×575 − 5 | 1,145 | 500 |
 | 5-Day Love Offer, 14/2/27, code ANNA, deposit | 2×575 − 80 − 5 | 1,065 | 300 |
