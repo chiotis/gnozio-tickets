@@ -1,0 +1,272 @@
+# Booking form builder and pricing engine
+
+The booking form is the heart of phase 1. Every event has its own form definition. The same
+definition drives three things:
+
+1. **Rendering** the multi-step form in the browser (Alpine.js).
+2. **Validation** on the server (`FormValidator`).
+3. **Pricing** on the server (`PricingEngine`), with the browser running the same rules only to
+   preview the price.
+
+The definition is stored as YAML in `content/events/<slug>/form.yaml` (human-readable, diffable,
+versioned with the event) and edited in the admin with a visual builder that writes the same YAML.
+Every booking stores the **form version hash** it was made with, so later edits never change old
+bookings.
+
+## 1. Structure
+
+```yaml
+version: 1
+currency: EUR
+timezone: Europe/Athens          # all date rules are evaluated in this timezone
+settings:
+  require_login: true            # always true in v1, kept explicit
+  autosave_draft: true
+  hold_minutes: 30               # capacity held while payment is pending
+steps:
+  - id: package
+    title: { el: "Πακέτο", en: "Package" }
+    blocks: [ ... ]
+  - id: room
+    title: { el: "Δωμάτιο", en: "Room" }
+    visible_if: { field: package, in: [three_day, five_day] }
+    blocks: [ ... ]
+  - id: people
+    blocks: [ ... ]
+  - id: extras
+    blocks: [ ... ]
+  - id: review
+    blocks: [ { type: discount_code }, { type: payment_option }, { type: summary }, { type: terms } ]
+```
+
+All labels are `{ el, en }` objects; a plain string means "same in every language".
+
+## 2. Block types
+
+### 2.1 Priced choice blocks
+
+| Type | Purpose | Key properties |
+|---|---|---|
+| `package_select` | Top-level product choice. Exactly one per form. | `options[]` of packages (see §3) |
+| `occupancy_select` | Room / group-size choice that sets **how many attendees** the booking has. | `options[]` with `persons`, `surcharge`, nested `fields` |
+| `option_select` | Any other priced single choice (e.g. flight route, transfer). | `options[]` with `price`, `per` |
+| `addon` | An extra (perk) the buyer can switch on, **free or paid** (`price: 0` shows "Free"). | `price`, `per: person\|booking`, `input: yes_no\|checkbox\|quantity`, `quota`, `required_answer` |
+| `attendees` | Repeater of attendee cards. Count comes from `occupancy_select`, a `quantity` field, or `min/max`. | `count_from`, `fields[]`, `per_person_blocks[]`, `prefill_first_from_account` |
+
+### 2.2 Plain fields
+
+`text`, `textarea`, `email`, `phone` (with country code), `date`, `number`, `select`, `radio`,
+`checkbox`, `yes_no` (explicit Yes / No, no default, so the buyer must choose), `country`,
+`id_document` (type + number, masked in lists), `file` (phase 3), `info` (static rich text,
+supports **bold notices**), `terms` (checkbox with linked text, consent stored with timestamp).
+
+Every field supports: `id`, `label`, `help`, `required`, `visible_if`, `required_if`,
+`validation` (`min`, `max`, `pattern`, `min_age`), `export_label` (column name in Excel),
+`sensitive: true` (masked in the table, excluded from default exports).
+
+### 2.3 Special blocks
+
+`discount_code`, `payment_option` (full vs deposit), `summary` (price breakdown), `terms`.
+
+## 3. Packages and price tiers
+
+```yaml
+- type: package_select
+  id: package
+  options:
+    - id: three_day
+      label: "3-Day Pass"
+      includes: ["Full pass: workshops, shows, parties", "Ferry Piraeus–Island–Piraeus", ...]
+      excludes: ["Drinks", "Boat trip", ...]
+      badge: { el: "ΔΩΡΕΑΝ T-Shirt", en: "FREE T-Shirt" }
+      nights: 2                       # used by per-night surcharges
+      price_per: person
+      tiers:                          # first tier whose 'until' is not passed wins
+        - { label: "Super Early Bird", price: 36000, until: "2026-12-31" }
+        - { label: "Early Bird",       price: 36500, until: "2027-01-31" }
+        - { price: 37500, until: "2027-02-28" }
+        - { price: 38000, until: "2027-03-31" }
+        - { price: 38500, until: "2027-04-30" }
+        - { price: 39500, until: "2027-06-03" }   # after this the package is closed
+      available_from: null
+      available_until: "2027-06-03T23:59:59"
+      payment:
+        full: true
+        deposit: { amount: 15000, per: person }   # fixed, independent of tier
+      quota: null
+```
+
+Rules:
+
+- Every package stops selling at its own `available_until` (or the event's booking close date,
+  whichever is earlier). Nothing sells after it.
+- `until` dates are inclusive and end at 23:59:59 in the form `timezone`.
+- The tier is chosen by the **moment the booking is submitted** (when the buyer leaves for
+  payment), and the total is locked from then on. A booking only counts once its payment
+  (full or deposit) is verified; if payment fails or expires, a new attempt is re-quoted at the
+  tier current at that time. Recording the balance later never re-prices the booking.
+  (Confirmed by the client, 2026-12-11.)
+- The event page and the form show the current price and "Price rises to X on DATE".
+- A package with an availability window (`available_from` / `available_until`) is shown only
+  inside that window. Optional `sort: top` pins it above the others (used for flash offers).
+- `restrict` limits what can be combined, for example `restrict: { occupancy: [double_two], bed: [double] }`.
+
+## 4. Conditional logic
+
+A condition is a small JSON/YAML object, evaluated identically in PHP and JS:
+
+```yaml
+visible_if: { field: package, in: [three_day, five_day] }
+visible_if: { all: [ { field: package, eq: full }, { field: occupancy, ne: single } ] }
+required_if: { field: occupancy, eq: double_two }
+```
+
+Operators: `eq`, `ne`, `in`, `not_in`, `gt`, `lt`, `filled`, `empty`, combined with `all` /
+`any` / `not`. Inside an attendee card, `self.<field>` refers to that attendee's answers.
+Hidden fields are never validated and their values are discarded on the server.
+
+## 5. Pricing engine
+
+`PricingEngine::quote(FormDefinition $form, array $answers, DateTimeImmutable $at, array $codes): Quote`
+
+The engine is pure (no DB access, no clock), so it is easy to test. It produces ordered
+**line items**:
+
+| Order | Line | Example |
+|---|---|---|
+| 1 | Package × persons, at the active tier | 2 × 5-Day Pass @ 575,00 |
+| 2 | Occupancy surcharge (`amount × nights × persons` when `per: person_night`) | Single room 25,00 × 4 nights |
+| 3 | Options and add-ons, per person or per booking | Bootcamp × 1 @ 40,00 |
+| 4 | Package-level fixed discounts (offers) | Love Offer −80,00 |
+| 5 | Discount codes, in priority order, respecting `stackable` | Booker code ANNA −5,00 |
+| 6 | Total (never below 0) | |
+| 7 | Payment plan: due now (full or deposit), balance, balance due date | Deposit 2 × 150,00 = 300,00 |
+
+All amounts are integer cents. Percent discounts round half-up to the cent per line. The quote
+also returns `warnings` (e.g. "only 3 bootcamp places left") and `errors` (e.g. "code not valid
+for this package").
+
+### Discount codes
+
+```yaml
+# stored in the DB (admin UI), not in form.yaml
+code: ANNA
+booker: "Anna P."            # attribution, shown in table and exports
+type: fixed                   # fixed | percent
+amount: 500                   # cents
+per: booking                  # booking | person
+valid_from / valid_until
+packages: [full, three_day, five_day]   # empty = all
+max_uses: null
+stackable: true               # can be combined with other stackable codes
+priority: 10
+```
+
+v1 allows **at most two codes** per booking, and only if both are `stackable`.
+
+### Deposits and balances
+
+- `payment_option` shows "Pay in full" and, if every selected package allows it, "Pay deposit".
+- Deposit = sum of deposit rules (e.g. 150 × persons), capped at the total. The deposit amount
+  is set **per package** (including offer packages), so each can differ (e.g. 5-Day 250, 5-Day
+  Love Offer 150).
+- Balance = total − paid. **The balance is always settled offline, directly with the vendor**
+  (bank transfer, cash, on arrival). The platform never charges the balance online; vendor staff
+  record it in the back office as a manual payment, which moves the booking to `paid`.
+  Each event has a free-text **"Balance payment instructions"** field (textarea, EL/EN), written
+  by the vendor, e.g. "Pay the balance on arrival" or "Transfer the balance to IBAN … by 10 days
+  before the event". It is shown when the buyer chooses the deposit, on the result page, in My
+  bookings and in the deposit confirmation email. An optional balance due date only drives the
+  "overdue" filter and optional reminder emails.
+- The deposit cancellation policy is an `info` block with `style: notice` (bold, highlighted) shown
+  next to the payment choice and repeated in the confirmation email.
+
+## 6. Capacity (quotas)
+
+Every bookable thing can have availability: the event as a whole (max persons), each package,
+each occupancy option and each add-on. Limits are optional; empty means unlimited (the first
+client uses no limits).
+
+A **quota** is a named counter with a limit, defined per event, e.g. `bootcamp: 30`,
+`rooms_triple: 12`. Options and add-ons declare which quota they consume and how much
+(`per: person` or `per: booking`). Rules:
+
+- A booking in `pending_payment` **holds** its quota for `hold_minutes`, then releases it.
+- `confirmed`, `deposit_paid` and `paid` bookings consume quota permanently; `cancelled` releases it.
+- When a quota is full the option shows "Sold out" and is disabled; the server rejects it too.
+- Admins can override (book over the limit) from the back office.
+
+## 7. Server-side flow
+
+1. `GET /e/<slug>/book`: requires login, loads the draft or starts one.
+2. `POST /e/<slug>/book/quote` (AJAX): validates the partial answers and returns the quote, for the
+   live summary. Rate-limited.
+3. `POST /e/<slug>/book`: full validation, re-quote, capacity check and hold, then creates the
+   booking (`pending_payment`) with the answers JSON, attendees rows, line items snapshot and
+   form hash, then creates a Viva order for the amount due now and redirects.
+
+## 8. Reference configuration: Island Dance Festival 2027
+
+The full YAML lives in `tests/fixtures/forms/island-dance-festival.yaml` (to be written in M2)
+and is the main pricing test fixture.
+
+### Step 1: package (per person)
+
+| Package | Includes | Tiers (until → price) | Payment |
+|---|---|---|---|
+| Full Pass | Workshops, shows, parties | 31/12/26 → 95 · 31/1 → 100 · 28/2 → 110 · 31/3 → 115 · 30/4 → 120 · festival → 130 | Full only |
+| 3-Day Pass | Full Pass + ferry (11/6–13/6) + 2 nights B&B + half board + free T-shirt | 360 · 365 · 375 · 380 · 385 · 395 (until 3/6/27) | Full or deposit 150/person |
+| 5-Day Pass | 3-Day + boat trip (10/6) + village social party (9/6) + 4 nights (9/6–13/6), half board Fri–Sat | 560 · 565 · 575 · 580 · 585 · 595 (until 3/6/27) | Full or deposit 250/person |
+| 3-Day Love Offer | Same as 3-Day, only on 14/2/27 00:00–23:59, pinned on top | 3-Day tier price, −50 per booking | Deposit 150/person or full |
+| 5-Day Love Offer | Same as 5-Day, only on 14/2/27, pinned on top | 5-Day tier price, −80 per booking | Deposit 150/person (own deposit setting) or full |
+
+### Step 2: room (3-Day and 5-Day only)
+
+| Option | Attendees | Extra | Extra fields |
+|---|---|---|---|
+| Single room | 1 | +25 per night | none |
+| 1 person in a shared double/triple/quad | 1 | none | "Who would you like to share with?" (text, optional) |
+| 2 people in a double | 2 | none | Bed preference (required): double bed / two singles / no preference |
+| 3 people in a triple | 3 | none | none |
+| 4 people in a quad | 4 | none | none |
+
+Love Offer packages lock this step to "2 people in a double" with bed = double bed.
+
+The buyer pays only for the people in the booking: "1 person in a shared triple" means one
+attendee form and one person's price; the vendor places them with others offline. "3 people in
+a triple" means three attendee forms and three people's price (confirmed by the client).
+
+Full Pass skips this step (no room, no ferry). Instead the buyer picks the **number of
+people** (quantity 1–N, `count_from: quantity`); each person gets an attendee card and pays the
+Full Pass price (confirmed by the client).
+
+### Step 3: attendees (one card per person)
+
+Full name · ID card or passport number (`id_document`, sensitive) · Date of birth · Email ·
+Mobile · T-shirt size (`select`: XS, S, M, L, XL, XXL; required, shown only for packages that
+include the free T-shirt). Card 1 is prefilled from the signed-in account.
+
+### Step 4: extras per attendee (explicit Yes/No, required)
+
+| Add-on | Price | Offered with | Quota |
+|---|---|---|---|
+| 4-hour bootcamp with guest instructor + show | +40 | All packages | none for now (client sets no limits) |
+| Full-day boat trip | +90 | Full Pass only (included in 5-Day; impossible with 3-Day dates) | none |
+
+### Step 5: review
+
+Booker / discount code (−5 per booking, stackable with the Love Offer), payment option, summary,
+**bold notice: "If you cancel by 31 March, the deposit is refunded."**, terms.
+
+### Worked examples (all must be unit tests)
+
+| Scenario | Calculation | Total | Due now |
+|---|---|---|---|
+| Full Pass, booked 15/12/26, bootcamp yes, boat yes | 95 + 40 + 90 | 225 | 225 (full only) |
+| Full Pass ×3, booked 10/3/27, 1 of 3 takes boat trip | 3×115 + 90 | 435 | 435 (full only) |
+| 3-Day, single room, booked 10/1/27, deposit | 365 + 25×2 | 415 | 150 |
+| 5-Day, 2 in double, booked 10/2/27, code ANNA, deposit | 2×575 − 5 | 1,145 | 500 |
+| 5-Day Love Offer, 14/2/27, code ANNA, deposit | 2×575 − 80 − 5 | 1,065 | 300 |
+| 3-Day Love Offer, 14/2/27, code ANNA | 2×375 − 50 − 5 | 695 | 300 or 695 |
+| 5-Day, quad, booked 5/5/27, 2 of 4 take bootcamp, full | 4×595 + 2×40 | 2,460 | 2,460 |
+| Love Offer package on 15/2/27 | Not shown; server rejects | n/a | n/a |

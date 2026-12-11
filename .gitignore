@@ -1,0 +1,15 @@
+# Runtime data of an installation (never commit)
+/storage/*
+!/storage/.gitkeep
+/content/*
+!/content/.gitkeep
+config.local.php
+
+# Build and tooling
+/node_modules/
+/public/assets/css/app.css
+/dist/
+.DS_Store
+__MACOSX/
+.idea/
+.vscode/
