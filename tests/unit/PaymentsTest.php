@@ -444,7 +444,15 @@ test('cron: the console command and the dashboard run the payment housekeeping',
     book();
     Database::query('UPDATE bookings SET hold_expires_at = ?', [gmdate('Y-m-d\TH:i:s\Z', time() - 60)]);
     Database::query("UPDATE payments SET status = 'cancelled'");
-    $out = PaymentService::cron();
+    $out = PaymentService::cron('dashboard');
     assert_same(1, $out['expired']);
     assert_true(Setting::get('cron.last_run') !== null);
+    assert_same(null, Setting::get('cron.last_cli_run'), 'the dashboard does not count as a cron job');
+    post('/logout');
+    sign_in_admin();
+    $page = http('GET', '/admin/settings', [], ['tab' => 'system', 'lang' => 'en']);
+    assert_contains('/bin/console cron &gt; /dev/null 2&gt;&amp;1', $page->body);
+    assert_contains('Not set up yet', $page->body);
+    PaymentService::cron('cli');
+    assert_contains('Running, last', http('GET', '/admin/settings', [], ['tab' => 'system'])->body);
 });

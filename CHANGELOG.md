@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-11
+
+### Added
+- Settings → System shows the exact crontab line for this installation (PHP path and folder)
+  and whether the cron job has run in the last 20 minutes. Runs started by the dashboard no
+  longer count as a working cron job.
+
 ## [0.5.1] - 2026-12-11
 
 ### Changed
