@@ -2,14 +2,12 @@
 
 Answer inline (or in the linked issue) and move answered items to the bottom with the date.
 
-- **P3 PDF confirmation** (M3): a PDF with Greek text needs an embedded Unicode font (e.g.
-  DejaVu Sans, ~700 KB, free licence) vendored into `system/Vendor/`, which needs the owner's OK
-  (AGENTS.md). Until then the confirmation email carries everything (summary, attendees, amounts,
-  balance instructions, calendar link) and links to the booking page, which prints well. Add the
-  font and a minimal PDF writer, or keep the printable page only?
+No open questions right now.
 
 ## Answered
 
+- 2026-12-11. **P3 PDF confirmation**: not for now. Buyers get the confirmation email and the
+  booking page; the PDF comes with the QR tickets (M7), together with the Unicode font it needs.
 - 2026-12-11. **L3 License**: MIT.
 - 2026-12-11. **L4 Hosting**: first installation on a VPS with PHP 8.5 and cron. Minimum stays
   PHP 8.2; CI tests 8.2 and 8.5.

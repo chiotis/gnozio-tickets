@@ -49,7 +49,8 @@ Brought forward so test installations follow development with one click (ADR 000
   cron reconcile, `webhook_log`, settings page with connection test.
 - Booking statuses, quota conversion, `conflict` handling.
 - Emails: confirmed, deposit confirmed (with bold cancellation notice and offline balance
-  instructions), received/pending; PDF confirmation (waiting on OPEN_QUESTIONS P3).
+  instructions), received/pending; the booking page replaces a PDF
+  confirmation for now (PDF moved to M7).
 - My bookings (list + detail).
 - ✅ On the Viva demo environment: full payment and deposit both end as confirmed bookings with
   emails; duplicate webhooks and Viva downtime are handled.
@@ -83,7 +84,8 @@ The one-click updater (M1.5) keeps that installation current.
 
 ## Phase 2: Tickets
 
-- **M7 QR tickets** (`v1.2.0`): ticket types, quantities, QR generation, PDF and ticket page,
+- **M7 QR tickets** (`v1.2.0`): ticket types, quantities, QR generation, PDF and ticket page
+  (with a vendored Unicode font for Greek), PDF booking confirmation attached to the email,
   optional QR per attendee for registrations.
 - **M8 Check-in** (`v1.3.0`): scanner PWA, check-in lists per activity, offline mode, live
   counters.
