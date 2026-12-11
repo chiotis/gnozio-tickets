@@ -26,6 +26,28 @@ final class Booking
         return Database::one('SELECT * FROM bookings WHERE ref = ?', [strtoupper($ref)]);
     }
 
+    public static function eventSlug(array $booking): ?string
+    {
+        $row = Database::one('SELECT slug FROM events_index WHERE id = ?', [$booking['event_id']]);
+        return $row !== null ? (string) $row['slug'] : null;
+    }
+
+    public static function event(array $booking): ?array
+    {
+        $slug = self::eventSlug($booking);
+        return $slug !== null ? Event::find($slug) : null;
+    }
+
+    /** A user's bookings, newest first, with the event title. */
+    public static function forUser(int $userId): array
+    {
+        return Database::all(
+            "SELECT b.*, e.slug AS event_slug, e.starts_at AS event_starts_at FROM bookings b LEFT JOIN events_index e ON e.id = b.event_id
+             WHERE b.user_id = ? AND b.status <> 'expired' ORDER BY b.created_at DESC, b.id DESC",
+            [$userId]
+        );
+    }
+
     public static function items(int $bookingId): array
     {
         return Database::all('SELECT * FROM booking_items WHERE booking_id = ? ORDER BY id', [$bookingId]);

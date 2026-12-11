@@ -8,6 +8,8 @@
  * - data-repeater: add/remove rows from a <template> whose names hold __INDEX__.
  * - data-embed: replace a placeholder with an iframe on click (videos load only on demand).
  * - data-lightbox: open gallery images in a <dialog id="lightbox">.
+ * - data-poll-status="<url>": while a payment is being confirmed, ask <url> every few seconds and
+ *   reload the page once the status changes (gives up after about two minutes).
  * Inline scripts and onclick attributes are blocked by the Content-Security-Policy; use data attributes.
  */
 (function () {
@@ -201,6 +203,31 @@
         if (event.key === 'ArrowLeft') showLightbox(lightboxIndex - 1);
         if (event.key === 'ArrowRight') showLightbox(lightboxIndex + 1);
     });
+
+    var poller = document.querySelector('[data-poll-status]');
+    if (poller && window.fetch) {
+        var pollUrl = poller.getAttribute('data-poll-status');
+        var startStatus = poller.getAttribute('data-status');
+        var tries = 0;
+        var poll = function () {
+            tries++;
+            fetch(pollUrl, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (data && data.status && data.status !== startStatus) {
+                        window.location.replace(window.location.pathname);
+                    } else if (tries < 40) {
+                        setTimeout(poll, 3000);
+                    } else {
+                        poller.setAttribute('data-timed-out', '');
+                        var late = document.querySelector('[data-poll-late]');
+                        if (late) late.classList.remove('hidden');
+                    }
+                })
+                .catch(function () { if (tries < 40) setTimeout(poll, 5000); });
+        };
+        setTimeout(poll, 2000);
+    }
 
     window.GT = { toast: showToast, openCanvas: openCanvas, closeCanvas: closeCanvas };
 })();

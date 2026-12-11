@@ -99,12 +99,13 @@ discount_codes   id, event_id NULL, code (unique per event), booker, type, amoun
                  valid_from, valid_until, packages_json, max_uses, used_count, stackable, priority, active
 quota_usage      booking_id, event_id, key, quantity   -- limits live in form.yaml; usage is derived (ADR 0009)
 payments         id, booking_id, kind (deposit|full|balance|manual|refund[phase 3]), method (viva|bank|cash|other),
-                 status (pending|succeeded|failed|refunded), amount_cents, currency,
-                 viva_order_code, viva_transaction_id, raw_json, recorded_by, paid_at, created_at
+                 status (pending|succeeded|failed|cancelled|expired|refunded), amount_cents, currency,
+                 viva_order_code, viva_transaction_id, raw_json, recorded_by, expires_at, paid_at,
+                 created_at, updated_at
 tags, booking_tags
 notes            id, booking_id, user_id, body, created_at
 audit_log        id, user_id, entity, entity_id, action, diff_json, ip, created_at
-webhook_log      id, source, event_type, payload, processed_at, error, created_at
+webhook_log      id, source, event_type, payload, result, processed_at, error, created_at
 email_log        id, booking_id NULL, to, subject, template, status, error, created_at
 saved_views      id, user_id NULL (shared if NULL), event_id NULL, name, query_json
 settings         key, value_json
@@ -118,11 +119,14 @@ Sensitive columns (`id_doc_number`) are encrypted at rest with AES-256-GCM (`ope
 ## 5. Background work without a queue
 
 Shared hosting often has only cron. `bin/console cron` runs every 5 minutes (or a "poor man's
-cron" triggered by admin page loads if cron is not available) and:
+cron" runs when staff open the dashboard and the last run is over 10 minutes old) and:
 
-- expires `pending_payment` bookings past their hold and releases quotas;
-- reconciles pending Viva orders by polling Retrieve Order (safety net for missed webhooks);
-- sends queued emails (bulk sends are queued, not sent inline);
+- reconciles Viva orders whose payment window ended by asking Viva for the order's transactions
+  (safety net for missed webhooks): paid → confirmed, unpaid → payment expired;
+- expires `pending_payment` bookings past their hold with no payment in flight (quotas are
+  derived, so this only changes the status);
+- sends "we are waiting for your payment" (`booking_received`) once, 15 minutes after booking;
+- sends queued emails (bulk sends are queued, not sent inline; M4);
 - checks GitHub for a new release once a day.
 
 ## 6. Front-end

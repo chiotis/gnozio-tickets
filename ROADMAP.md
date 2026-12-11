@@ -49,7 +49,7 @@ Brought forward so test installations follow development with one click (ADR 000
   cron reconcile, `webhook_log`, settings page with connection test.
 - Booking statuses, quota conversion, `conflict` handling.
 - Emails: confirmed, deposit confirmed (with bold cancellation notice and offline balance
-  instructions), received/pending; PDF confirmation.
+  instructions), received/pending; PDF confirmation (waiting on OPEN_QUESTIONS P3).
 - My bookings (list + detail).
 - ✅ On the Viva demo environment: full payment and deposit both end as confirmed bookings with
   emails; duplicate webhooks and Viva downtime are handled.

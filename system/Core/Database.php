@@ -71,4 +71,22 @@ final class Database
     {
         return self::query($sql, $params)->fetchAll();
     }
+
+    /**
+     * Run $fn inside BEGIN IMMEDIATE, so only one writer decides at a time (quota, payments).
+     * Keep network calls outside. Returns what $fn returns; rolls back on any exception.
+     */
+    public static function immediate(callable $fn): mixed
+    {
+        $pdo = self::pdo();
+        $pdo->exec('BEGIN IMMEDIATE');
+        try {
+            $result = $fn();
+            $pdo->exec('COMMIT');
+            return $result;
+        } catch (\Throwable $e) {
+            $pdo->exec('ROLLBACK');
+            throw $e;
+        }
+    }
 }

@@ -11,6 +11,9 @@ namespace App\Core;
  */
 final class Csp
 {
+    /** "Continue to payment" posts a form whose answer redirects to Viva's checkout page. */
+    public const FORM_TARGETS = ['https://accounts.google.com', 'https://www.vivapayments.com', 'https://demo.vivapayments.com'];
+
     public const FRAMES = ['https://www.openstreetmap.org', 'https://www.youtube-nocookie.com', 'https://player.vimeo.com'];
 
     private static ?string $nonce = null;
@@ -23,7 +26,14 @@ final class Csp
     public static function header(): string
     {
         return "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'nonce-" . self::nonce() . "'; "
-            . 'frame-src ' . implode(' ', self::FRAMES) . "; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com";
+            . 'frame-src ' . implode(' ', self::FRAMES) . "; frame-ancestors 'none'; base-uri 'self'; form-action 'self' " . implode(' ', self::FORM_TARGETS) . self::fakeViva();
+    }
+
+    /** The fake Viva of local development, when configured. */
+    private static function fakeViva(): string
+    {
+        $fake = (string) Config::get('viva.fake_base', '');
+        return preg_match('#^https?://[^/\s;\']+#', $fake, $m) ? ' ' . $m[0] : '';
     }
 
     public static function reset(): void

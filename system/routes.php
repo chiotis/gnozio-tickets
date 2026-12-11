@@ -23,6 +23,7 @@ use App\Controllers\Public\HomeController;
 use App\Controllers\Public\InstallController;
 use App\Controllers\Public\MediaController;
 use App\Controllers\Public\PageController;
+use App\Controllers\Public\PaymentController;
 
 $router->get('/install', [InstallController::class, 'show']);
 $router->post('/install', [InstallController::class, 'store']);
@@ -34,6 +35,14 @@ $router->get('/e/{slug}/book', [BookingController::class, 'show'], ['auth']);
 $router->post('/e/{slug}/book/quote', [BookingController::class, 'quote'], ['auth']);
 $router->post('/e/{slug}/book', [BookingController::class, 'submit'], ['auth']);
 $router->get('/bookings/{ref}', [BookingController::class, 'result'], ['auth']);
+$router->get('/bookings/{ref}/status', [PaymentController::class, 'status'], ['auth']);
+$router->post('/bookings/{ref}/pay', [PaymentController::class, 'pay'], ['auth']);
+
+// Viva Smart Checkout: return pages and the webhook (no CSRF: Viva calls it, and it trusts nothing it is sent)
+$router->get('/payments/viva/success', [PaymentController::class, 'success'], ['auth']);
+$router->get('/payments/viva/failure', [PaymentController::class, 'failure'], ['auth']);
+$router->get('/payments/viva/webhook', [PaymentController::class, 'webhookKey']);
+$router->add('POST', '/payments/viva/webhook', [PaymentController::class, 'webhook']);
 $router->get('/e/{slug}/calendar.ics', [EventController::class, 'calendar']);
 $router->get('/media/events/{slug}/{file}', [MediaController::class, 'event']);
 $router->get('/terms', [PageController::class, 'terms']);
@@ -80,6 +89,7 @@ $router->post('/admin/codes/{id}/delete', [CodesController::class, 'destroy'], [
 $router->post('/admin/codes/{id}', [CodesController::class, 'update'], ['auth', 'role:admin']);
 $router->get('/admin/settings', [SettingsController::class, 'index'], ['auth', 'role:admin']);
 $router->post('/admin/settings/email/test', [SettingsController::class, 'testEmail'], ['auth', 'role:admin']);
+$router->post('/admin/settings/payments/test', [SettingsController::class, 'testViva'], ['auth', 'role:admin']);
 $router->post('/admin/settings/updates/check', [UpdatesController::class, 'check'], ['auth', 'role:admin']);
 $router->post('/admin/settings/updates/apply', [UpdatesController::class, 'apply'], ['auth', 'role:superadmin']);
 $router->post('/admin/settings/{tab}', [SettingsController::class, 'update'], ['auth', 'role:admin']);

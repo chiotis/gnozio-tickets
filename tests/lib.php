@@ -8,6 +8,8 @@ use App\Core\Database;
 use App\Core\Migrator;
 use App\Models\Setting;
 
+require __DIR__ . '/FakeViva.php';
+
 final class TestRegistry
 {
     /** @var list<array{string, callable}> */
@@ -129,6 +131,13 @@ function http(string $method, string $path, array $post = [], array $query = [],
 {
     \App\Core\Auth::reset();
     return \App\Core\App::handle(new \App\Core\Request($method, $path, $query, $post, $server + ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_HOST' => 'tickets.test'], $cookies));
+}
+
+/** A request with a raw body and no session token, as a webhook arrives. */
+function http_raw(string $method, string $path, string $body): \App\Core\Response
+{
+    \App\Core\Auth::reset();
+    return \App\Core\App::handle(new \App\Core\Request($method, $path, [], [], ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_HOST' => 'tickets.test'], [], [], $body));
 }
 
 /** A POST with the session's CSRF token. */

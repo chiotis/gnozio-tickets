@@ -2,7 +2,11 @@
 
 Answer inline (or in the linked issue) and move answered items to the bottom with the date.
 
-No open questions right now.
+- **P3 PDF confirmation** (M3): a PDF with Greek text needs an embedded Unicode font (e.g.
+  DejaVu Sans, ~700 KB, free licence) vendored into `system/Vendor/`, which needs the owner's OK
+  (AGENTS.md). Until then the confirmation email carries everything (summary, attendees, amounts,
+  balance instructions, calendar link) and links to the booking page, which prints well. Add the
+  font and a minimal PDF writer, or keep the printable page only?
 
 ## Answered
 

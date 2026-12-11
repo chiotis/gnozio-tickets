@@ -41,6 +41,20 @@ final class EventForm
         }
     }
 
+    /** The form a booking was made with (forms/<hash>.yaml), or null when it is gone or broken. */
+    public static function version(string $slug, string $hash): ?FormDefinition
+    {
+        $file = Event::dir($slug) . '/forms/' . (preg_match('/^[a-f0-9]{64}$/', $hash) ? $hash : 'x') . '.yaml';
+        if (!is_file($file)) {
+            return null;
+        }
+        try {
+            return FormDefinition::fromYaml((string) file_get_contents($file));
+        } catch (FormException) {
+            return null;
+        }
+    }
+
     /** Validate and save. Throws FormException and writes nothing when the YAML is invalid. */
     public static function save(string $slug, string $yaml): FormDefinition
     {

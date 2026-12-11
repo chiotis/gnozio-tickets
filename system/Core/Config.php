@@ -19,6 +19,11 @@ final class Config
         self::$items = array_replace_recursive($defaults, is_array($local) ? $local : []);
     }
 
+    public static function all(): array
+    {
+        return self::$items;
+    }
+
     public static function set(array $items): void
     {
         self::$items = $items;

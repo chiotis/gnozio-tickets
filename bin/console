@@ -13,6 +13,7 @@ declare(strict_types=1);
  *   php bin/console release:notes [version]       print the CHANGELOG section of a version
  *   php bin/console update:check                  look for a newer release on GitHub
  *   php bin/console update [--yes]                download and install the newest release
+ *   php bin/console cron                          payments: reconcile Viva orders, expire holds, send notices (every 5 min)
  *   php bin/console version                       print the version
  */
 
@@ -166,6 +167,13 @@ switch ($command) {
             }
             fail($e->rolledBack ? 'Update failed; the previous version was restored.' : 'Update failed: ' . $e->getMessage());
         }
+        break;
+
+    case 'cron':
+        requireInstalled();
+        $result = \App\Services\Payments\PaymentService::cron();
+        $line = implode(' ', array_map(static fn ($k, $v) => "{$k}={$v}", array_keys($result), $result));
+        out(array_sum($result) > 0 ? $line : 'Nothing to do.');
         break;
 
     case 'version':

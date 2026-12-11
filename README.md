@@ -4,8 +4,8 @@ A lightweight, self-hosted event booking and ticketing platform. One installatio
 vendor (an organiser, agency or venue), who creates events, publishes a page for each, and takes
 bookings through a configurable registration form with live pricing and online payment.
 
-> **Status: early development (v0.1.0, milestone M0).** The foundation is in place: installer,
-> staff sign-in, settings, tests, CI and releases. Events and bookings come next; see
+> **Status: early development (v0.5.0, milestone M3).** Events, buyer accounts, the booking form
+> with live pricing and Viva payments work; the back-office bookings table comes next; see
 > [ROADMAP.md](ROADMAP.md).
 
 ## Install (hosting)
@@ -18,6 +18,9 @@ bookings through a configurable registration form with live pricing and online p
 3. Make `storage/` and `content/` writable by PHP.
 4. Open the site in a browser. The installer checks the server, then asks for the site name and
    your administrator account.
+5. Add a cron job every 5 minutes: `php /path/to/bin/console cron` (payment reconcile, expiry,
+   reminders). Without cron, the admin dashboard runs the same work when staff open it.
+6. Settings → Payments: enter the Viva credentials and paste the shown addresses into Viva.
 
 Requirements: PHP 8.2+ with `pdo_sqlite`, `curl`, `openssl`, `mbstring`, `json`, `zip`, `gd`
 (or `imagick`); `intl` and `sodium` recommended.
