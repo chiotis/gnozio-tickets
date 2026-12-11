@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-11
+
+### Removed
+- The "Balance overdue" filter and red balance highlight in the bookings table: balances are
+  settled offline and are never overdue.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added

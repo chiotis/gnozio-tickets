@@ -33,7 +33,6 @@ final class BookingQuery
     public string $occupancy = '';
     public string $addon = '';
     public string $pay = '';
-    public bool $overdue = false;
     public string $code = '';
     public string $booker = '';
     public string $from = '';
@@ -61,7 +60,6 @@ final class BookingQuery
         $q->occupancy = preg_match('/^[a-z0-9_]{1,64}$/', $str('occupancy')) ? $str('occupancy') : '';
         $q->addon = preg_match('/^[a-z0-9_]{1,64}$/', $str('addon')) ? $str('addon') : '';
         $q->pay = in_array($str('pay'), self::PAY_STATES, true) ? $str('pay') : '';
-        $q->overdue = $str('overdue') === '1';
         $q->code = mb_strtoupper($str('code', 40));
         $q->booker = $str('booker');
         $q->from = preg_match('/^\d{4}-\d{2}-\d{2}$/', $str('from')) ? $str('from') : '';
@@ -81,7 +79,7 @@ final class BookingQuery
     {
         $out = [
             'q' => $this->q, 'event' => $this->event, 'status' => implode(',', $this->status), 'package' => implode(',', $this->package),
-            'occupancy' => $this->occupancy, 'addon' => $this->addon, 'pay' => $this->pay, 'overdue' => $this->overdue ? '1' : '',
+            'occupancy' => $this->occupancy, 'addon' => $this->addon, 'pay' => $this->pay,
             'code' => $this->code, 'booker' => $this->booker, 'from' => $this->from, 'to' => $this->to, 'tier' => $this->tier,
             'notes' => $this->notes ? '1' : '', 'tag' => $this->tag,
             'sort' => $this->sort === 'created' ? '' : $this->sort, 'dir' => $this->dir === 'desc' ? '' : $this->dir,
@@ -113,9 +111,8 @@ final class BookingQuery
     }
 
     /** @return array{0: string, 1: array} WHERE clause (without the keyword) and its parameters */
-    public function where(?string $now = null): array
+    public function where(): array
     {
-        $now ??= now_utc();
         $w = [];
         $p = [];
         if ($this->only !== []) {
@@ -155,10 +152,6 @@ final class BookingQuery
             'over' => 'b.paid_cents > b.total_cents',
             default => '1 = 1',
         };
-        if ($this->overdue) {
-            $w[] = "b.paid_cents < b.total_cents AND b.balance_due_at IS NOT NULL AND b.balance_due_at < ? AND b.status IN ('deposit_paid', 'confirmed', 'conflict')";
-            $p[] = $now;
-        }
         if ($this->code !== '') {
             $w[] = 'EXISTS (SELECT 1 FROM booking_codes c WHERE c.booking_id = b.id AND c.code = ? COLLATE NOCASE)';
             $p[] = $this->code;

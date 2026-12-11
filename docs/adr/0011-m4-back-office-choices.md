@@ -28,8 +28,8 @@ reports. A few details were open or differ from the first draft of the spec.
 - **Exports follow the table filter.** Rooming and add-on lists default to confirmed bookings
   only. The XLSX writer is our own (~150 lines, `zip` extension only); no vendored library.
 - **Deferred**: *Change booking* (re-quote with price difference), group-by in the table,
-  duplicate / create on behalf of a buyer, and the "balance overdue" date (see OPEN_QUESTIONS
-  Q16). The PDF confirmation stays with M7 (ADR 0010).
+  and duplicate / create on behalf of a buyer. Balances are never overdue (OPEN_QUESTIONS Q16),
+  so there is no due date or overdue filter. The PDF confirmation stays with M7 (ADR 0010).
 
 ## Consequences
 Every staff change leaves an audit row with who, when and what. The table, panel and exports

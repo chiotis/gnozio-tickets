@@ -21,7 +21,7 @@ event-specific columns).
 | Persons | Count, hover lists attendee names |
 | Total | Formatted money |
 | Paid | Amount + progress bar (deposit vs full) |
-| Balance | Highlighted red if overdue |
+| Balance | Total − paid; never "overdue" (paid offline, see BOOKING_FORM §5) |
 | Status | Badge (see §3) |
 | Add-ons | Compact badges (e.g. Bootcamp ×1) |
 | Code / booker | Discount code and its booker |
@@ -46,7 +46,7 @@ filter asks for them.
 ### Filters (hidden behind the Filter button, phpFlat pattern)
 
 Event · Status (multi) · Package (multi) · Room/occupancy · Add-on taken (e.g. Bootcamp = yes) ·
-Payment state (unpaid / deposit paid / paid in full / overpaid) · Balance overdue ·
+Payment state (unpaid / deposit paid / paid in full / overpaid) ·
 Discount code / booker · Created date range · Price tier · Has notes · Checked in (phase 2).
 
 - Active filters show as removable chips above the table.

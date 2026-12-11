@@ -18,7 +18,6 @@ $lbl = 'mb-1 block text-xs font-medium text-gray-600';
 $btn = 'inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50';
 $eventSel = $query->event;
 $isAdmin = Auth::hasRole('admin');
-$now = now_utc();
 $filtered = $query->filtered();
 $pages = max(1, (int) ceil($totals['bookings'] / $query->per));
 $cur = $rows[0]['currency'] ?? 'EUR';
@@ -63,7 +62,6 @@ foreach ($query->package as $p) {
 $query->occupancy !== '' && $chip($occupancyOptions[$query->occupancy] ?? $query->occupancy, ['occupancy' => '']);
 $query->addon !== '' && $chip('+ ' . ($addonOptions[$query->addon] ?? $query->addon), ['addon' => '']);
 $query->pay !== '' && $chip(t('bookings.pay_state.' . $query->pay), ['pay' => '']);
-$query->overdue && $chip(t('bookings.filter.overdue'), ['overdue' => '']);
 $query->code !== '' && $chip(t('bookings.col.code') . ': ' . $query->code, ['code' => '']);
 $query->booker !== '' && $chip(t('bookings.col.booker') . ': ' . $query->booker, ['booker' => '']);
 $query->from !== '' && $chip(t('bookings.filter.from') . ' ' . $query->from, ['from' => '']);
@@ -84,7 +82,7 @@ $sortLink = static function (string $key, string $label) use ($query): string {
 };
 $right = ['persons', 'total', 'paid', 'balance'];
 
-$cell = static function (string $col, array $b) use ($addons, $attendees, $now): string {
+$cell = static function (string $col, array $b) use ($addons, $attendees): string {
     $money = static fn (int $c): string => e(money($c, (string) $b['currency']));
     $balance = (int) $b['total_cents'] - (int) $b['paid_cents'];
     if (str_starts_with($col, 'f:')) {
@@ -111,7 +109,7 @@ $cell = static function (string $col, array $b) use ($addons, $attendees, $now):
         'total' => $money((int) $b['total_cents']),
         'paid' => $money((int) $b['paid_cents']) . ((int) $b['total_cents'] > 0 ? '<span class="mt-1 block h-1 w-full overflow-hidden rounded bg-gray-100"><span class="block h-1 ' . ($balance <= 0 ? 'bg-green-500' : 'bg-sky-500') . '" data-width="' . min(100, (int) round(100 * (int) $b['paid_cents'] / max(1, (int) $b['total_cents']))) . '"></span></span>' : ''),
         'balance' => $balance > 0 && !in_array($b['status'], ['cancelled', 'expired'], true)
-            ? '<span class="font-semibold ' . (($b['balance_due_at'] ?? null) !== null && $b['balance_due_at'] < $now ? 'text-red-700' : 'text-gray-900') . '">' . $money($balance) . '</span>'
+            ? '<span class="font-semibold text-gray-900">' . $money($balance) . '</span>'
             : '<span class="text-gray-400">–</span>',
         'status' => View::partial('status-badge', ['status' => $b['status']]),
         'tags' => implode(' ', array_map(static fn ($t) => '<span class="inline-block whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">' . e(trim($t)) . '</span>', array_filter(explode(',', (string) $b['tags'])))),
@@ -211,13 +209,12 @@ $cell = static function (string $col, array $b) use ($addons, $attendees, $now):
                     <select id="f-tag" name="tag" class="<?= $input ?>"><option value=""><?= e(t('app.all')) ?></option>
                         <?php foreach ($tags as $tg): ?><option value="<?= e($tg) ?>"<?= mb_strtolower($tg) === mb_strtolower($query->tag) ? ' selected' : '' ?>><?= e($tg) ?></option><?php endforeach; ?>
                     </select></div>
-                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="overdue" value="1" class="h-4 w-4"<?= $query->overdue ? ' checked' : '' ?>> <?= e(t('bookings.filter.overdue')) ?></label>
                 <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="notes" value="1" class="h-4 w-4"<?= $query->notes ? ' checked' : '' ?>> <?= e(t('bookings.filter.has_notes')) ?></label>
             </div>
         </div>
         <div class="flex gap-2 border-t border-gray-100 pt-3">
             <button type="submit" class="rounded-md bg-gray-900 px-4 py-2 text-sm font-semibold text-white hover:bg-gray-700"><?= e(t('app.apply')) ?></button>
-            <a href="<?= e($query->url(['status' => '', 'package' => '', 'occupancy' => '', 'addon' => '', 'pay' => '', 'overdue' => '', 'code' => '', 'booker' => '', 'from' => '', 'to' => '', 'tier' => '', 'notes' => '', 'tag' => '', 'page' => ''])) ?>" class="<?= $btn ?>"><?= e(t('app.clear')) ?></a>
+            <a href="<?= e($query->url(['status' => '', 'package' => '', 'occupancy' => '', 'addon' => '', 'pay' => '', 'code' => '', 'booker' => '', 'from' => '', 'to' => '', 'tier' => '', 'notes' => '', 'tag' => '', 'page' => ''])) ?>" class="<?= $btn ?>"><?= e(t('app.clear')) ?></a>
         </div>
     </form>
 

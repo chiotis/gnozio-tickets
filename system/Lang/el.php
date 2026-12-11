@@ -676,7 +676,6 @@ return [
     'bookings.filter.payment' => 'Κατάσταση πληρωμής',
     'bookings.filter.from' => 'Κρατήσεις από',
     'bookings.filter.to' => 'Κρατήσεις έως',
-    'bookings.filter.overdue' => 'Υπόλοιπο σε καθυστέρηση',
     'bookings.filter.has_notes' => 'Με σημειώσεις',
     'bookings.pay_state.unpaid' => 'Απλήρωτη',
     'bookings.pay_state.deposit' => 'Προκαταβολή (ανοιχτό υπόλοιπο)',
