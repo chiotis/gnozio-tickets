@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-11
+
+### Changed
+- Viva's webhook verification (the GET on `/payments/viva/webhook`) is now logged, so
+  Settings → Payments shows whether Viva reached the site and why a verification failed.
+- "Test connection" also opens the site's own webhook address the way Viva does and says what
+  is wrong (not https, unreachable, blocked or the wrong answer).
+
 ## [0.5.0] - 2026-12-11
 
 ### Added

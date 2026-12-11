@@ -159,12 +159,33 @@ final class SettingsController
             $problems[] = t('settings.viva_oauth_failed') . ' (' . $e->getMessage() . ')';
         }
         try {
-            VivaClient::webhookKey();
+            $key = VivaClient::webhookKey();
+            // Viva verifies the webhook with a GET from the internet: ask our own address the same way.
+            $problems = array_merge($problems, self::checkOwnWebhook($key));
         } catch (\Throwable $e) {
             $problems[] = t('settings.viva_basic_failed') . ' (' . $e->getMessage() . ')';
         }
         flash($problems ? 'error' : 'success', $problems ? implode(' ', $problems) : t('settings.viva_ok', ['env' => VivaClient::env()]));
         return Response::redirect('/admin/settings?tab=payments');
+    }
+
+    /** @return list<string> problems with the public webhook address */
+    private static function checkOwnWebhook(string $key): array
+    {
+        $url = absolute_url('/payments/viva/webhook');
+        if (!str_starts_with($url, 'https://')) {
+            return [t('settings.viva_webhook_not_https', ['url' => $url])];
+        }
+        try {
+            $r = \App\Services\Http\HttpClient::get($url, ['Accept: application/json']);
+        } catch (\Throwable $e) {
+            return [t('settings.viva_webhook_unreachable', ['url' => $url, 'error' => $e->getMessage()])];
+        }
+        $json = json_decode($r['body'], true);
+        if ($r['status'] !== 200 || !is_array($json) || ($json['Key'] ?? null) !== $key) {
+            return [t('settings.viva_webhook_bad_answer', ['url' => $url, 'status' => (string) $r['status']])];
+        }
+        return [];
     }
 
     /** @return array<string,string> input name => translation key */
