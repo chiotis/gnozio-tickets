@@ -4,10 +4,6 @@ Answer inline (or in the linked issue) and move answered items to the bottom wit
 
 ## Launch
 
-- **L1. When must bookings open for the first client?** Their Super Early Bird tier ends
-  31/12/2026, so they may expect sales in December 2026. This decides whether we fast-track a
-  minimal go-live (see ROADMAP "Fast track").
-- **L2. Stack confirmation.** ADR 0001 proposes phpFlat (PHP, no framework, SQLite). Confirm.
 - **L3. License** for the public repo: proprietary "source-available", MIT, or AGPL?
 - **L4. Hosting** of the first installation (shared hosting or VPS, PHP version, cron available?).
 
@@ -42,6 +38,8 @@ Answer inline (or in the linked issue) and move answered items to the bottom wit
 
 ## Answered
 
+- 2026-12-11. **L1 Launch date**: no fast-track needed; we start now and build the milestones in order.
+- 2026-12-11. **L2 Stack**: phpFlat confirmed (ADR 0001 accepted).
 - 2026-12-11. **Q3 Balance payment**: always settled offline with the vendor and recorded by
   staff; no online balance payment (ADR 0005).
 - 2026-12-11. **Q4 Price tier**: follows the booking date; a booking only counts once its online

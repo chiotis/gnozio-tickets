@@ -1,6 +1,6 @@
 # ADR 0001: phpFlat stack (PHP, no framework, SQLite)
 
-- Status: proposed (awaiting owner confirmation)
+- Status: accepted (owner confirmed 2026-12-11)
 - Date: 2026-12-11
 
 ## Context
