@@ -3,15 +3,17 @@
 The booking form is the heart of phase 1. Every event has its own form definition. The same
 definition drives three things:
 
-1. **Rendering** the multi-step form in the browser (Alpine.js).
+1. **Rendering** the multi-step form (PHP renders every step; `booking.js` shows one at a time,
+   see [ADR 0009](adr/0009-m2-booking-form-choices.md)).
 2. **Validation** on the server (`FormValidator`).
-3. **Pricing** on the server (`PricingEngine`), with the browser running the same rules only to
-   preview the price.
+3. **Pricing** on the server (`PricingEngine`). The live price in the browser also comes from the
+   server (`POST /e/<slug>/book/quote`), so preview and charge cannot disagree.
 
 The definition is stored as YAML in `content/events/<slug>/form.yaml` (human-readable, diffable,
-versioned with the event) and edited in the admin with a visual builder that writes the same YAML.
-Every booking stores the **form version hash** it was made with, so later edits never change old
-bookings.
+versioned with the event) and edited in the admin (Events → Booking form) as YAML with a live
+preview that can be shown "as on" any date; the visual builder (M6) will write the same YAML.
+Every saved version is also kept as `forms/<hash>.yaml`, and every booking stores the **form
+version hash** it was made with, so later edits never change old bookings.
 
 ## 1. Structure
 
@@ -64,6 +66,16 @@ Every field supports: `id`, `label`, `help`, `required`, `visible_if`, `required
 `validation` (`min`, `max`, `pattern`, `min_age`), `export_label` (column name in Excel),
 `sensitive: true` (masked in the table, excluded from default exports).
 
+Implementation notes (M2):
+
+- `attendees.count_from` may be a list (`[occupancy, quantity]`): the first source that is
+  visible and answered sets the number of cards; otherwise `min` (default 1).
+- An `addon` with `per: person` is answered once per attendee card (`attendees[i][<addon id>]`),
+  shown in the add-on's own step with one Yes/No row per attendee.
+- Fields nested under an `occupancy_select`/`option_select` option (`fields:`) are shown only
+  while that option is chosen.
+- Ids are lowercase `a-z0-9_`. Answers are posted as `answers[<id>]`.
+
 ### 2.3 Special blocks
 
 `discount_code`, `payment_option` (full vs deposit), `summary` (price breakdown), `terms`.
@@ -110,6 +122,9 @@ Rules:
 - A package with an availability window (`available_from` / `available_until`) is shown only
   inside that window. Optional `sort: top` pins it above the others (used for flash offers).
 - `restrict` limits what can be combined, for example `restrict: { occupancy: [double_two], bed: [double] }`.
+  The browser disables the other choices; the server rejects them.
+- `tiers_from: <package id>` reuses another package's tiers (used by the Love Offer packages).
+- `discount: { label, amount, per: booking|person }` is the package's fixed offer (line 4 below).
 
 ## 4. Conditional logic
 
@@ -187,9 +202,11 @@ Every bookable thing can have availability: the event as a whole (max persons), 
 each occupancy option and each add-on. Limits are optional; empty means unlimited (the first
 client uses no limits).
 
-A **quota** is a named counter with a limit, defined per event, e.g. `bootcamp: 30`,
-`rooms_triple: 12`. Options and add-ons declare which quota they consume and how much
-(`per: person` or `per: booking`). Rules:
+A **quota** is a named limit in the form's `quotas:` map, e.g. `quotas: { bootcamp: 30 }`.
+Packages, occupancy/option choices and add-ons name the quota they consume with `quota: <key>`
+(packages and add-ons per person/unit; occupancy options per booking unless `quota_per: person`).
+`settings.max_persons` limits the event as a whole. Usage is derived from the bookings
+(`quota_usage`, see ADR 0009), not kept in a counter. Rules:
 
 - A booking in `pending_payment` **holds** its quota for `hold_minutes`, then releases it.
 - `confirmed`, `deposit_paid` and `paid` bookings consume quota permanently; `cancelled` releases it.
@@ -198,17 +215,19 @@ A **quota** is a named counter with a limit, defined per event, e.g. `bootcamp: 
 
 ## 7. Server-side flow
 
-1. `GET /e/<slug>/book`: requires login, loads the draft or starts one.
-2. `POST /e/<slug>/book/quote` (AJAX): validates the partial answers and returns the quote, for the
-   live summary. Rate-limited.
+1. `GET /e/<slug>/book`: requires login, loads the draft (and its step) or starts one; attendee
+   card 1 is prefilled from the account.
+2. `POST /e/<slug>/book/quote` (AJAX): validates the partial answers, returns the quote and the
+   summary HTML for the live summary, and saves the draft. Rate-limited per session.
 3. `POST /e/<slug>/book`: full validation, re-quote, capacity check and hold, then creates the
    booking (`pending_payment`) with the answers JSON, attendees rows, line items snapshot and
-   form hash, then creates a Viva order for the amount due now and redirects.
+   form hash, then creates a Viva order for the amount due now and redirects (M3; until then
+   it redirects to `/bookings/<ref>`).
 
 ## 8. Reference configuration: Island Dance Festival 2027
 
-The full YAML lives in `tests/fixtures/forms/island-dance-festival.yaml` (to be written in M2)
-and is the main pricing test fixture.
+The full YAML lives in `tests/fixtures/forms/island-dance-festival.yaml` and is the main pricing
+test fixture (`tests/unit/PricingTest.php`).
 
 ### Step 1: package (per person)
 

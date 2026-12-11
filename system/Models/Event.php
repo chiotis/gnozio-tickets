@@ -155,6 +155,17 @@ final class Event
         Database::query('DELETE FROM events_index WHERE slug = ?', [$slug]);
     }
 
+    /** The stable events_index id of an event (indexing it first if needed). */
+    public static function id(string $slug): int
+    {
+        $row = Database::one('SELECT id FROM events_index WHERE slug = ?', [$slug]);
+        if ($row === null) {
+            self::index($slug);
+            $row = Database::one('SELECT id FROM events_index WHERE slug = ?', [$slug]);
+        }
+        return (int) ($row['id'] ?? 0);
+    }
+
     /** Bring events_index in line with the files; ids stay stable per slug. */
     public static function syncIndex(): void
     {

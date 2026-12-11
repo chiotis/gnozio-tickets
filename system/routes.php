@@ -9,12 +9,15 @@ declare(strict_types=1);
  * @var App\Core\Router $router
  */
 
+use App\Controllers\Admin\CodesController;
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\EventsController;
+use App\Controllers\Admin\FormController;
 use App\Controllers\Admin\SettingsController;
 use App\Controllers\Admin\UpdatesController;
 use App\Controllers\Public\AccountController;
 use App\Controllers\Public\AuthController;
+use App\Controllers\Public\BookingController;
 use App\Controllers\Public\EventController;
 use App\Controllers\Public\HomeController;
 use App\Controllers\Public\InstallController;
@@ -27,7 +30,10 @@ $router->post('/install', [InstallController::class, 'store']);
 // Public site
 $router->get('/', [HomeController::class, 'index']);
 $router->get('/e/{slug}', [EventController::class, 'show']);
-$router->get('/e/{slug}/book', [EventController::class, 'book'], ['auth']);
+$router->get('/e/{slug}/book', [BookingController::class, 'show'], ['auth']);
+$router->post('/e/{slug}/book/quote', [BookingController::class, 'quote'], ['auth']);
+$router->post('/e/{slug}/book', [BookingController::class, 'submit'], ['auth']);
+$router->get('/bookings/{ref}', [BookingController::class, 'result'], ['auth']);
 $router->get('/e/{slug}/calendar.ics', [EventController::class, 'calendar']);
 $router->get('/media/events/{slug}/{file}', [MediaController::class, 'event']);
 $router->get('/terms', [PageController::class, 'terms']);
@@ -59,11 +65,19 @@ $router->get('/admin/events', [EventsController::class, 'index'], ['auth', 'role
 $router->get('/admin/events/new', [EventsController::class, 'create'], ['auth', 'role:admin']);
 $router->post('/admin/events', [EventsController::class, 'store'], ['auth', 'role:admin']);
 $router->get('/admin/events/{slug}', [EventsController::class, 'edit'], ['auth', 'role:admin']);
+$router->get('/admin/events/{slug}/form', [FormController::class, 'edit'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/form', [FormController::class, 'save'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/form/preview', [FormController::class, 'preview'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/form/quote', [FormController::class, 'quote'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/images/upload', [EventsController::class, 'upload'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/images/delete', [EventsController::class, 'deleteImage'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/images', [EventsController::class, 'saveImages'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/delete', [EventsController::class, 'destroy'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/{tab}', [EventsController::class, 'update'], ['auth', 'role:admin']);
+$router->get('/admin/codes', [CodesController::class, 'index'], ['auth', 'role:admin']);
+$router->post('/admin/codes', [CodesController::class, 'store'], ['auth', 'role:admin']);
+$router->post('/admin/codes/{id}/delete', [CodesController::class, 'destroy'], ['auth', 'role:admin']);
+$router->post('/admin/codes/{id}', [CodesController::class, 'update'], ['auth', 'role:admin']);
 $router->get('/admin/settings', [SettingsController::class, 'index'], ['auth', 'role:admin']);
 $router->post('/admin/settings/email/test', [SettingsController::class, 'testEmail'], ['auth', 'role:admin']);
 $router->post('/admin/settings/updates/check', [UpdatesController::class, 'check'], ['auth', 'role:admin']);

@@ -1,0 +1,60 @@
+# Booking form. Prices are in cents (9500 = 95.00). Dates are in the timezone below.
+# Full reference: docs/BOOKING_FORM.md
+version: 1
+currency: EUR
+timezone: Europe/Athens
+settings:
+  autosave_draft: true
+  hold_minutes: 30
+quotas: {}
+steps:
+  - id: package
+    title: { el: "Πακέτο", en: "Package" }
+    blocks:
+      - type: package_select
+        id: package
+        label: { el: "Διάλεξε πακέτο", en: "Choose your package" }
+        options:
+          - id: standard
+            label: { el: "Είσοδος", en: "Entry" }
+            includes:
+              - { el: "Όλες οι εκδηλώσεις", en: "All sessions" }
+            price_per: person
+            tiers:
+              - { label: "Early Bird", price: 5000, until: "2027-01-31" }
+              - { price: 6000 }
+            payment:
+              full: true
+      - type: number
+        id: quantity
+        label: { el: "Αριθμός ατόμων", en: "Number of people" }
+        required: true
+        default: 1
+        validation: { min: 1, max: 10 }
+
+  - id: people
+    title: { el: "Συμμετέχοντες", en: "Attendees" }
+    blocks:
+      - type: attendees
+        id: attendees
+        count_from: [quantity]
+        prefill_first_from_account: true
+        fields:
+          - { type: text, id: full_name, label: { el: "Ονοματεπώνυμο", en: "Full name" }, required: true }
+          - { type: email, id: email, label: "Email", required: true }
+          - { type: phone, id: phone, label: { el: "Κινητό", en: "Mobile" }, required: true }
+
+  - id: review
+    title: { el: "Ολοκλήρωση", en: "Review" }
+    blocks:
+      - type: discount_code
+        id: code
+        label: { el: "Κωδικός έκπτωσης", en: "Discount code" }
+      - type: payment_option
+        id: payment_option
+      - type: summary
+        id: summary
+      - type: terms
+        id: terms
+        label: { el: "Αποδέχομαι τους όρους συμμετοχής", en: "I accept the booking terms" }
+        required: true

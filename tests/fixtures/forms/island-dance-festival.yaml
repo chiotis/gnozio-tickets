@@ -1,0 +1,205 @@
+# Island Dance Festival 2027: the reference form from docs/BOOKING_FORM.md §8.
+# Anonymised; used by the pricing tests and as the starter form for new events.
+version: 1
+currency: EUR
+timezone: Europe/Athens
+settings:
+  autosave_draft: true
+  hold_minutes: 30
+quotas: {}
+steps:
+  - id: package
+    title: { el: "Πακέτο", en: "Package" }
+    blocks:
+      - type: package_select
+        id: package
+        label: { el: "Διάλεξε πακέτο", en: "Choose your package" }
+        options:
+          - id: three_day_love
+            label: { el: "3-Day Love Offer", en: "3-Day Love Offer" }
+            badge: { el: "Μόνο σήμερα", en: "Today only" }
+            sort: top
+            available_from: "2027-02-14T00:00:00"
+            available_until: "2027-02-14T23:59:59"
+            tiers_from: three_day
+            nights: 2
+            discount: { label: "Love Offer", amount: 5000, per: booking }
+            restrict: { occupancy: [double_two], bed: [double] }
+            payment:
+              full: true
+              deposit: { amount: 15000, per: person }
+          - id: five_day_love
+            label: { el: "5-Day Love Offer", en: "5-Day Love Offer" }
+            badge: { el: "Μόνο σήμερα", en: "Today only" }
+            sort: top
+            available_from: "2027-02-14T00:00:00"
+            available_until: "2027-02-14T23:59:59"
+            tiers_from: five_day
+            nights: 4
+            discount: { label: "Love Offer", amount: 8000, per: booking }
+            restrict: { occupancy: [double_two], bed: [double] }
+            payment:
+              full: true
+              deposit: { amount: 15000, per: person }
+          - id: full
+            label: { el: "Full Pass", en: "Full Pass" }
+            includes:
+              - { el: "Workshops, παραστάσεις και πάρτι", en: "Workshops, shows and parties" }
+            price_per: person
+            tiers:
+              - { label: "Super Early Bird", price: 9500, until: "2026-12-31" }
+              - { label: "Early Bird", price: 10000, until: "2027-01-31" }
+              - { price: 11000, until: "2027-02-28" }
+              - { price: 11500, until: "2027-03-31" }
+              - { price: 12000, until: "2027-04-30" }
+              - { price: 13000, until: "2027-06-13" }
+            available_until: "2027-06-13T23:59:59"
+            payment:
+              full: true
+          - id: three_day
+            label: { el: "3-Day Pass", en: "3-Day Pass" }
+            badge: { el: "ΔΩΡΕΑΝ T-Shirt", en: "FREE T-Shirt" }
+            includes:
+              - { el: "Full Pass", en: "Full Pass" }
+              - { el: "Πλοίο Πειραιάς–νησί–Πειραιάς (11/6–13/6)", en: "Ferry Piraeus–island–Piraeus (11/6–13/6)" }
+              - { el: "2 νύχτες με πρωινό και ημιδιατροφή", en: "2 nights B&B with half board" }
+              - { el: "Δωρεάν T-shirt", en: "Free T-shirt" }
+            nights: 2
+            price_per: person
+            tiers:
+              - { label: "Super Early Bird", price: 36000, until: "2026-12-31" }
+              - { label: "Early Bird", price: 36500, until: "2027-01-31" }
+              - { price: 37500, until: "2027-02-28" }
+              - { price: 38000, until: "2027-03-31" }
+              - { price: 38500, until: "2027-04-30" }
+              - { price: 39500, until: "2027-06-03" }
+            available_until: "2027-06-03T23:59:59"
+            payment:
+              full: true
+              deposit: { amount: 15000, per: person }
+          - id: five_day
+            label: { el: "5-Day Pass", en: "5-Day Pass" }
+            badge: { el: "ΔΩΡΕΑΝ T-Shirt", en: "FREE T-Shirt" }
+            includes:
+              - { el: "Ό,τι το 3-Day Pass", en: "Everything in the 3-Day Pass" }
+              - { el: "Ημερήσια κρουαζιέρα (10/6)", en: "Boat trip (10/6)" }
+              - { el: "Πάρτι στο χωριό (9/6)", en: "Village social party (9/6)" }
+              - { el: "4 νύχτες (9/6–13/6)", en: "4 nights (9/6–13/6)" }
+            nights: 4
+            price_per: person
+            tiers:
+              - { label: "Super Early Bird", price: 56000, until: "2026-12-31" }
+              - { label: "Early Bird", price: 56500, until: "2027-01-31" }
+              - { price: 57500, until: "2027-02-28" }
+              - { price: 58000, until: "2027-03-31" }
+              - { price: 58500, until: "2027-04-30" }
+              - { price: 59500, until: "2027-06-03" }
+            available_until: "2027-06-03T23:59:59"
+            payment:
+              full: true
+              deposit: { amount: 25000, per: person }
+      - type: number
+        id: quantity
+        label: { el: "Αριθμός ατόμων", en: "Number of people" }
+        visible_if: { field: package, eq: full }
+        required: true
+        default: 1
+        validation: { min: 1, max: 10 }
+
+  - id: room
+    title: { el: "Δωμάτιο", en: "Room" }
+    visible_if: { field: package, in: [three_day, five_day, three_day_love, five_day_love] }
+    blocks:
+      - type: occupancy_select
+        id: occupancy
+        label: { el: "Τύπος δωματίου", en: "Room type" }
+        required: true
+        options:
+          - id: single
+            label: { el: "Μονόκλινο", en: "Single room" }
+            persons: 1
+            surcharge: { amount: 2500, per: person_night }
+          - id: shared_one
+            label: { el: "1 άτομο σε κοινόχρηστο δίκλινο/τρίκλινο/τετράκλινο", en: "1 person in a shared double/triple/quad" }
+            persons: 1
+            fields:
+              - type: text
+                id: roommate
+                label: { el: "Με ποιον θα ήθελες να μείνεις;", en: "Who would you like to share with?" }
+          - id: double_two
+            label: { el: "2 άτομα σε δίκλινο", en: "2 people in a double" }
+            persons: 2
+            fields:
+              - type: radio
+                id: bed
+                label: { el: "Προτίμηση κρεβατιού", en: "Bed preference" }
+                required: true
+                options:
+                  - { id: double, label: { el: "Διπλό κρεβάτι", en: "Double bed" } }
+                  - { id: twins, label: { el: "Δύο μονά", en: "Two singles" } }
+                  - { id: any, label: { el: "Αδιάφορο", en: "No preference" } }
+          - id: triple
+            label: { el: "3 άτομα σε τρίκλινο", en: "3 people in a triple" }
+            persons: 3
+          - id: quad
+            label: { el: "4 άτομα σε τετράκλινο", en: "4 people in a quad" }
+            persons: 4
+
+  - id: people
+    title: { el: "Συμμετέχοντες", en: "Attendees" }
+    blocks:
+      - type: attendees
+        id: attendees
+        count_from: [occupancy, quantity]
+        prefill_first_from_account: true
+        fields:
+          - { type: text, id: full_name, label: { el: "Ονοματεπώνυμο", en: "Full name" }, required: true }
+          - { type: id_document, id: id_document, label: { el: "Αρ. ταυτότητας ή διαβατηρίου", en: "ID card or passport number" }, required: true, sensitive: true }
+          - { type: date, id: birth_date, label: { el: "Ημερομηνία γέννησης", en: "Date of birth" }, required: true }
+          - { type: email, id: email, label: "Email", required: true }
+          - { type: phone, id: phone, label: { el: "Κινητό", en: "Mobile" }, required: true }
+          - type: select
+            id: tshirt
+            label: { el: "Μέγεθος T-shirt", en: "T-shirt size" }
+            required: true
+            visible_if: { field: package, in: [three_day, five_day, three_day_love, five_day_love] }
+            options: [XS, S, M, L, XL, XXL]
+
+  - id: extras
+    title: { el: "Επιπλέον", en: "Extras" }
+    blocks:
+      - type: addon
+        id: bootcamp
+        label: { el: "4ωρο bootcamp με guest δάσκαλο + παράσταση", en: "4-hour bootcamp with guest instructor + show" }
+        price: 4000
+        per: person
+        input: yes_no
+        required: true
+      - type: addon
+        id: boat_trip
+        label: { el: "Ημερήσια κρουαζιέρα", en: "Full-day boat trip" }
+        price: 9000
+        per: person
+        input: yes_no
+        required: true
+        visible_if: { field: package, eq: full }
+
+  - id: review
+    title: { el: "Ολοκλήρωση", en: "Review" }
+    blocks:
+      - type: discount_code
+        id: code
+        label: { el: "Κωδικός booker / έκπτωσης", en: "Booker or discount code" }
+      - type: payment_option
+        id: payment_option
+      - type: info
+        id: deposit_notice
+        style: notice
+        visible_if: { field: payment_option, eq: deposit }
+        text: { el: "Αν ακυρώσεις έως τις 31 Μαρτίου, η προκαταβολή επιστρέφεται.", en: "If you cancel by 31 March, the deposit is refunded." }
+      - type: summary
+        id: summary
+      - type: terms
+        id: terms
+        label: { el: "Αποδέχομαι τους όρους συμμετοχής", en: "I accept the booking terms" }
+        required: true

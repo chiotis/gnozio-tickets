@@ -27,24 +27,6 @@ final class EventController
         ], 'public');
     }
 
-    public function book(Request $request, string $slug): Response
-    {
-        $event = self::visible($slug);
-        if ($event === null) {
-            return App::notFound();
-        }
-        $state = Event::bookingState($event);
-        if ($state !== 'open' && !Auth::isStaff(Auth::user())) {
-            flash('info', t('event.booking_' . $state));
-            return Response::redirect('/e/' . $slug);
-        }
-        return Response::view('public/book', [
-            'pageTitle' => t('book.title', ['event' => tr($event['title'])]),
-            'event' => $event,
-            'user' => Auth::user(),
-        ], 'public');
-    }
-
     public function calendar(Request $request, string $slug): Response
     {
         $event = self::visible($slug);

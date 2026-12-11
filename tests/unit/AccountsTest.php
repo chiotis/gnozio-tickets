@@ -177,7 +177,7 @@ test('booking needs sign-in and returns to the booking page after login', functi
     assert_same('/e/island-fest/book', $res->headers['Location']);
     $page = http('GET', '/e/island-fest/book');
     assert_same(200, $page->status);
-    assert_contains('nikos@example.com', $page->body);
+    assert_contains('Οι κρατήσεις για αυτή την εκδήλωση ανοίγουν σύντομα', $page->body, 'no booking form yet');
 });
 
 test('a signed-in user opening /login?next= goes straight on', function () {
