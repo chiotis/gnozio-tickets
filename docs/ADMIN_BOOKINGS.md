@@ -13,18 +13,19 @@ event-specific columns).
 | Column | Notes |
 |---|---|
 | ☐ | Row selection for bulk actions |
-| Ref | Short human code, e.g. `IDF27-0142` (event prefix + sequence); click opens the side panel |
+| Ref | Short human code, e.g. `GT-7KQ3XM`; click opens the side panel |
 | Created | Relative + absolute on hover |
-| Booker of record | Account name + email |
+| Buyer (booker of record) | Account name + email |
 | Package | Badge |
-| Room / occupancy | e.g. "Double ×2, double bed" |
+| Room / occupancy | e.g. "2 people in a double" (bed preference is a form-field column) |
 | Persons | Count, hover lists attendee names |
-| Add-ons | Compact icons/badges (e.g. Bootcamp ×1) |
-| Code / booker | Discount code and its booker |
 | Total | Formatted money |
 | Paid | Amount + progress bar (deposit vs full) |
 | Balance | Highlighted red if overdue |
 | Status | Badge (see §3) |
+| Add-ons | Compact badges (e.g. Bootcamp ×1) |
+| Code / booker | Discount code and its booker |
+| Tags | Free tags |
 | Actions | Icon buttons: view, mark paid, send email, more (⋯) |
 
 - **Column chooser**: staff can show/hide columns, including any form field (e.g. "Who would
@@ -32,12 +33,15 @@ event-specific columns).
 - **Sorting** on every column; **pagination** server-side, 50 rows default (25/50/100/250).
 - **Sticky header**, horizontal scroll on mobile with the Ref column pinned.
 - **Totals row** for the filtered set: bookings, persons, total, paid, balance.
-- **Group by** (optional toggle): package, room type, status.
+- **Group by** (optional toggle): package, room type, status. *Not built in v0.6.0; the
+  filters and the event dashboard cover it for now.*
 
 ### Search
 
-One search box (debounced) across ref, names of all attendees, emails, phones, discount code,
-Viva order code and transaction id.
+One search box (debounced) across ref, buyer and attendee names, emails, phones, discount code
+and booker, Viva order code, transaction id and manual payment reference. Case and accents do
+not matter ("papadopoulou", "ΠΑΠΑΔΟΠΟΎΛΟΥ"). Expired bookings are hidden unless the status
+filter asks for them.
 
 ### Filters (hidden behind the Filter button, phpFlat pattern)
 
@@ -46,8 +50,9 @@ Payment state (unpaid / deposit paid / paid in full / overpaid) · Balance overd
 Discount code / booker · Created date range · Price tier · Has notes · Checked in (phase 2).
 
 - Active filters show as removable chips above the table.
-- **Saved views**: a filter + column set can be saved with a name ("Unpaid balances",
-  "Bootcamp list", "Rooming list") and shared with other staff. Each event gets these defaults.
+- **Saved views**: a filter + sort can be saved with a name and (by an admin) shared with all
+  staff. Built-in quick views: open balances, awaiting payment, conflicts, paid in full, and
+  one list per add-on of the selected event. Columns are chosen per user and per event.
 - The URL holds the full filter state, so a view can be bookmarked or sent to a colleague.
 
 ## 2. Side panel (off-canvas)
@@ -66,8 +71,10 @@ Panel sections (tabs):
    what).
 
 Inline edit inside the panel: attendee details, room-sharing note, bed preference, internal tags.
-Changing package, persons or add-ons goes through **Change booking**, which re-quotes, shows
-the price difference and either creates a balance or records a credit.
+Only fields that describe a booking can be edited inline (text, select, radio, email, phone,
+date); answers that price it never change there. Changing package, persons or add-ons goes
+through **Change booking**, which re-quotes, shows the price difference and either creates a
+balance or records a credit. *Change booking is not built in v0.6.0 (ADR 0011).*
 
 ## 3. Statuses
 
@@ -92,23 +99,31 @@ Plus free **tags** (e.g. "VIP", "needs invoice", "roommate pending").
 - **Mark balance paid** (one click: records a manual payment for the exact outstanding balance,
   with method and date, and moves the booking to `paid`). This is the normal way balances are
   closed, since balances are always settled offline with the vendor.
-- Resend confirmation email
-- Download confirmation PDF
-- Cancel booking (status only, frees quota; any refund is handled by the organiser outside the
-  platform in v1)
-- Duplicate (for phone bookings) and **Create booking on behalf of a buyer**
+- Resend an email: confirmation, waiting for payment, balance receipt, balance reminder,
+  cancellation (each only when it fits the booking's status)
+- Download confirmation PDF (M7, with the QR tickets)
+- Cancel booking (admins; status only, frees quota and cancels open Viva orders; any refund is
+  handled by the organiser outside the platform in v1)
+- Settle a `conflict` by hand as paid / deposit paid (admins), once the places are sorted out
+- Duplicate (for phone bookings) and **Create booking on behalf of a buyer** (later)
+
+A manual payment on a booking still waiting for its online payment (or expired) confirms it,
+unless its places went to someone else meanwhile (then it becomes `conflict`), and cancels its
+open Viva order.
 
 ### Bulk actions (on selected rows or "all N matching the filter")
 
-- Change status
+- Change status (admins): cancel, or settle conflicts
 - Add / remove tag
-- Send email from a template (e.g. balance reminder, travel info), with preview and merge fields
+- Send email: balance reminder, confirmation, or a custom message with merge fields
+  (`{{buyer.name}}`, `{{booking.ref}}`, `{{booking.balance}}`, ...) and a live preview
 - Mark balance paid (records one manual payment per booking for its outstanding balance)
 - Export selected (see §5)
 - Mark checked in (phase 2)
 
 Every bulk action shows a confirm step with the count, runs in batches, and reports the result
-in a toast (bottom-left, 10 s, phpFlat pattern).
+in a toast (bottom-left, 10 s, phpFlat pattern). "All N matching" is resolved again from the
+filter when the action runs.
 
 ## 5. Exports
 
@@ -128,18 +143,22 @@ total, paid, balance, status). (Client decision, 2026-12-11.)
 | Payments | 1 per payment | Reconciliation with Viva |
 
 Sensitive fields (ID/passport, DOB) are included only when the staff member ticks "include
-sensitive data" and has permission; the export is logged.
+sensitive data" and is an admin; every export is logged. The rooming list and add-on list
+contain only confirmed bookings (confirmed, deposit paid, paid, conflict) unless the table is
+filtered by status. CSV is UTF-8 with a BOM; cells that a spreadsheet would run as a formula
+are prefixed with an apostrophe.
 
 ## 6. Booker and code report
 
-`/admin/events/<slug>/codes` (and an all-events view): one row per discount code and one per
+`/admin/reports/codes?event=<slug>` (and an all-events view): one row per discount code and one per
 booker (a booker may own several codes), with bookings count, persons, total value, amount
-collected, outstanding balance, and the discount given. Click a row to open the bookings table
-filtered by that code/booker. Exportable to Excel.
+collected, outstanding balance, and the discount given. Only confirmed bookings count; a booking
+that used two codes of the same booker counts once for that booker. Click a row to open the
+bookings table filtered by that code/booker. Exportable to Excel (two sheets).
 
 ## 7. Dashboard
 
-Per event: bookings and persons by package, revenue (total / collected / outstanding), quota
+`/admin/events/<slug>/dashboard`. Per event: bookings and persons by package, revenue (total / collected / outstanding), quota
 usage bars (e.g. Bootcamp 24/30), bookings per day chart, current price tier and next change, and
 the top discount codes / bookers.
 
@@ -155,7 +174,9 @@ the top discount codes / bookers.
 
 ## 9. Implementation notes
 
-- Server-rendered table (PHP) with Alpine.js for selection, panel and filter UI. Panel content
-  is loaded as an HTML fragment (`GET /admin/bookings/<id>/panel`).
-- Searchable attendee data is denormalised into `booking_search` (FTS5) on write.
+- Server-rendered table (PHP) with vanilla JS (`admin-bookings.js`; no Alpine, ADR 0009) for
+  selection, panel and filter UI. Panel content is loaded as an HTML fragment
+  (`GET /admin/bookings/<id>/panel`). Actions are normal form posts that return to the table
+  with the same filters and reopen the panel.
+- Searchable data is denormalised into `bookings.search_text` on write (ADR 0011).
 - Target: filter + render 5,000 bookings in < 300 ms on shared hosting.

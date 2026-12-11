@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Database;
+use App\Services\Bookings\BookingSearch;
 
 /** Attempts to collect money for a booking (docs/PAYMENTS_VIVA.md). */
 final class Payment
@@ -56,5 +57,11 @@ final class Payment
         }
         $params[] = $id;
         Database::query('UPDATE payments SET ' . implode(', ', $sets) . ' WHERE id = ?', $params);
+        if (isset($extra['viva_order_code']) || isset($extra['viva_transaction_id'])) {
+            $p = self::find($id);
+            if ($p !== null) {
+                BookingSearch::refresh((int) $p['booking_id']);
+            }
+        }
     }
 }

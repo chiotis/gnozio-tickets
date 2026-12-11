@@ -2,7 +2,12 @@
 
 Answer inline (or in the linked issue) and move answered items to the bottom with the date.
 
-No open questions right now.
+## Open
+
+- **Q16 Balance due date** (M4): the bookings table can flag overdue balances, but no form or
+  event setting gives a due date yet (`bookings.balance_due_at` stays empty). Should the
+  balance be due a fixed date before the event (e.g. "on arrival" means never overdue), and
+  should the optional balance reminder email go out automatically before it?
 
 ## Answered
 

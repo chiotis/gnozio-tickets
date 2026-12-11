@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Mail;
 
 use App\Core\Database;
+use App\Core\Lang;
 use App\Core\Logger;
 use App\Models\Booking;
 use App\Models\EventForm;
@@ -50,6 +51,65 @@ final class BookingMailer
     {
         $data = self::data($bookingId);
         return $data !== null && self::toStaff($data + ['problem' => 'duplicate', 'detail' => 'Viva transaction ' . $tx['id']]);
+    }
+
+    /** Staff marked the balance paid: a receipt, "you are fully paid". */
+    public static function balanceRecorded(int $bookingId): bool
+    {
+        $data = self::data($bookingId);
+        return $data !== null && self::send($data, 'balance_recorded');
+    }
+
+    /** The outstanding balance and the event's instructions for paying it. */
+    public static function balanceReminder(int $bookingId): bool
+    {
+        $data = self::data($bookingId);
+        return $data !== null && self::send($data, 'balance_reminder');
+    }
+
+    /** Staff cancelled the booking. */
+    public static function cancelled(int $bookingId): bool
+    {
+        $data = self::data($bookingId);
+        return $data !== null && self::send($data, 'booking_cancelled');
+    }
+
+    /** A free-text email from the admin, with merge fields such as {{buyer.name}}. */
+    public static function custom(int $bookingId, string $subject, string $body): bool
+    {
+        $data = self::data($bookingId);
+        if ($data === null) {
+            return false;
+        }
+        $previous = Lang::locale();
+        Lang::setLocale((string) $data['booking']['locale']);
+        try {
+            $fields = self::mergeFields($data);
+        } finally {
+            Lang::setLocale($previous);
+        }
+        return self::send($data + ['custom_subject' => strtr($subject, $fields), 'custom_body' => strtr($body, $fields)], 'custom');
+    }
+
+    /** The merge fields of a booking, as "{{name}}" => value, in the current language. */
+    public static function mergeFields(array $data): array
+    {
+        $b = $data['booking'];
+        $cur = (string) $b['currency'];
+        $event = $data['event'];
+        return [
+            '{{buyer.name}}' => $data['name'],
+            '{{buyer.email}}' => $data['to'],
+            '{{booking.ref}}' => (string) $b['ref'],
+            '{{booking.total}}' => money((int) $b['total_cents'], $cur),
+            '{{booking.paid}}' => money((int) $b['paid_cents'], $cur),
+            '{{booking.balance}}' => money(max(0, (int) $b['total_cents'] - (int) $b['paid_cents']), $cur),
+            '{{booking.link}}' => $data['link'],
+            '{{event.title}}' => $event !== null ? tr($event['title']) : '',
+            '{{event.dates}}' => $event !== null ? format_date_range($event['starts_at'] ?? null, $event['ends_at'] ?? null) : '',
+            '{{event.balance_instructions}}' => $event !== null ? tr($event['balance_instructions'] ?? '') : '',
+            '{{attendees}}' => implode(', ', array_filter(array_map(static fn ($a) => (string) $a['name'], $data['attendees']))),
+        ];
     }
 
     private static function send(array $data, string $template): bool

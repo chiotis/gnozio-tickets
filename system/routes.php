@@ -9,10 +9,12 @@ declare(strict_types=1);
  * @var App\Core\Router $router
  */
 
+use App\Controllers\Admin\BookingsController;
 use App\Controllers\Admin\CodesController;
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\EventsController;
 use App\Controllers\Admin\FormController;
+use App\Controllers\Admin\ReportsController;
 use App\Controllers\Admin\SettingsController;
 use App\Controllers\Admin\UpdatesController;
 use App\Controllers\Public\AccountController;
@@ -70,6 +72,27 @@ $router->post('/account/verify', [AuthController::class, 'resendVerification'], 
 
 // Administration
 $router->get('/admin', [DashboardController::class, 'index'], ['auth', 'role:checkin']);
+$router->get('/admin/bookings', [BookingsController::class, 'index'], ['auth', 'role:staff']);
+$router->get('/admin/bookings/export', [BookingsController::class, 'export'], ['auth', 'role:staff']);
+$router->get('/admin/bookings/bulk', [BookingsController::class, 'bulkConfirm'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/bulk', [BookingsController::class, 'bulk'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/columns', [BookingsController::class, 'saveColumns'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/views', [BookingsController::class, 'saveView'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/views/{id}/delete', [BookingsController::class, 'deleteView'], ['auth', 'role:staff']);
+$router->get('/admin/bookings/{id}/panel', [BookingsController::class, 'panel'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/balance', [BookingsController::class, 'markBalancePaid'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/payments', [BookingsController::class, 'recordPayment'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/cancel', [BookingsController::class, 'cancel'], ['auth', 'role:admin']);
+$router->post('/admin/bookings/{id}/status', [BookingsController::class, 'status'], ['auth', 'role:admin']);
+$router->post('/admin/bookings/{id}/tags', [BookingsController::class, 'tags'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/notes', [BookingsController::class, 'note'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/answers', [BookingsController::class, 'answers'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/email', [BookingsController::class, 'email'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/attendees/{attendee}/reveal', [BookingsController::class, 'reveal'], ['auth', 'role:admin']);
+$router->post('/admin/bookings/{id}/attendees/{attendee}', [BookingsController::class, 'attendee'], ['auth', 'role:staff']);
+$router->get('/admin/reports/codes', [ReportsController::class, 'codes'], ['auth', 'role:staff']);
+$router->get('/admin/events/{slug}/bookings', [BookingsController::class, 'forEvent'], ['auth', 'role:staff']);
+$router->get('/admin/events/{slug}/dashboard', [ReportsController::class, 'event'], ['auth', 'role:staff']);
 $router->get('/admin/events', [EventsController::class, 'index'], ['auth', 'role:admin']);
 $router->get('/admin/events/new', [EventsController::class, 'create'], ['auth', 'role:admin']);
 $router->post('/admin/events', [EventsController::class, 'store'], ['auth', 'role:admin']);

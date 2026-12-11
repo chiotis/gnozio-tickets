@@ -6,6 +6,8 @@ $user = Auth::user();
 $active ??= '';
 $nav = [
     'dashboard' => ['href' => '/admin', 'label' => t('admin.dashboard'), 'role' => 'checkin'],
+    'bookings' => ['href' => '/admin/bookings', 'label' => t('bookings.title'), 'role' => 'staff'],
+    'reports' => ['href' => '/admin/reports/codes', 'label' => t('reports.nav'), 'role' => 'staff'],
     'events' => ['href' => '/admin/events', 'label' => t('events.title'), 'role' => 'admin'],
     'codes' => ['href' => '/admin/codes', 'label' => t('codes.title'), 'role' => 'admin'],
     'settings' => ['href' => '/admin/settings', 'label' => t('settings.title'), 'role' => 'admin'],
