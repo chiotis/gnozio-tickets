@@ -41,33 +41,47 @@ A GitHub Actions workflow (`.github/workflows/release.yml`), started by a `VERSI
 
 ## 3. Update check (in each installation)
 
-- Daily (cron) and on demand (Admin → System → Updates), call
+- When Settings → System is opened and on demand (button "Check for updates", or
+  `php bin/console update:check`), call
   `GET https://api.github.com/repos/chiotis/gnozio-tickets/releases` (unauthenticated, cached
-  for 6 h; ETag respected to stay far below the 60 req/h limit).
+  for 6 h in `storage/cache/update-check.json`, errors included). Daily cron and ETag come in M5.
 - Pick the newest release that is not a draft, matches the channel (stable / beta) and whose
   `min_php` and `min_from` are satisfied.
-- Admin dashboard shows a banner: "Version 1.5.0 is available (you have 1.4.2). See what's new."
+- Admin dashboard shows a banner from the cached answer: "Version 1.5.0 is available (you have
+  1.4.2)." Settings → System shows the release notes and the update button.
+- Code: `system/Services/Update/ReleaseChecker.php`; only the newest three newer releases have
+  their `release.json` downloaded. Only stable releases are offered until the beta channel lands.
 
 ## 4. Applying an update
 
-Only `superadmin` can update. Steps, each logged and shown in a progress view:
+Only `superadmin` can update (Settings → System → Update, or `php bin/console update` on a server
+with a shell). Code: `system/Services/Update/Updater.php`; design notes in ADR 0008. Steps, each
+logged to `storage/logs/` and shown afterwards in Settings → System → Show log:
 
-1. **Pre-flight**: PHP version, required extensions, write permissions on `system/` and
-   `public/`, free disk space, no other update running (lock file).
-2. **Download** the zip and verify its SHA-256 against the release's checksum asset.
-3. **Backup** to `storage/backups/<timestamp>-v<old>/`: a copy of `system/`, `public/assets/`,
-   `public/index.php`, and the SQLite DB (`VACUUM INTO`). Keep the last 5 backups.
+1. **Pre-flight**: PHP version, required extensions, write permissions on the installation
+   folder, `public/` and `storage/` (paths are swapped by rename), free disk space (100 MB), no
+   other update running (`storage/cache/update.lock`).
+2. **Download** the zip and verify its SHA-256 against the release's checksum asset and
+   `release.json`.
+3. **Backup** to `storage/backups/<timestamp>-v<old>/`: `files/` holds a copy of every path the
+   release replaces, `database.sqlite` the SQLite DB (`VACUUM INTO`). Keep the last 5 backups.
 4. **Maintenance mode** on (`storage/maintenance.flag`; public pages show a friendly message,
-   webhooks still return 503 so Viva retries).
-5. **Extract** to `storage/cache/update/` and **swap** directories with renames (atomic per
-   directory) to keep the downtime to seconds.
+   webhooks still return 503 so Viva retries; `/health` still answers). A flag older than 30
+   minutes is treated as left over from a killed update and removed.
+5. **Extract** to `storage/cache/update/new/` (entries outside the top folder or with `..` are
+   ignored; `VERSION` must match) and **swap** each path of `ReleaseBuilder::INCLUDE` with renames
+   (atomic per path) to keep the downtime to seconds. `storage/`, `content/` and other files in
+   `public/` are never touched.
 6. **Migrate**: run pending migrations inside a transaction.
-7. **Smoke test**: an internal request to `/health` must return the new version and `ok`.
+7. **Smoke test**: a request to `{app.url}/health` must return the new version and `ok`
+   (skipped and logged when the server cannot call itself).
 8. Maintenance mode off; record the update in `audit_log`; show the changelog.
 
 On failure at steps 5–7: automatic **rollback** from the backup (files + DB), maintenance off,
-error shown with the log. If the hosting does not allow writes to `system/`, the admin gets a
-"download zip + manual update" guide instead.
+error shown with the log. If pre-flight fails (for example the hosting does not allow writes),
+the admin gets a "download zip + manual update" guide instead.
+
+Installations on v0.2.0 or older have no updater: update them by hand once to v0.3.0.
 
 ## 5. Rules for contributors
 

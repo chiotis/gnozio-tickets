@@ -11,6 +11,8 @@ declare(strict_types=1);
  *   php bin/console release:check [tag]           verify VERSION, CHANGELOG and migrations
  *   php bin/console release:build [--min-from=x.y.z] [--breaking]   build dist/ zip, checksum, release.json
  *   php bin/console release:notes [version]       print the CHANGELOG section of a version
+ *   php bin/console update:check                  look for a newer release on GitHub
+ *   php bin/console update [--yes]                download and install the newest release
  *   php bin/console version                       print the version
  */
 
@@ -28,6 +30,9 @@ use App\Core\Migrator;
 use App\Models\User;
 use App\Services\Update\ReleaseBuilder;
 use App\Services\Update\ReleaseCheck;
+use App\Services\Update\ReleaseChecker;
+use App\Services\Update\UpdateFailed;
+use App\Services\Update\Updater;
 
 Config::load(Config::localPath());
 
@@ -125,6 +130,42 @@ switch ($command) {
             fail("No CHANGELOG section for {$version}");
         }
         out($notes);
+        break;
+
+    case 'update:check':
+    case 'update':
+        requireInstalled();
+        $check = (new ReleaseChecker(STORAGE_PATH))->check(true);
+        if ($check['error'] !== null) {
+            fail('Could not check for updates: ' . $check['error']);
+        }
+        $latest = $check['latest'];
+        if ($latest === null) {
+            out('Up to date (' . APP_VERSION . ').');
+            break;
+        }
+        out("Version {$latest['version']} is available (installed: " . APP_VERSION . ').' . ($latest['breaking'] ? ' It is a MAJOR update: read the notes first.' : ''));
+        if ($command === 'update:check') {
+            break;
+        }
+        if (!isset($options['yes'])) {
+            fwrite(STDOUT, "Install it now? [y/N] ");
+            if (strtolower(trim((string) fgets(STDIN))) !== 'y') {
+                out('Cancelled.');
+                break;
+            }
+        }
+        try {
+            $log = (new Updater(BASE_PATH, STORAGE_PATH, Database::defaultPath(), APP_VERSION))->run($latest);
+            foreach ($log as $entry) {
+                out("[{$entry['step']}] {$entry['message']}");
+            }
+        } catch (UpdateFailed $e) {
+            foreach ($e->log as $entry) {
+                out("[{$entry['step']}] {$entry['message']}");
+            }
+            fail($e->rolledBack ? 'Update failed; the previous version was restored.' : 'Update failed: ' . $e->getMessage());
+        }
         break;
 
     case 'version':

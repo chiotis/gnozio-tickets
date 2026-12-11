@@ -37,7 +37,7 @@ gnozio-tickets/
 │   │   ├── Media/              # ImageService (re-encode + size variants)
 │   │   ├── Export/             # XlsxWriter, CsvWriter, exports
 │   │   ├── Pdf/                # minimal PDF writer for confirmations (phase 2: tickets)
-│   │   └── Update/             # ReleaseChecker, Updater, Backup
+│   │   └── Update/             # ReleaseChecker, Updater, ReleaseBuilder
 │   ├── Views/                  # PHP templates per area: public/, account/, admin/, emails/, layouts/
 │   ├── Lang/                   # el.php, en.php
 │   ├── Migrations/             # 0001_init.sql, 0002_...

@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
+### Added
+- One-click self-update in Settings → System → Updates: checks GitHub Releases (cached 6 h),
+  shows the release notes, and a superadmin can update in one click. The update verifies the
+  SHA-256, backs up files and database to `storage/backups/` (last 5 kept), turns maintenance
+  mode on, swaps the program files, runs migrations, checks `/health` and rolls back
+  automatically if anything fails. Settings, events, uploads and the database are kept.
+- Dashboard banner when a new version is available.
+- `php bin/console update:check` and `php bin/console update [--yes]`.
+- A manual-update guide with the zip link when the hosting does not allow self-update.
+
+### Changed
+- Roadmap: the self-update moved forward to M1.5 (`v0.3.0`); M2–M4 are now `v0.4.0`–`v0.6.0`.
+- A maintenance flag older than 30 minutes is removed automatically.
+
+### Upgrade notes
+- From v0.2.0 or older, update once by hand: upload the v0.3.0 zip over the existing files,
+  keeping `storage/` and `content/`. Later versions install with one click.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

@@ -12,6 +12,7 @@ declare(strict_types=1);
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\EventsController;
 use App\Controllers\Admin\SettingsController;
+use App\Controllers\Admin\UpdatesController;
 use App\Controllers\Public\AccountController;
 use App\Controllers\Public\AuthController;
 use App\Controllers\Public\EventController;
@@ -65,4 +66,6 @@ $router->post('/admin/events/{slug}/delete', [EventsController::class, 'destroy'
 $router->post('/admin/events/{slug}/{tab}', [EventsController::class, 'update'], ['auth', 'role:admin']);
 $router->get('/admin/settings', [SettingsController::class, 'index'], ['auth', 'role:admin']);
 $router->post('/admin/settings/email/test', [SettingsController::class, 'testEmail'], ['auth', 'role:admin']);
+$router->post('/admin/settings/updates/check', [UpdatesController::class, 'check'], ['auth', 'role:admin']);
+$router->post('/admin/settings/updates/apply', [UpdatesController::class, 'apply'], ['auth', 'role:superadmin']);
 $router->post('/admin/settings/{tab}', [SettingsController::class, 'update'], ['auth', 'role:admin']);

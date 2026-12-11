@@ -1,5 +1,11 @@
 <?php $user = App\Core\Auth::user(); ?>
 <div class="max-w-3xl space-y-6">
+    <?php if (!empty($update)): ?>
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+            <span><?= e(t('updates.banner', ['version' => $update['version'], 'current' => APP_VERSION])) ?></span>
+            <a href="<?= e(url('/admin/settings?tab=system')) ?>" class="font-medium underline hover:text-blue-700"><?= e(t('updates.banner_link')) ?></a>
+        </div>
+    <?php endif; ?>
     <p class="text-sm text-gray-600"><?= e(t('admin.dashboard_intro')) ?></p>
     <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">

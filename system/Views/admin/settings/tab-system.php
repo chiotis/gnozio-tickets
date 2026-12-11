@@ -19,6 +19,7 @@ foreach ($extensions as $ext) {
 }
 $extHtml .= '</ul>';
 ?>
+<?php include __DIR__ . '/_updates.php'; ?>
 <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
     <table class="min-w-full divide-y divide-gray-200 text-sm">
         <tbody class="divide-y divide-gray-100">
