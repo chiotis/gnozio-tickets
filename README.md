@@ -53,4 +53,4 @@ vanilla JS with Alpine.js where reactivity helps. Upload-and-run on ordinary PHP
 
 ## License
 
-To be decided (see [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md)).
+[MIT](LICENSE).

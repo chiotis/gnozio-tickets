@@ -2,12 +2,11 @@
 
 Answer inline (or in the linked issue) and move answered items to the bottom with the date.
 
-## Launch
-
-- **L3. License** for the public repo (proposal sent to the owner 2026-12-11).
+No open questions right now.
 
 ## Answered
 
+- 2026-12-11. **L3 License**: MIT.
 - 2026-12-11. **L4 Hosting**: first installation on a VPS with PHP 8.5 and cron. Minimum stays
   PHP 8.2; CI tests 8.2 and 8.5.
 - 2026-12-11. **Q6 Capacity**: no limits for the first client, but every package, room option,
