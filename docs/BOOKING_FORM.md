@@ -165,12 +165,17 @@ v1 allows **at most two codes** per booking, and only if both are `stackable`.
 ### Deposits and balances
 
 - `payment_option` shows "Pay in full" and, if every selected package allows it, "Pay deposit".
-- Deposit = sum of deposit rules (e.g. 150 × persons), capped at the total.
+- Deposit = sum of deposit rules (e.g. 150 × persons), capped at the total. The deposit amount
+  is set **per package** (including offer packages), so each can differ (e.g. 5-Day 250, 5-Day
+  Love Offer 150).
 - Balance = total − paid. **The balance is always settled offline, directly with the vendor**
   (bank transfer, cash, on arrival). The platform never charges the balance online; vendor staff
   record it in the back office as a manual payment, which moves the booking to `paid`.
-  An optional balance due date (per event setting) only drives the "overdue" filter and optional
-  reminder emails with the vendor's bank details.
+  Each event has a free-text **"Balance payment instructions"** field (textarea, EL/EN), written
+  by the vendor, e.g. "Pay the balance on arrival" or "Transfer the balance to IBAN … by 10 days
+  before the event". It is shown when the buyer chooses the deposit, on the result page, in My
+  bookings and in the deposit confirmation email. An optional balance due date only drives the
+  "overdue" filter and optional reminder emails.
 - The deposit cancellation policy is an `info` block with `style: notice` (bold, highlighted) shown
   next to the payment choice and repeated in the confirmation email.
 
@@ -207,7 +212,7 @@ and is the main pricing test fixture.
 | 3-Day Pass | Full Pass + ferry (11/6–13/6) + 2 nights B&B + half board + free T-shirt | 360 · 365 · 375 · 380 · 385 · 395 (until 3/6/27) | Full or deposit 150/person |
 | 5-Day Pass | 3-Day + boat trip (10/6) + village social party (9/6) + 4 nights (9/6–13/6), half board Fri–Sat | 560 · 565 · 575 · 580 · 585 · 595 (until 3/6/27) | Full or deposit 250/person |
 | 3-Day Love Offer | Same as 3-Day, only on 14/2/27 00:00–23:59, pinned on top | 3-Day tier price, −50 per booking | Deposit 150/person or full |
-| 5-Day Love Offer | Same as 5-Day, only on 14/2/27, pinned on top | 5-Day tier price, −80 per booking | Deposit 150/person (to confirm, Q2) or full |
+| 5-Day Love Offer | Same as 5-Day, only on 14/2/27, pinned on top | 5-Day tier price, −80 per booking | Deposit 150/person (own deposit setting) or full |
 
 ### Step 2: room (3-Day and 5-Day only)
 
@@ -221,13 +226,18 @@ and is the main pricing test fixture.
 
 Love Offer packages lock this step to "2 people in a double" with bed = double bed.
 
+The buyer pays only for the people in the booking: "1 person in a shared triple" means one
+attendee form and one person's price; the vendor places them with others offline. "3 people in
+a triple" means three attendee forms and three people's price (confirmed by the client).
+
 Full Pass skips this step. Its attendee count is 1, or a quantity selector if Q1 says group
 bookings are allowed.
 
 ### Step 3: attendees (one card per person)
 
 Full name · ID card or passport number (`id_document`, sensitive) · Date of birth · Email ·
-Mobile. Card 1 is prefilled from the signed-in account.
+Mobile · T-shirt size (`select`: XS, S, M, L, XL, XXL; required, shown only for packages that
+include the free T-shirt). Card 1 is prefilled from the signed-in account.
 
 ### Step 4: extras per attendee (explicit Yes/No, required)
 
@@ -248,7 +258,7 @@ Booker / discount code (−5 per booking, stackable with the Love Offer), paymen
 | Full Pass, booked 15/12/26, bootcamp yes, boat yes | 95 + 40 + 90 | 225 | 225 (full only) |
 | 3-Day, single room, booked 10/1/27, deposit | 365 + 25×2 | 415 | 150 |
 | 5-Day, 2 in double, booked 10/2/27, code ANNA, deposit | 2×575 − 5 | 1,145 | 500 |
-| 5-Day Love Offer, 14/2/27, code ANNA, deposit | 2×575 − 80 − 5 | 1,065 | 300 (if Q2 confirms 150/person) |
+| 5-Day Love Offer, 14/2/27, code ANNA, deposit | 2×575 − 80 − 5 | 1,065 | 300 |
 | 3-Day Love Offer, 14/2/27, code ANNA | 2×375 − 50 − 5 | 695 | 300 or 695 |
 | 5-Day, quad, booked 5/5/27, 2 of 4 take bootcamp, full | 4×595 + 2×40 | 2,460 | 2,460 |
 | Love Offer package on 15/2/27 | Not shown; server rejects | n/a | n/a |

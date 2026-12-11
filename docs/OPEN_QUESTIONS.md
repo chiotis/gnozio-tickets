@@ -9,9 +9,8 @@ Answer inline (or in the linked issue) and move answered items to the bottom wit
 
 ## First client (Island Dance Festival 2027)
 
-- **Q1.** Full Pass: can one booking include several people (quantity), or one person per booking?
-- **Q2.** 5-Day Love Offer deposit: 150 €/person (as in the brief) rather than the usual 250 €?
-- **Q5.** Do we need a T-shirt size per attendee (3-Day and 5-Day include a free T-shirt)?
+- **Q1.** Full Pass has no room step: can one Full Pass booking include several people
+  (choose 1–N attendees), or is it always one person? (Room logic for 3/5-Day is answered below.)
 - **Q6.** Are rooms limited per type (e.g. 12 triples), or is only the Bootcamp limited? How many
   Bootcamp spots?
 - **Q7.** Is the village social party offered as a paid extra for Full Pass / 3-Day? At what price?
@@ -27,17 +26,18 @@ Answer inline (or in the linked issue) and move answered items to the bottom wit
   cancellation" button in My bookings?
 - **Q14.** Invoices/receipts: does the client need Greek tax documents (myDATA) from the platform,
   or do they issue them elsewhere?
-- **Q15.** Offline balance: which instructions should the confirmation email show (bank account,
-  pay on arrival)? Any balance due date for an "overdue" filter?
-
-## Product
-
 - **P1.** Should buyers be able to edit attendee details after paying (until a cut-off), or only
   staff?
 - **P2.** Do we need a waiting list when a quota is full?
 
 ## Answered
 
+- 2026-12-11. **Q1 (rooms)**: the buyer pays only for the people booked. "1 person in a triple"
+  = one form, one price, vendor places them offline; "3 in a triple" = three forms, three prices.
+- 2026-12-11. **Q2 Deposit**: configurable per package, so the 5-Day Love Offer uses 150/person.
+- 2026-12-11. **Q5 T-shirt**: size select (XS–XXL) per attendee.
+- 2026-12-11. **Q15 Balance instructions**: free per-event textarea with the vendor's own text
+  (e.g. "pay on arrival", or bank details and a deadline).
 - 2026-12-11. **L1 Launch date**: no fast-track needed; we start now and build the milestones in order.
 - 2026-12-11. **L2 Stack**: phpFlat confirmed (ADR 0001 accepted).
 - 2026-12-11. **Q3 Balance payment**: always settled offline with the vendor and recorded by

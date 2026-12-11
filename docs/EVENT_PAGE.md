@@ -48,7 +48,8 @@ without design work.
 Title, slug, short description (SEO + social), dates (start/end, timezone), status, venue(s),
 currency, languages (EL/EN), accent colour (one colour; the theme derives the rest), Open
 Graph image (defaults to the hero), booking open/close dates, contact email for replies,
-confirmation email extras, terms and privacy links.
+confirmation email extras, **balance payment instructions** (free textarea, EL/EN, shown to
+buyers who pay a deposit), terms and privacy links.
 
 ## 4. SEO and sharing
 
