@@ -175,7 +175,7 @@ final class PaymentService
      * that (window over, cron expired it) it may take them back only if they are still free.
      * @return list<string> quota keys
      */
-    private static function lostQuotas(array $booking, string $now): array
+    public static function lostQuotas(array $booking, string $now): array
     {
         if ($booking['status'] === 'pending_payment' && (string) $booking['hold_expires_at'] > $now) {
             return [];

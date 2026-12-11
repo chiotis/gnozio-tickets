@@ -89,7 +89,8 @@ bookings         id, ref (unique), event_id, user_id, status, package_id, occupa
                  persons, currency, total_cents, paid_cents, balance_due_at,
                  payment_mode (full|deposit), form_hash, answers_json, quote_json (line items),
                  tier_label, locale, consent_at, due_now_cents, hold_expires_at,
-                 created_at, updated_at, cancelled_at
+                 created_at, updated_at, cancelled_at, confirmed_at, pending_notice_at,
+                 search_text (lower-case, accent-free; ADR 0011)
 attendees        id, booking_id, position, name, email, phone, birth_date,
                  id_doc_number (encrypted), answers_json, checked_in_at
 booking_items    id, booking_id, attendee_id NULL, kind (package|surcharge|addon|discount|code),
@@ -100,17 +101,17 @@ discount_codes   id, event_id NULL, code (unique per event), booker, type, amoun
 quota_usage      booking_id, event_id, key, quantity   -- limits live in form.yaml; usage is derived (ADR 0009)
 payments         id, booking_id, kind (deposit|full|balance|manual|refund[phase 3]), method (viva|bank|cash|other),
                  status (pending|succeeded|failed|cancelled|expired|refunded), amount_cents, currency,
-                 viva_order_code, viva_transaction_id, raw_json, recorded_by, expires_at, paid_at,
-                 created_at, updated_at
-tags, booking_tags
-notes            id, booking_id, user_id, body, created_at
+                 viva_order_code, viva_transaction_id, raw_json, recorded_by, reference, note,
+                 expires_at, paid_at, created_at, updated_at
+booking_tags     booking_id, tag (free text, case-insensitive)
+booking_notes    id, booking_id, user_id, body, created_at
 audit_log        id, user_id, entity, entity_id, action, diff_json, ip, created_at
 webhook_log      id, source, event_type, payload, result, processed_at, error, created_at
 email_log        id, booking_id NULL, to, subject, template, status, error, created_at
-saved_views      id, user_id NULL (shared if NULL), event_id NULL, name, query_json
+saved_views      id, user_id, event_id NULL, name, query (URL query string), shared, created_at
+user_preferences user_id, key, value_json   -- e.g. bookings.columns.<event id|all>
 settings         key, value_json
 migrations       id, filename, applied_at
-booking_search   FTS5(booking_id, text)
 ```
 
 Sensitive columns (`id_doc_number`) are encrypted at rest with AES-256-GCM (`openssl`,

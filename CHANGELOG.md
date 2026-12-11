@@ -6,6 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
+### Added
+- Bookings table for staff (Bookings in the admin menu, also per event): one search box over
+  ref, names, emails, phones, codes and Viva order codes (case and accents do not matter),
+  filters behind the Filter button with removable chips, sorting, paging (25–250), sticky
+  header, pinned ref column on phones, and a totals row for the filtered set.
+- Column chooser per user and event, including any form field (bed preference, room-sharing
+  request, t-shirt size); saved views (shareable by admins) and quick views per event.
+- Side panel for each booking with summary and price breakdown, attendees, payments, emails,
+  notes and history; `j`/`k` move between bookings. Inline edits of attendee details and
+  descriptive answers, tags and internal notes; everything goes to the audit log.
+- Mark balance paid (one click, exact outstanding amount, method, date, reference, receipt
+  email), manual payments (a payment on an unconfirmed booking confirms it if its places are
+  free), cancel (frees the places and cancels open Viva orders), settle conflicts, resend
+  emails.
+- Bulk actions with a confirm step: mark balances paid, send a balance reminder or a custom
+  email with merge fields and preview, add/remove tags, change status, export selected.
+- Exports to Excel and CSV: attendees (one row per person, booking ref first), bookings,
+  rooming list, add-on list, payments. ID numbers and dates of birth only for admins who ask;
+  every export is logged.
+- Bookers and codes report (per booker and per code: bookings, persons, value, collected,
+  outstanding, discount), with Excel download.
+- Event dashboard: totals, per package, availability, today's prices and the next change,
+  bookings per day, top bookers and codes. The admin dashboard lists events with their numbers.
+- Emails: balance received, balance reminder, booking cancelled, custom message.
+
 ## [0.5.2] - 2026-12-11
 
 ### Added

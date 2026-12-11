@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Core\Crypto;
 use App\Core\Database;
 use App\Core\Lang;
+use App\Services\Bookings\BookingSearch;
 use App\Services\Forms\FormDefinition;
 use App\Services\Pricing\Quote;
 
@@ -144,6 +145,7 @@ final class Booking
                 Database::query('INSERT INTO quota_usage (booking_id, event_id, key, quantity) VALUES (?, ?, ?, ?)', [$bookingId, $eventId, $key, $qty]);
             }
         }
+        BookingSearch::refresh($bookingId);
         return self::find($bookingId) ?? [];
     }
 
