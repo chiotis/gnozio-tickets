@@ -12,13 +12,26 @@ use RuntimeException;
  */
 final class View
 {
+    /** Values a template hands to its layout, e.g. View::share('meta', [...]) for SEO tags. */
+    private static array $shared = [];
+
     public static function render(string $template, array $data = [], ?string $layout = null): string
     {
+        if ($layout !== null) {
+            self::$shared = [];
+        }
         $content = self::file(SYSTEM_PATH . '/Views/' . $template . '.php', $data);
         if ($layout === null) {
             return $content;
         }
-        return self::file(SYSTEM_PATH . '/Views/layouts/' . $layout . '.php', $data + ['content' => $content]);
+        $layoutData = array_merge($data, self::$shared, ['content' => $content]);
+        self::$shared = [];
+        return self::file(SYSTEM_PATH . '/Views/layouts/' . $layout . '.php', $layoutData);
+    }
+
+    public static function share(string $key, mixed $value): void
+    {
+        self::$shared[$key] = $value;
     }
 
     /** Render a partial from inside a template. */

@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html lang="<?= e(Lang::locale()) ?>" class="h-full bg-gray-50">
 <head>
-<?= App\Core\View::partial('head', ['pageTitle' => $pageTitle ?? null]) ?>
+<?= App\Core\View::partial('head', ['pageTitle' => $pageTitle ?? null, 'meta' => ($meta ?? []) + ['noindex' => true]]) ?>
 </head>
 <body class="flex min-h-full flex-col text-gray-900 antialiased">
     <header class="flex items-center justify-between px-4 py-4 sm:px-6">

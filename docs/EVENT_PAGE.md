@@ -33,15 +33,15 @@ without design work.
 | **Key facts** | Auto from event data: dates, venue, "from" price, add to calendar (`.ics`, Google) |
 | **About** | Rich text (Markdown) |
 | **Packages** | Auto from the booking form: cards with includes/excludes, current tier price, crossed-out next price hint, badges ("Free T-shirt", "Limited spots") |
-| **Price timeline** | Optional: shows all tiers with the current one highlighted (good for early-bird urgency) |
+| **Price timeline** | Optional: shows all tiers with the current one highlighted (good for early-bird urgency). Arrives with the pricing engine in M2. |
 | **Schedule** | Days → items (time, title, description, location) |
 | **Gallery** | Images, lightbox |
 | **Video** | YouTube/Vimeo URL (loaded only on click, privacy-friendly) |
-| **Location** | Venue name, address, map. Default: OpenStreetMap embed via Leaflet (no API key). Optional Google Maps embed if an API key is set. Multiple locations allowed (e.g. workshops venue, party venue, port). |
+| **Location** | Venue name, address, map. Default: OpenStreetMap embed (no API key, no script; ADR 0007) plus a "Get directions" link. Multiple locations allowed (e.g. workshops venue, party venue, port); the first is the main venue. |
 | **FAQ** | Question/answer accordion |
 | **Organiser** | Logo, name, short text, contact email/phone, social links |
 | **Policies** | Cancellation and refund text, shown again in the form and the confirmation email |
-| **Custom HTML/Markdown** | Escape hatch, admin only |
+| **Custom section** | Escape hatch, admin only: title + Markdown (raw HTML is escaped, ADR 0007) |
 
 ## 3. Event settings
 
@@ -64,3 +64,60 @@ buyers who pay a deposit), terms and privacy links.
 About. Images in `storage/uploads/events/<slug>/` with resized variants (`gd`/`imagick`), served
 through `public/media/...` via a small controller that checks the file exists and sets cache
 headers.
+
+### 5.1 `event.md` format (M1)
+
+```yaml
+---
+title: {el: Φεστιβάλ Νάξου 2027, en: Naxos Festival 2027}
+status: published            # draft | published | archived
+summary: {el: ..., en: ...}  # SEO, Open Graph, events list
+starts_at: "2027-06-20T13:00:00Z"   # all times UTC; shown in `timezone`
+ends_at: "2027-06-25T20:00:00Z"
+timezone: Europe/Athens
+currency: EUR
+from_price_cents: 9500       # "from" price until M2 derives it from the form
+accent: "#0f766e"
+booking_opens_at: null       # null: open once published
+booking_closes_at: null      # null: close when the event ends
+contact_email: info@example.com
+balance_instructions: {el: ..., en: ...}
+terms_url: ""                # "" = the site's /terms
+privacy_url: ""
+hero: {image: img-xxxxxxxxxx.jpg, logo: null, overlay: true, subtitle: {el: ..., en: ...}}
+og_image: null               # null = the hero
+images:
+  - file: img-xxxxxxxxxx.jpg
+    alt: {el: ..., en: ...}
+    gallery: true
+locations:                   # the first one is the main venue
+  - name: {el: ..., en: ...}
+    address: {el: ..., en: ...}
+    lat: 37.0715
+    lng: 25.3517
+schedule:                    # sorted by date + time, grouped by day on the page
+  - {date: "2027-06-20", time: "18:00", title: {el: ..., en: ...}, location: {...}, description: {...}}
+faq:
+  - {q: {el: ..., en: ...}, a: {el: ..., en: ...}}
+organiser: {name: ..., logo: null, text: {el: ..., en: ...}, email: ..., phone: ..., links: [https://...]}
+policies: {el: ..., en: ...}
+video_url: https://www.youtube.com/watch?v=...
+custom: {title: {el: ..., en: ...}, body: {el: ..., en: ...}}
+blocks:                      # order and on/off only; hero and key_facts always stay on top
+  - {type: hero, enabled: true}
+  - {type: about, enabled: true}
+  # ...
+---
+
+<!-- lang:el -->
+Κείμενο «Σχετικά» σε Markdown.
+
+<!-- lang:en -->
+The About text in Markdown.
+```
+
+Texts that are empty in the visitor's language fall back to the other language. A block with no
+content is hidden even when enabled. Images are stored as `img-<10 hex>.jpg|png` with variants
+`-480`, `-960`, `-1600` and `-og` (1200×630 crop), and served from `/media/events/<slug>/<file>`.
+Drafts are visible only to staff (with a banner and `noindex`); archived events stay visible but
+take no bookings.

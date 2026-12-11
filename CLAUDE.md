@@ -24,7 +24,7 @@
 ## Useful commands
 
 ```bash
-php -S localhost:8000 -t public          # run locally
+php -S localhost:8000 -t public public/index.php          # run locally
 php tests/run.php                         # run tests
 php bin/console migrate                   # apply pending migrations
 php bin/console release:check             # verify VERSION, CHANGELOG and build before tagging

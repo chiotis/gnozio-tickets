@@ -75,7 +75,7 @@ on anything that touches money, personal data or the database schema.
   `tests/lib.php`. PHPUnit is not required.
 - The pricing engine, form-schema validator, conditional logic, migrations runner, updater
   version comparison and Viva webhook handling **must** have tests before they merge.
-- For UI work, run the app locally (`php -S localhost:8000 -t public`) and check the page in a
+- For UI work, run the app locally (`php -S localhost:8000 -t public public/index.php`) and check the page in a
   browser at mobile and desktop widths.
 
 ## Git and releases

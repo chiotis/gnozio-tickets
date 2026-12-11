@@ -99,6 +99,9 @@ function reset_test_state(): void
     Database::set(null);
     Setting::flush();
     Auth::reset();
+    \App\Services\Mail\Mailer::fake();
+    \App\Services\Http\HttpClient::fake(static fn () => throw new RuntimeException('Network is off in tests'));
+    \App\Core\Csp::reset();
     Config::set(require SYSTEM_PATH . '/config.default.php');
     $_SESSION = [];
     remove_dir(STORAGE_PATH);
@@ -118,4 +121,55 @@ function remove_dir(string $dir): void
         $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
     }
     rmdir($dir);
+}
+
+/** Run one request through the app (no web server). */
+function http(string $method, string $path, array $post = [], array $query = [], array $cookies = [], array $server = []): \App\Core\Response
+{
+    \App\Core\Auth::reset();
+    return \App\Core\App::handle(new \App\Core\Request($method, $path, $query, $post, $server + ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_HOST' => 'tickets.test'], $cookies));
+}
+
+/** A POST with the session's CSRF token. */
+function post(string $path, array $data = []): \App\Core\Response
+{
+    return http('POST', $path, $data + ['_csrf' => \App\Core\Csrf::token()]);
+}
+
+function installed_app(): void
+{
+    (new \App\Services\Install\Installer(STORAGE_PATH, CONTENT_PATH, BASE_PATH))->install(valid_install_input());
+    Config::load(Config::localPath());
+}
+
+function sign_in_admin(): void
+{
+    post('/login', ['email' => 'admin@example.com', 'password' => 'a long enough password']);
+}
+
+/** The first link in the last captured email. */
+function last_email_link(): string
+{
+    $sent = \App\Services\Mail\Mailer::sent();
+    $last = end($sent);
+    preg_match('#href="([^"]+)"#', $last['html'] ?? '', $m);
+    return html_entity_decode($m[1] ?? '');
+}
+
+/** A sample event saved to content/events. */
+function sample_event(array $overrides = []): array
+{
+    $event = array_replace(\App\Models\Event::defaults(), [
+        'slug' => 'island-fest',
+        'title' => ['el' => 'Φεστιβάλ Νησιού', 'en' => 'Island Fest'],
+        'summary' => ['el' => 'Πέντε μέρες χορού.', 'en' => 'Five days of dance.'],
+        'status' => 'published',
+        'starts_at' => gmdate('Y-m-d\TH:i:s\Z', time() + 30 * 86400),
+        'ends_at' => gmdate('Y-m-d\TH:i:s\Z', time() + 35 * 86400),
+        'from_price_cents' => 9500,
+        'locations' => [['name' => ['el' => 'Παραλία', 'en' => 'Beach'], 'address' => ['el' => 'Νάξος', 'en' => 'Naxos'], 'lat' => 37.1, 'lng' => 25.4]],
+        'body' => \App\Models\Event::buildBody(['el' => 'Καλώς ήρθατε **όλοι**.', 'en' => 'Welcome **all**.']),
+    ], $overrides);
+    \App\Models\Event::save($event);
+    return \App\Models\Event::find($event['slug']);
 }

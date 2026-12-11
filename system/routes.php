@@ -4,26 +4,65 @@ declare(strict_types=1);
 
 /**
  * Routes. $router is provided by App::handle().
- * POST routes get the 'csrf' middleware automatically.
+ * POST routes get the 'csrf' middleware automatically. More specific routes come first.
  *
  * @var App\Core\Router $router
  */
 
 use App\Controllers\Admin\DashboardController;
+use App\Controllers\Admin\EventsController;
 use App\Controllers\Admin\SettingsController;
+use App\Controllers\Public\AccountController;
 use App\Controllers\Public\AuthController;
+use App\Controllers\Public\EventController;
 use App\Controllers\Public\HomeController;
 use App\Controllers\Public\InstallController;
+use App\Controllers\Public\MediaController;
+use App\Controllers\Public\PageController;
 
 $router->get('/install', [InstallController::class, 'show']);
 $router->post('/install', [InstallController::class, 'store']);
 
+// Public site
 $router->get('/', [HomeController::class, 'index']);
+$router->get('/e/{slug}', [EventController::class, 'show']);
+$router->get('/e/{slug}/book', [EventController::class, 'book'], ['auth']);
+$router->get('/e/{slug}/calendar.ics', [EventController::class, 'calendar']);
+$router->get('/media/events/{slug}/{file}', [MediaController::class, 'event']);
+$router->get('/terms', [PageController::class, 'terms']);
+$router->get('/privacy', [PageController::class, 'privacy']);
+$router->get('/sitemap.xml', [PageController::class, 'sitemap']);
+$router->get('/robots.txt', [PageController::class, 'robots']);
 
+// Accounts
 $router->get('/login', [AuthController::class, 'showLogin'], ['guest']);
 $router->post('/login', [AuthController::class, 'login'], ['guest']);
 $router->post('/logout', [AuthController::class, 'logout'], ['auth']);
+$router->get('/register', [AuthController::class, 'showRegister'], ['guest']);
+$router->post('/register', [AuthController::class, 'register'], ['guest']);
+$router->get('/verify-email/{token}', [AuthController::class, 'verifyEmail']);
+$router->get('/forgot-password', [AuthController::class, 'showForgot'], ['guest']);
+$router->post('/forgot-password', [AuthController::class, 'forgot'], ['guest']);
+$router->get('/reset-password/{token}', [AuthController::class, 'showReset']);
+$router->post('/reset-password/{token}', [AuthController::class, 'reset']);
+$router->get('/auth/google', [AuthController::class, 'googleStart']);
+$router->get('/auth/google/callback', [AuthController::class, 'googleCallback']);
+$router->get('/account', [AccountController::class, 'show'], ['auth']);
+$router->post('/account/profile', [AccountController::class, 'updateProfile'], ['auth']);
+$router->post('/account/password', [AccountController::class, 'updatePassword'], ['auth']);
+$router->post('/account/verify', [AuthController::class, 'resendVerification'], ['auth']);
 
+// Administration
 $router->get('/admin', [DashboardController::class, 'index'], ['auth', 'role:checkin']);
+$router->get('/admin/events', [EventsController::class, 'index'], ['auth', 'role:admin']);
+$router->get('/admin/events/new', [EventsController::class, 'create'], ['auth', 'role:admin']);
+$router->post('/admin/events', [EventsController::class, 'store'], ['auth', 'role:admin']);
+$router->get('/admin/events/{slug}', [EventsController::class, 'edit'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/images/upload', [EventsController::class, 'upload'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/images/delete', [EventsController::class, 'deleteImage'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/images', [EventsController::class, 'saveImages'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/delete', [EventsController::class, 'destroy'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/{tab}', [EventsController::class, 'update'], ['auth', 'role:admin']);
 $router->get('/admin/settings', [SettingsController::class, 'index'], ['auth', 'role:admin']);
+$router->post('/admin/settings/email/test', [SettingsController::class, 'testEmail'], ['auth', 'role:admin']);
 $router->post('/admin/settings/{tab}', [SettingsController::class, 'update'], ['auth', 'role:admin']);
