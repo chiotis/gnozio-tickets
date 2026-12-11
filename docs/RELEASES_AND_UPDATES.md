@@ -19,7 +19,8 @@ This repository is public, and every installation updates itself from its GitHub
 
 ## 2. Release artefact
 
-A GitHub Actions workflow on tag push:
+A GitHub Actions workflow (`.github/workflows/release.yml`), started by a `VERSION` change on
+`main` or a tag push:
 
 1. Runs `php tests/run.php` on PHP 8.2 (minimum) and 8.5 (first production server).
 2. Builds Tailwind CSS and copies vendored JS.
@@ -92,6 +93,8 @@ afterwards. The optional demo event arrives with events in M1. Code:
 1. Move the `## [Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md`.
 2. Put `X.Y.Z` in `VERSION`.
 3. `php bin/console release:check vX.Y.Z` must pass.
-4. Merge to `main`, then tag: `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow
-   runs the tests, checks the tag, builds the zip, checksum and `release.json`, and publishes the
-   GitHub Release with the CHANGELOG section as its body.
+4. Merge to `main`. A change to `VERSION` on `main` starts the Release workflow, which runs the
+   tests, checks VERSION and CHANGELOG, builds the zip, checksum and `release.json`, creates the
+   `vX.Y.Z` tag and publishes the GitHub Release with the CHANGELOG section as its body.
+   Pushing a `vX.Y.Z` tag by hand, or running the workflow from the Actions tab, does the same.
+   The workflow skips a version that already has a release.
