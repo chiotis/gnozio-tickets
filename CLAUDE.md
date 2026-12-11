@@ -21,12 +21,13 @@
   `tests/fixtures/`.
 - Viva has a demo environment (`demo.vivapayments.com`). Use it for all development and tests.
 
-## Useful commands (from M0 onwards)
+## Useful commands
 
 ```bash
 php -S localhost:8000 -t public          # run locally
 php tests/run.php                         # run tests
 php bin/console migrate                   # apply pending migrations
 php bin/console release:check             # verify VERSION, CHANGELOG and build before tagging
-npx tailwindcss -i resources/css/app.css -o public/assets/css/app.css --minify   # dev-only CSS build
+npm ci && npm run build:css                # dev-only Tailwind v4 build into public/assets/css/app.css
+php bin/console release:build             # build dist/ zip, .sha256 and release.json
 ```

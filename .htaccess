@@ -1,0 +1,10 @@
+# Used only when the hosting cannot point the document root at public/.
+# It sends every request into public/ and keeps system/, storage/ and content/ private.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(system|storage|content|content\.dist|bin|tests|docs|resources)(/|$) - [F,L]
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

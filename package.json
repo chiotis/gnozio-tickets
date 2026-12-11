@@ -1,0 +1,13 @@
+{
+  "name": "gnozio-tickets",
+  "private": true,
+  "description": "Dev-only tooling: compiles Tailwind CSS. Installations never need Node.",
+  "scripts": {
+    "build:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --minify",
+    "watch:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

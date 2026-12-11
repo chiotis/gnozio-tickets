@@ -70,7 +70,9 @@ on anything that touches money, personal data or the database schema.
 ## Testing
 
 - Unit tests live in `tests/` and run with the bundled zero-dependency runner:
-  `php tests/run.php` (to be created in milestone M0). PHPUnit is not required.
+  `php tests/run.php` (add a filter word to run a subset: `php tests/run.php Router`).
+  Test files are `tests/unit/*Test.php` and use `test()` plus the `assert_*` helpers in
+  `tests/lib.php`. PHPUnit is not required.
 - The pricing engine, form-schema validator, conditional logic, migrations runner, updater
   version comparison and Viva webhook handling **must** have tests before they merge.
 - For UI work, run the app locally (`php -S localhost:8000 -t public`) and check the page in a

@@ -1,0 +1,6 @@
+/* Tailwind source. Compiled to public/assets/css/app.css (dev and CI only; never at runtime). */
+@import "tailwindcss" source(none);
+
+@source "../../system/Views";
+@source "../../system/Controllers";
+@source "../../public/assets/js";

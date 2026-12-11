@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core;
+
+use App\Models\User;
+
+/**
+ * Session-based sign-in shared by buyers and staff (one users table, one login page).
+ * Roles, lowest to highest: buyer < checkin < staff < admin < superadmin.
+ */
+final class Auth
+{
+    public const ROLES = ['buyer' => 0, 'checkin' => 1, 'staff' => 2, 'admin' => 3, 'superadmin' => 4];
+
+    private static ?array $user = null;
+    private static bool $loaded = false;
+
+    public const OK = 'ok';
+    public const FAILED = 'failed';
+    public const THROTTLED = 'throttled';
+
+    /** Check credentials with login throttling. Returns OK, FAILED or THROTTLED. */
+    public static function attempt(string $email, string $password, string $ip): string
+    {
+        $email = mb_strtolower(trim($email));
+        $max = (int) Config::get('auth.max_attempts', 5);
+        $window = (int) Config::get('auth.decay_minutes', 15);
+        $since = gmdate('Y-m-d\TH:i:s\Z', time() - $window * 60);
+
+        $row = Database::one(
+            'SELECT COUNT(*) AS n FROM login_attempts WHERE email = ? AND ip = ? AND created_at >= ?',
+            [$email, $ip, $since]
+        );
+        if ((int) ($row['n'] ?? 0) >= $max) {
+            return self::THROTTLED;
+        }
+
+        $user = User::findByEmail($email);
+        $hash = $user['password_hash'] ?? null;
+        if ($hash === null) {
+            // Spend the same time as a real check, so timing does not reveal unknown emails.
+            self::hashPassword($password);
+        }
+        $valid = $hash !== null && password_verify($password, $hash);
+        if (!$user || !$hash || !$valid || $user['status'] !== 'active') {
+            Database::query('INSERT INTO login_attempts (email, ip, created_at) VALUES (?, ?, ?)', [$email, $ip, now_utc()]);
+            return self::FAILED;
+        }
+
+        Database::query('DELETE FROM login_attempts WHERE email = ? AND ip = ?', [$email, $ip]);
+        if (password_needs_rehash($hash, self::passwordAlgo())) {
+            User::setPassword((int) $user['id'], $password);
+        }
+        self::login($user);
+        return self::OK;
+    }
+
+    public static function login(array $user): void
+    {
+        Session::regenerate();
+        $_SESSION['user_id'] = (int) $user['id'];
+        User::touchLogin((int) $user['id']);
+        self::$user = null;
+        self::$loaded = false;
+    }
+
+    public static function logout(): void
+    {
+        unset($_SESSION['user_id']);
+        Session::regenerate();
+        self::$user = null;
+        self::$loaded = true;
+    }
+
+    public static function user(): ?array
+    {
+        if (!self::$loaded) {
+            self::$loaded = true;
+            $id = (int) ($_SESSION['user_id'] ?? 0);
+            $user = $id > 0 ? User::find($id) : null;
+            self::$user = ($user && $user['status'] === 'active') ? $user : null;
+        }
+        return self::$user;
+    }
+
+    public static function check(): bool
+    {
+        return self::user() !== null;
+    }
+
+    /** True when the signed-in user has at least the given role. */
+    public static function hasRole(string $minRole): bool
+    {
+        $user = self::user();
+        return $user !== null && self::roleAtLeast($user['role'], $minRole);
+    }
+
+    public static function roleAtLeast(string $role, string $minRole): bool
+    {
+        return (self::ROLES[$role] ?? -1) >= (self::ROLES[$minRole] ?? PHP_INT_MAX);
+    }
+
+    public static function isStaff(?array $user): bool
+    {
+        return $user !== null && self::roleAtLeast($user['role'], 'checkin');
+    }
+
+    public static function passwordAlgo(): string|int|null
+    {
+        return defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
+    }
+
+    public static function hashPassword(string $password): string
+    {
+        return password_hash($password, self::passwordAlgo());
+    }
+
+    /** Reset the per-request cache (tests). */
+    public static function reset(): void
+    {
+        self::$user = null;
+        self::$loaded = false;
+    }
+}
