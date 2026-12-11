@@ -33,6 +33,10 @@ final class FormValidator
             if ($f['type'] === 'addon' && ($f['per'] ?? 'booking') === 'person') {
                 continue; // answered per attendee, below
             }
+            if ($f['type'] === 'ticket_select') {
+                self::tickets($form, $f, $raw, $at, $clean, $errors);
+                continue;
+            }
             $value = self::value($f, $raw[$id] ?? null);
             if ($value === null) {
                 if (self::isRequired($f, $view)) {
@@ -112,6 +116,53 @@ final class FormValidator
             $clean[$attendeesBlock['id']] = $cards;
         }
         return [$clean, $errors];
+    }
+
+    /**
+     * Ticket quantities: answers[<block>][<type>] = n, plus answers[<block>_code], the access
+     * code that unlocks hidden types. Locked, closed or sold-by-window types are refused.
+     */
+    private static function tickets(FormDefinition $form, array $f, array $raw, DateTimeImmutable $at, array &$clean, array &$errors): void
+    {
+        $id = $f['id'];
+        $given = is_array($raw[$id] ?? null) ? $raw[$id] : [];
+        $code = is_scalar($raw[$id . '_code'] ?? null) ? trim((string) $raw[$id . '_code']) : '';
+        $chosen = [];
+        $unlocked = false;
+        foreach ($form->ticketTypes() as $typeId => $type) {
+            $access = (string) ($type['access_code'] ?? '');
+            $open = $access === '' || ($code !== '' && strcasecmp($access, $code) === 0);
+            $unlocked = $unlocked || ($access !== '' && $open);
+            $v = $given[$typeId] ?? null;
+            if (!is_numeric($v) || (int) $v <= 0) {
+                continue;
+            }
+            $qty = (int) $v;
+            $path = $id . '.' . $typeId;
+            if (!$open || !$form->ticketAvailable((string) $typeId, $at)) {
+                $errors[$path] = 'book.error.ticket_unavailable';
+                continue;
+            }
+            if ($qty > (int) ($type['max'] ?? 10)) {
+                $errors[$path] = 'book.error.ticket_max';
+                continue;
+            }
+            if ($qty < (int) ($type['min'] ?? 1)) {
+                $errors[$path] = 'book.error.ticket_min';
+                continue;
+            }
+            $chosen[(string) $typeId] = $qty;
+        }
+        if ($unlocked) {
+            $clean[$id . '_code'] = $code;
+        }
+        if ($chosen === []) {
+            if (array_filter(array_keys($errors), static fn ($k) => str_starts_with((string) $k, $id . '.')) === []) {
+                $errors[$id] = 'book.error.ticket_none';
+            }
+            return;
+        }
+        $clean[$id] = $chosen;
     }
 
     private static function isRequired(array $f, array $answers, ?array $self = null): bool

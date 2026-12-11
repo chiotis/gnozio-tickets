@@ -17,7 +17,7 @@ final class FormDefinition
 {
     public const FIELD_TYPES = ['text', 'textarea', 'email', 'phone', 'date', 'number', 'select', 'radio',
         'checkbox', 'yes_no', 'country', 'id_document', 'info', 'terms'];
-    public const SPECIAL_TYPES = ['package_select', 'occupancy_select', 'option_select', 'addon', 'attendees',
+    public const SPECIAL_TYPES = ['package_select', 'ticket_select', 'occupancy_select', 'option_select', 'addon', 'attendees',
         'discount_code', 'payment_option', 'summary'];
     /** Types that hold no answer. */
     public const DISPLAY_TYPES = ['info', 'summary'];
@@ -26,6 +26,8 @@ final class FormDefinition
     private array $fields = [];
     /** @var array<string,array> packages by id, tiers resolved */
     private array $packages = [];
+    /** @var array<string,array> ticket types (options of the ticket_select block) by id */
+    private array $ticketTypes = [];
 
     private function __construct(public readonly array $data, public readonly string $hash)
     {
@@ -57,6 +59,8 @@ final class FormDefinition
     public function index(array &$errors): void
     {
         $this->fields = [];
+        $this->packages = [];
+        $this->ticketTypes = [];
         foreach ($this->steps() as $s => $step) {
             foreach ($step['blocks'] as $b => $block) {
                 $this->add($block, 'top', "steps[{$s}].blocks[{$b}]", $errors, $step['id']);
@@ -75,6 +79,13 @@ final class FormDefinition
                     foreach ((array) ($block['options'] ?? []) as $option) {
                         if (is_array($option) && isset($option['id'])) {
                             $this->packages[(string) $option['id']] = $option;
+                        }
+                    }
+                }
+                if (($block['type'] ?? '') === 'ticket_select') {
+                    foreach ((array) ($block['options'] ?? []) as $option) {
+                        if (is_array($option) && isset($option['id'])) {
+                            $this->ticketTypes[(string) $option['id']] = $option;
                         }
                     }
                 }
@@ -181,7 +192,68 @@ final class FormDefinition
         if ($this->setting('max_persons') !== null) {
             $quotas['_persons'] = (int) $this->setting('max_persons');
         }
+        foreach ($this->ticketTypes as $id => $type) {
+            if (isset($type['quantity']) && is_int($type['quantity'])) {
+                $quotas[self::ticketQuota((string) $id)] = $type['quantity'];
+            }
+        }
         return $quotas;
+    }
+
+    /** The quota key a ticket type's "quantity" creates. */
+    public static function ticketQuota(string $typeId): string
+    {
+        return '_ticket_' . $typeId;
+    }
+
+    // ---------------------------------------------------------------- tickets (docs/TICKETS_QR.md §1)
+
+    /** The ticket_select block, or null for a registration form. */
+    public function ticketBlock(): ?array
+    {
+        return $this->blockOfType('ticket_select');
+    }
+
+    /** @return array<string,array> ticket types by id */
+    public function ticketTypes(): array
+    {
+        return $this->ticketTypes;
+    }
+
+    public function ticketType(?string $id): ?array
+    {
+        return $id === null ? null : ($this->ticketTypes[$id] ?? null);
+    }
+
+    /** Is a ticket type on sale at $at (its window, and a price still running)? */
+    public function ticketAvailable(string $id, DateTimeImmutable $at): bool
+    {
+        $t = $this->ticketType($id);
+        return $t !== null && $this->inWindow($t, $at) && $this->tierOf($t, $at) !== null;
+    }
+
+    /** Ticket quantities chosen, [type id => quantity > 0], in the order of the form. */
+    public function ticketQuantities(array $answers): array
+    {
+        $block = $this->ticketBlock();
+        $chosen = $block !== null && is_array($answers[$block['id']] ?? null) ? $answers[$block['id']] : [];
+        $out = [];
+        foreach ($this->ticketTypes as $id => $type) {
+            $qty = $chosen[$id] ?? 0;
+            if (is_numeric($qty) && (int) $qty > 0) {
+                $out[(string) $id] = (int) $qty;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Does a confirmed booking of this form get QR tickets? Always for a ticket form; for a
+     * registration form when settings.issue_tickets is true (one ticket per attendee).
+     */
+    public function issuesTickets(): bool
+    {
+        return $this->ticketBlock() !== null || $this->setting('issue_tickets') === true;
     }
 
     // ---------------------------------------------------------------- dates and tiers
@@ -203,13 +275,16 @@ final class FormDefinition
         if ($p === null) {
             return false;
         }
-        if (!empty($p['available_from']) && $at < $this->date((string) $p['available_from'])) {
+        return $this->inWindow($p, $at) && $this->tier($id, $at) !== null;
+    }
+
+    /** Is $at inside an item's available_from / available_until window? */
+    public function inWindow(array $item, DateTimeImmutable $at): bool
+    {
+        if (!empty($item['available_from']) && $at < $this->date((string) $item['available_from'])) {
             return false;
         }
-        if (!empty($p['available_until']) && $at > $this->date((string) $p['available_until'], true)) {
-            return false;
-        }
-        return $this->tier($id, $at) !== null;
+        return empty($item['available_until']) || $at <= $this->date((string) $item['available_until'], true);
     }
 
     /** Packages on sale at $at, "sort: top" ones first. */
@@ -227,7 +302,17 @@ final class FormDefinition
      */
     public function tier(string $packageId, DateTimeImmutable $at): ?array
     {
-        $tiers = array_values((array) ($this->package($packageId)['tiers'] ?? []));
+        $p = $this->package($packageId);
+        return $p === null ? null : $this->tierOf($p, $at);
+    }
+
+    /** tier() for any priced item with "tiers" (or a single "price", which never ends). */
+    public function tierOf(array $item, DateTimeImmutable $at): ?array
+    {
+        if (!isset($item['tiers']) && isset($item['price'])) {
+            return ['price' => (int) $item['price'], 'label' => null, 'until' => null, 'next' => null];
+        }
+        $tiers = array_values((array) ($item['tiers'] ?? []));
         foreach ($tiers as $i => $tier) {
             if (empty($tier['until']) || $at <= $this->date((string) $tier['until'], true)) {
                 return [
@@ -259,6 +344,13 @@ final class FormDefinition
                 continue;
             }
             $value = $answers[$source] ?? null;
+            if (($f['type'] ?? '') === 'ticket_select') {
+                $total = array_sum($this->ticketQuantities($answers));
+                if ($total >= 1) {
+                    return min($total, 50);
+                }
+                continue;
+            }
             if (($f['type'] ?? '') === 'occupancy_select') {
                 foreach ((array) $f['options'] as $o) {
                     if ((string) $o['id'] === (string) $value) {

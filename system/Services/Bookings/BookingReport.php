@@ -7,6 +7,7 @@ namespace App\Services\Bookings;
 use App\Core\Clock;
 use App\Core\Database;
 use App\Models\Booking;
+use App\Models\Ticket;
 use App\Models\Event;
 
 /**
@@ -69,8 +70,7 @@ final class BookingReport
         $packages = [];
         foreach (Database::all("SELECT b.package_id, COUNT(*) AS bookings, SUM(b.persons) AS persons, SUM(b.total_cents) AS total, SUM(b.paid_cents) AS paid
             FROM bookings b WHERE {$where} GROUP BY b.package_id ORDER BY persons DESC", $params) as $r) {
-            $p = $form?->package((string) $r['package_id']);
-            $packages[] = ['id' => $r['package_id'], 'label' => $p !== null ? tr($p['label'] ?? $r['package_id']) : (string) $r['package_id']]
+            $packages[] = ['id' => $r['package_id'], 'label' => BookingFields::packageLabel(['package_id' => $r['package_id'], 'event_id' => $eventId, 'form_hash' => '']) ?: (string) $r['package_id']]
                 + self::ints($r, ['bookings', 'persons', 'total', 'paid']);
         }
         $quotas = [];
@@ -78,7 +78,8 @@ final class BookingReport
             $left = Booking::remaining($eventId, $form);
             foreach ($form->quotas() as $key => $limit) {
                 if ($limit !== null) {
-                    $quotas[] = ['key' => (string) $key, 'limit' => (int) $limit, 'used' => (int) $limit - (int) ($left[(string) $key] ?? 0)];
+                    $type = str_starts_with((string) $key, '_ticket_') ? $form->ticketType(substr((string) $key, 8)) : null;
+                    $quotas[] = ['key' => $type !== null ? tr($type['label'] ?? $key) : (string) $key, 'limit' => (int) $limit, 'used' => (int) $limit - (int) ($left[(string) $key] ?? 0)];
                 }
             }
         }
@@ -93,8 +94,21 @@ final class BookingReport
                 }
             }
         }
+        // Ticket sales per type (sold bookings) and tickets issued (M7).
+        $tickets = [];
+        foreach (Database::all("SELECT i.ref_id, MAX(i.label) AS label, SUM(i.quantity) AS sold, SUM(i.total_cents) AS total FROM booking_items i
+            JOIN bookings b ON b.id = i.booking_id WHERE {$where} AND i.kind = 'ticket' GROUP BY i.ref_id ORDER BY sold DESC", $params) as $r) {
+            $type = $form?->ticketType((string) $r['ref_id']);
+            $tickets[(string) $r['ref_id']] = ['label' => $type !== null ? tr($type['label'] ?? $r['ref_id']) : (string) $r['label'],
+                'sold' => (int) $r['sold'], 'total' => (int) $r['total'], 'issued' => 0, 'limit' => isset($type['quantity']) ? (int) $type['quantity'] : null];
+        }
+        foreach (Ticket::salesByType($eventId) as $typeId => $s) {
+            $tickets[$typeId] ??= ['label' => $s['label'], 'sold' => 0, 'total' => 0, 'issued' => 0, 'limit' => null];
+            $tickets[$typeId]['issued'] = $s['count'];
+        }
         $report = self::codes($eventId);
         return [
+            'tickets' => array_values($tickets),
             'totals' => $totals, 'statuses' => $statuses, 'packages' => $packages, 'quotas' => $quotas, 'tiers' => $tiers,
             'days' => self::perDay($eventId, 30),
             'codes' => array_slice(array_values(array_filter($report['codes'], static fn ($c) => $c['bookings'] > 0)), 0, 5),

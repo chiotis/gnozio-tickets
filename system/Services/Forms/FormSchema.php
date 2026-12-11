@@ -64,8 +64,13 @@ final class FormSchema
         $fields = $form->fields();
 
         $packageBlocks = $form->blocksOfType('package_select');
-        if (count($packageBlocks) !== 1) {
-            $e[] = 'steps: the form needs exactly one package_select block (found ' . count($packageBlocks) . ')';
+        $ticketBlocks = $form->blocksOfType('ticket_select');
+        if (count($packageBlocks) + count($ticketBlocks) !== 1) {
+            $e[] = 'steps: the form needs exactly one package_select block, or one ticket_select block for a ticket sale (found '
+                . count($packageBlocks) . ' package_select and ' . count($ticketBlocks) . ' ticket_select)';
+        }
+        if (isset($d['settings']['issue_tickets']) && !is_bool($d['settings']['issue_tickets'])) {
+            $e[] = 'settings.issue_tickets: use true or false';
         }
         if (count($form->blocksOfType('attendees')) > 1) {
             $e[] = 'steps: only one attendees block is allowed';
@@ -91,11 +96,12 @@ final class FormSchema
                     }
                 }
             }
-            if (in_array($type, ['select', 'radio', 'option_select', 'occupancy_select', 'package_select'], true)) {
+            if (in_array($type, ['select', 'radio', 'option_select', 'occupancy_select', 'package_select', 'ticket_select'], true)) {
                 self::options($f, $p, $e);
             }
             match ($type) {
                 'package_select' => self::packages($f, $p, $form, $e),
+                'ticket_select' => self::tickets($f, $p, $d['quotas'], $e),
                 'occupancy_select' => self::occupancy($f, $p, $e),
                 'option_select' => self::priced($f['options'] ?? [], $p, $e),
                 'addon' => self::addon($f, $p, $d['quotas'], $e),
@@ -178,26 +184,8 @@ final class FormSchema
                 if (!in_array($o['tiers_from'], $ids, true) || isset($form->packages()[$o['tiers_from']]['tiers_from'])) {
                     $e[] = "{$op}.tiers_from: must name another package that has its own tiers";
                 }
-            } elseif (!is_array($o['tiers'] ?? null) || !array_is_list($o['tiers']) || $o['tiers'] === []) {
-                $e[] = "{$op}.tiers: add at least one price tier ({ price: 9500, until: \"2026-12-31\" })";
             } else {
-                $last = '';
-                foreach ($o['tiers'] as $t => $tier) {
-                    if (!is_array($tier)) {
-                        $e[] = "{$op}.tiers[{$t}]: must be a map with price and until";
-                        continue;
-                    }
-                    self::cents($tier['price'] ?? null, "{$op}.tiers[{$t}].price", $e);
-                    self::date($tier['until'] ?? null, "{$op}.tiers[{$t}].until", $e);
-                    $until = (string) ($tier['until'] ?? '');
-                    if ($until === '' && $t !== count($o['tiers']) - 1) {
-                        $e[] = "{$op}.tiers[{$t}].until: only the last tier may have no end date";
-                    }
-                    if ($until !== '' && $until <= $last) {
-                        $e[] = "{$op}.tiers[{$t}].until: tiers must be in date order";
-                    }
-                    $last = $until ?: $last;
-                }
+                self::tiers($o, $op, $e);
             }
             self::per($o['price_per'] ?? null, ['person', 'booking'], "{$op}.price_per", $e);
             self::date($o['available_from'] ?? null, "{$op}.available_from", $e);
@@ -233,6 +221,65 @@ final class FormSchema
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /** A priced item's tiers (required, unless $allowPrice and it has a single "price"). */
+    private static function tiers(array $o, string $op, array &$e, bool $allowPrice = false): void
+    {
+        if ($allowPrice && !isset($o['tiers'])) {
+            self::cents($o['price'] ?? null, "{$op}.price", $e);
+            return;
+        }
+        if (!is_array($o['tiers'] ?? null) || !array_is_list($o['tiers']) || $o['tiers'] === []) {
+            $e[] = "{$op}.tiers: add at least one price tier ({ price: 9500, until: \"2026-12-31\" })" . ($allowPrice ? ' or a single price' : '');
+            return;
+        }
+        $last = '';
+        foreach ($o['tiers'] as $t => $tier) {
+            if (!is_array($tier)) {
+                $e[] = "{$op}.tiers[{$t}]: must be a map with price and until";
+                continue;
+            }
+            self::cents($tier['price'] ?? null, "{$op}.tiers[{$t}].price", $e);
+            self::date($tier['until'] ?? null, "{$op}.tiers[{$t}].until", $e);
+            $until = (string) ($tier['until'] ?? '');
+            if ($until === '' && $t !== count($o['tiers']) - 1) {
+                $e[] = "{$op}.tiers[{$t}].until: only the last tier may have no end date";
+            }
+            if ($until !== '' && $until <= $last) {
+                $e[] = "{$op}.tiers[{$t}].until: tiers must be in date order";
+            }
+            $last = $until ?: $last;
+        }
+    }
+
+    /** Ticket types: a price (or tiers), and optional quantity, min/max per order, sales window, access code. */
+    private static function tickets(array $f, string $p, mixed $quotas, array &$e): void
+    {
+        foreach ((array) ($f['options'] ?? []) as $i => $o) {
+            $op = "{$p}.options[{$i}]";
+            if (!is_array($o)) {
+                $e[] = "{$op}: a ticket type must be a map with id, label and price";
+                continue;
+            }
+            self::tiers($o, $op, $e, true);
+            foreach (['quantity', 'min', 'max'] as $k) {
+                if (isset($o[$k]) && (!is_int($o[$k]) || $o[$k] < 0)) {
+                    $e[] = "{$op}.{$k}: must be a whole number (0 or more)";
+                }
+            }
+            if (isset($o['min'], $o['max']) && is_int($o['min']) && is_int($o['max']) && $o['min'] > $o['max']) {
+                $e[] = "{$op}.min: cannot be more than max";
+            }
+            self::date($o['available_from'] ?? null, "{$op}.available_from", $e);
+            self::date($o['available_until'] ?? null, "{$op}.available_until", $e);
+            if (isset($o['access_code']) && (!is_string($o['access_code']) || !preg_match('/^[A-Za-z0-9_-]{3,40}$/', $o['access_code']))) {
+                $e[] = "{$op}.access_code: 3 to 40 letters, digits, - or _";
+            }
+            if (isset($o['quota']) && !array_key_exists($o['quota'], (array) $quotas)) {
+                $e[] = "{$op}.quota: '{$o['quota']}' is not listed under quotas";
             }
         }
     }
@@ -275,8 +322,8 @@ final class FormSchema
     {
         foreach ((array) ($f['count_from'] ?? []) as $source) {
             $type = $fields[$source]['type'] ?? null;
-            if (!in_array($type, ['occupancy_select', 'number'], true)) {
-                $e[] = "{$p}.count_from: '{$source}' must be an occupancy_select or number field";
+            if (!in_array($type, ['occupancy_select', 'number', 'ticket_select'], true)) {
+                $e[] = "{$p}.count_from: '{$source}' must be an occupancy_select, ticket_select or number field";
             }
         }
         if (!is_array($f['fields'] ?? null) || $f['fields'] === []) {

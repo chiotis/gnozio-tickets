@@ -75,6 +75,9 @@ final class DataExport
             'payments' => array_map(static fn (array $p) => ['kind' => $p['kind'], 'method' => $p['method'], 'status' => $p['status'],
                 'amount' => (int) $p['amount_cents'] / 100, 'paid_at' => $p['paid_at'], 'created_at' => $p['created_at']],
                 Database::all('SELECT * FROM payments WHERE booking_id = ? ORDER BY id', [$b['id']])),
+            'tickets' => array_map(static fn (array $t) => ['ticket' => $t['short_code'], 'type' => $t['type_label'], 'holder' => $t['holder_name'],
+                'status' => $t['status'], 'issued_at' => $t['issued_at']],
+                Database::all('SELECT * FROM tickets WHERE booking_id = ? ORDER BY position, id', [$b['id']])),
         ];
     }
 

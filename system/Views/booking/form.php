@@ -9,6 +9,7 @@
  * @var array $display  initial quote for the summary (BookingController::present)
  * @var string $quoteUrl @var string $submitUrl @var bool $preview @var string|null $step
  * @var array $hidden   extra hidden inputs (name => value)
+ * @var array $remaining quota key => places left (null = unlimited), to show "Sold out"
  */
 use App\Core\View;
 use App\Services\Forms\FormDefinition;
@@ -16,6 +17,7 @@ use App\Services\Forms\FormDefinition;
 $preview ??= false;
 $hidden ??= [];
 $step ??= null;
+$remaining ??= [];
 $tz = $form->timezone();
 $currency = $form->currency();
 $available = $form->availablePackages($at);
@@ -31,6 +33,8 @@ foreach ((array) ($attendeesBlock['count_from'] ?? []) as $source) {
         foreach ((array) $f['options'] as $o) {
             $maxCards = max($maxCards, (int) ($o['persons'] ?? 1));
         }
+    } elseif (($f['type'] ?? '') === 'ticket_select') {
+        $maxCards = max($maxCards, min(50, array_sum(array_map(static fn ($o) => (int) ($o['max'] ?? 10), (array) $f['options']))));
     } elseif ($f !== null) {
         $maxCards = max($maxCards, min(50, (int) ($f['validation']['max'] ?? 10)));
     }
@@ -165,9 +169,68 @@ $cards = static function (array $block, array $options, callable $extra) use ($n
     return (string) ob_get_clean();
 };
 
-$renderBlock = static function (array $block) use ($form, $field, $cards, $available, $at, $tz, $currency, $priceText, $name, $value, $visAttr, $errorText, $label, $input, $maxCards, $attendeesId, $attendeesBlock, $event): string {
+$renderBlock = static function (array $block) use ($form, $field, $cards, $available, $at, $tz, $currency, $priceText, $name, $value, $visAttr, $errorText, $label, $input, $maxCards, $attendeesId, $attendeesBlock, $event, $preview, $remaining): string {
     $type = $block['type'];
     switch ($type) {
+        case 'ticket_select':
+            $code = (string) ($value([$block['id'] . '_code']) ?? '');
+            $html = '<fieldset class="mt-2" data-field="' . e($block['id']) . '" data-ticket-select' . $visAttr($block['visible_if'] ?? null) . '><legend class="contents">' . $label($block) . '</legend><div class="grid gap-3">';
+            $shown = 0;
+            $hasLocked = false;
+            foreach ($form->ticketTypes() as $tid => $t) {
+                $tid = (string) $tid;
+                $access = (string) ($t['access_code'] ?? '');
+                $hasLocked = $hasLocked || $access !== '';
+                $unlocked = $access === '' || strcasecmp($access, $code) === 0;
+                if ((!$unlocked && !$preview) || !$form->ticketAvailable($tid, $at)) {
+                    continue;
+                }
+                $shown++;
+                $tier = (array) $form->tierOf($t, $at);
+                $left = array_key_exists(FormDefinition::ticketQuota($tid), $remaining) ? $remaining[FormDefinition::ticketQuota($tid)] : null;
+                if (isset($t['quota']) && array_key_exists((string) $t['quota'], $remaining) && $remaining[(string) $t['quota']] !== null) {
+                    $left = $left === null ? $remaining[(string) $t['quota']] : min($left, $remaining[(string) $t['quota']]);
+                }
+                $soldOut = $left !== null && $left <= 0;
+                $max = max(0, min((int) ($t['max'] ?? 10), $left ?? PHP_INT_MAX));
+                $id = 'b-' . $block['id'] . '-' . $tid;
+                $v = (int) ($value([$block['id'], $tid]) ?? 0);
+                $html .= '<div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-white p-4 shadow-sm' . ($soldOut ? ' opacity-50' : '') . '" data-ticket-type="' . e($tid) . '" data-ticket-label="' . e(tr($t['label'] ?? $tid)) . '">'
+                    . '<div class="min-w-0 flex-1"><label for="' . e($id) . '" class="text-base font-semibold text-gray-900">' . e(tr($t['label'] ?? $tid)) . '</label>'
+                    . ($access !== '' ? '<span class="mt-1 block w-fit rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">' . e(t('book.ticket_unlocked')) . '</span>' : '');
+                if (!empty($t['description'])) {
+                    $html .= '<p class="mt-1 text-sm text-gray-600">' . e(tr($t['description'])) . '</p>';
+                }
+                if (!empty($tier['label'])) {
+                    $html .= '<p class="mt-1 text-xs font-medium text-green-700">' . e(tr($tier['label'])) . '</p>';
+                }
+                if (!empty($tier['next']) && !empty($tier['until'])) {
+                    $html .= '<p class="mt-1 text-xs text-gray-500">' . e(t('book.price_rises', ['price' => money((int) $tier['next']['price'], $currency),
+                        'date' => format_day($form->date((string) $tier['until'], true)->modify('+1 second'))])) . '</p>';
+                }
+                if ($soldOut) {
+                    $html .= '<p class="mt-1 text-sm font-semibold text-red-700">' . e(t('book.sold_out')) . '</p>';
+                } elseif ($left !== null && $left < 10) {
+                    $html .= '<p class="mt-1 text-xs font-medium text-amber-700">' . e(t('book.tickets_left', ['n' => $left])) . '</p>';
+                }
+                $html .= $errorText([$block['id'], $tid]) . '</div>'
+                    . '<div class="flex shrink-0 items-center gap-3"><span class="whitespace-nowrap text-base font-semibold text-gray-900">' . e($priceText((int) $tier['price'])) . '</span>'
+                    . '<input id="' . e($id) . '" name="' . e($name([$block['id'], $tid])) . '" type="number" inputmode="numeric" min="0" max="' . $max . '" value="' . ($soldOut ? 0 : $v) . '"'
+                    . ($soldOut ? ' disabled' : '') . ' class="' . e(str_replace('block w-full', 'block w-20', $input)) . ' text-center" aria-label="' . e(t('book.ticket_quantity', ['type' => tr($t['label'] ?? $tid)])) . '"></div></div>';
+            }
+            if ($shown === 0) {
+                $html .= '<p class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600">' . e(t('book.no_tickets')) . '</p>';
+            }
+            $html .= '</div>' . $errorText([$block['id']]);
+            if ($hasLocked && !$preview) {
+                $cid = 'b-' . $block['id'] . '-code';
+                $html .= '<div class="mt-4"><label for="' . e($cid) . '" class="mb-1 block text-sm font-medium text-gray-800">' . e(t('book.access_code')) . '</label>'
+                    . '<div class="flex gap-2"><input id="' . e($cid) . '" name="' . e($name([$block['id'] . '_code'])) . '" value="' . e($code) . '" autocomplete="off" autocapitalize="characters" class="' . e($input) . '">'
+                    . '<button type="button" data-apply-access class="shrink-0 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50">' . e(t('book.apply')) . '</button></div>'
+                    . '<p class="mt-1 text-xs text-gray-500">' . e(t('book.access_code_help')) . '</p></div>';
+            }
+            return $html . '</fieldset>';
+
         case 'package_select':
             $options = [];
             foreach ($available as $id => $p) {
@@ -275,7 +338,9 @@ $renderBlock = static function (array $block) use ($form, $field, $cards, $avail
             $html = '<div data-attendees data-count-from="' . e(json_encode(array_values((array) ($block['count_from'] ?? [])))) . '" data-min="' . (int) ($block['min'] ?? 1) . '">';
             for ($i = 0; $i < $maxCards; $i++) {
                 $html .= '<div class="mt-4 rounded-xl border border-gray-200 p-4 sm:p-5" data-attendee="' . $i . '">'
-                    . '<h3 class="font-semibold text-gray-900">' . e(t('book.attendee_n', ['n' => $i + 1])) . ($i === 0 ? ' <span class="text-sm font-normal text-gray-500">' . e(t('book.attendee_you')) . '</span>' : '') . '</h3>';
+                    . '<h3 class="font-semibold text-gray-900">' . e(t($form->ticketBlock() !== null ? 'book.ticket_n' : 'book.attendee_n', ['n' => $i + 1]))
+                    . ' <span class="text-sm font-normal text-gray-500" data-ticket-of></span>'
+                    . ($i === 0 && $form->ticketBlock() === null ? ' <span class="text-sm font-normal text-gray-500">' . e(t('book.attendee_you')) . '</span>' : '') . '</h3>';
                 foreach ((array) $block['fields'] as $f) {
                     $html .= $field($f, [$attendeesId, (string) $i, $f['id']]);
                 }

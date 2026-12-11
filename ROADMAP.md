@@ -93,6 +93,8 @@ The one-click updater (M1.5) keeps that installation current.
 - **M7 QR tickets** (`v1.2.0`): ticket types, quantities, QR generation, PDF and ticket page
   (with a vendored Unicode font for Greek), PDF booking confirmation attached to the email,
   optional QR per attendee for registrations.
+  Done in v1.2.0 (ADR 0014): ticket types are a `ticket_select` block in the same booking form;
+  own QR encoder and PDF writer; DejaVu Sans subset vendored; tickets issued on confirmation.
 - **M8 Check-in** (`v1.3.0`): scanner PWA, check-in lists per activity, offline mode, live
   counters.
 

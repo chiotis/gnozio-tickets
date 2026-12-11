@@ -25,6 +25,9 @@ final class PricingEngine
     public static function quote(FormDefinition $form, array $answers, DateTimeImmutable $at, array $codes = [], array $remaining = []): Quote
     {
         $q = new Quote($form->currency());
+        if ($form->ticketBlock() !== null) {
+            return self::ticketQuote($q, $form, $answers, $at, $codes, $remaining);
+        }
         $pkgBlock = $form->blockOfType('package_select');
         $packageId = $pkgBlock !== null && isset($answers[$pkgBlock['id']]) ? (string) $answers[$pkgBlock['id']] : null;
         $package = $form->package($packageId);
@@ -52,6 +55,84 @@ final class PricingEngine
         $demand($q, $package['quota'] ?? null, $perPerson ? $persons : 1);
         $demand($q, '_persons', $persons);
 
+        self::extras($q, $form, $answers, $persons, $nights, $demand);
+
+        // 4. Package offer.
+        if (isset($package['discount'])) {
+            $d = $package['discount'];
+            $qty = ($d['per'] ?? 'booking') === 'person' ? $persons : 1;
+            $q->line('discount', $packageId, $d['label'] ?? 'Offer', $qty, -(int) $d['amount']);
+        }
+
+        // 5. Discount codes.
+        self::applyCodes($q, $form, $answers, $at, $codes, [$packageId], $persons);
+
+        // 6. Total.
+        $q->totalCents = max(0, $q->sum());
+
+        // 7. Payment plan.
+        $payment = is_array($package['payment'] ?? null) ? $package['payment'] : ['full' => true];
+        $q->fullAllowed = ($payment['full'] ?? true) !== false;
+        if (isset($payment['deposit'])) {
+            $dep = $payment['deposit'];
+            $amount = (int) $dep['amount'] * (($dep['per'] ?? 'person') === 'person' ? $persons : 1);
+            $q->depositCents = min($amount, $q->totalCents);
+        }
+        $paymentBlock = $form->blockOfType('payment_option');
+        $wanted = $paymentBlock !== null ? ($answers[$paymentBlock['id']] ?? null) : null;
+        $q->paymentMode = ($q->depositCents !== null && ($wanted === 'deposit' || !$q->fullAllowed)) ? 'deposit' : 'full';
+        $q->dueNowCents = $q->paymentMode === 'deposit' ? (int) $q->depositCents : $q->totalCents;
+        $q->balanceCents = $q->totalCents - $q->dueNowCents;
+
+        self::capacity($q, $form, $remaining);
+        return $q;
+    }
+
+    /** A ticket sale: one line per ticket type at its current price; full payment only. */
+    private static function ticketQuote(Quote $q, FormDefinition $form, array $answers, DateTimeImmutable $at, array $codes, array $remaining): Quote
+    {
+        $block = (array) $form->ticketBlock();
+        $chosen = $form->ticketQuantities($answers);
+        if ($chosen === []) {
+            return $q;
+        }
+        $demand = static function (Quote $q, ?string $key, int $amount): void {
+            if ($key !== null && $key !== '' && $amount > 0) {
+                $q->demands[$key] = ($q->demands[$key] ?? 0) + $amount;
+            }
+        };
+        foreach ($chosen as $typeId => $qty) {
+            $type = (array) $form->ticketType($typeId);
+            if (!$form->ticketAvailable($typeId, $at)) {
+                $q->error('book.error.ticket_unavailable', [], $block['id'] . '.' . $typeId);
+                continue;
+            }
+            $tier = (array) $form->tierOf($type, $at);
+            $q->line('ticket', $typeId, $type['label'] ?? $typeId, $qty, (int) $tier['price'], null, $tier['label'] ?? null);
+            $demand($q, FormDefinition::ticketQuota($typeId), isset($type['quantity']) ? $qty : 0);
+            $demand($q, $type['quota'] ?? null, $qty);
+        }
+        if ($q->errors !== []) {
+            return $q;
+        }
+        $persons = array_sum($chosen);
+        $q->packageId = (string) $block['id'];
+        $q->persons = $persons;
+        $demand($q, '_persons', $persons);
+        self::extras($q, $form, $answers, $persons, 0, $demand);
+        self::applyCodes($q, $form, $answers, $at, $codes, array_merge([(string) $block['id']], array_keys($chosen)), $persons);
+        $q->totalCents = max(0, $q->sum());
+        $q->fullAllowed = true;
+        $q->paymentMode = 'full';
+        $q->dueNowCents = $q->totalCents;
+        $q->balanceCents = 0;
+        self::capacity($q, $form, $remaining);
+        return $q;
+    }
+
+    /** Lines 2–3: occupancy surcharges, priced options and add-ons. */
+    private static function extras(Quote $q, FormDefinition $form, array $answers, int $persons, int $nights, callable $demand): void
+    {
         // 2. Occupancy surcharge.
         foreach ($form->blocksOfType('occupancy_select') as $block) {
             $option = self::selected($form, $block, $answers);
@@ -112,34 +193,11 @@ final class PricingEngine
                 $demand($q, $addon['quota'] ?? null, $qty);
             }
         }
+    }
 
-        // 4. Package offer.
-        if (isset($package['discount'])) {
-            $d = $package['discount'];
-            $qty = ($d['per'] ?? 'booking') === 'person' ? $persons : 1;
-            $q->line('discount', $packageId, $d['label'] ?? 'Offer', $qty, -(int) $d['amount']);
-        }
-
-        // 5. Discount codes.
-        self::applyCodes($q, $form, $answers, $at, $codes, $packageId, $persons);
-
-        // 6. Total.
-        $q->totalCents = max(0, $q->sum());
-
-        // 7. Payment plan.
-        $payment = is_array($package['payment'] ?? null) ? $package['payment'] : ['full' => true];
-        $q->fullAllowed = ($payment['full'] ?? true) !== false;
-        if (isset($payment['deposit'])) {
-            $dep = $payment['deposit'];
-            $amount = (int) $dep['amount'] * (($dep['per'] ?? 'person') === 'person' ? $persons : 1);
-            $q->depositCents = min($amount, $q->totalCents);
-        }
-        $paymentBlock = $form->blockOfType('payment_option');
-        $wanted = $paymentBlock !== null ? ($answers[$paymentBlock['id']] ?? null) : null;
-        $q->paymentMode = ($q->depositCents !== null && ($wanted === 'deposit' || !$q->fullAllowed)) ? 'deposit' : 'full';
-        $q->dueNowCents = $q->paymentMode === 'deposit' ? (int) $q->depositCents : $q->totalCents;
-        $q->balanceCents = $q->totalCents - $q->dueNowCents;
-
+    /** Places left versus what the booking needs: errors when short, a warning when nearly full. */
+    private static function capacity(Quote $q, FormDefinition $form, array $remaining): void
+    {
         // Capacity.
         $labels = self::quotaLabels($form);
         foreach ($q->demands as $key => $need) {
@@ -153,7 +211,6 @@ final class PricingEngine
                 $q->warn('book.warning.few_left', ['item' => $labels[$key] ?? $key, 'left' => $left]);
             }
         }
-        return $q;
     }
 
     private static function selected(FormDefinition $form, array $block, array $answers): ?array
@@ -169,7 +226,8 @@ final class PricingEngine
         return null;
     }
 
-    private static function applyCodes(Quote $q, FormDefinition $form, array $answers, DateTimeImmutable $at, array $codes, string $packageId, int $persons): void
+    /** @param list<string> $products the package id, or the ticket block id and the chosen ticket type ids */
+    private static function applyCodes(Quote $q, FormDefinition $form, array $answers, DateTimeImmutable $at, array $codes, array $products, int $persons): void
     {
         $block = $form->blockOfType('discount_code');
         if ($block === null) {
@@ -192,7 +250,7 @@ final class PricingEngine
                 $q->error('book.error.code_invalid', ['code' => $code], $block['id']);
                 continue;
             }
-            if ($c['packages'] !== [] && !in_array($packageId, $c['packages'], true)) {
+            if ($c['packages'] !== [] && array_intersect($products, $c['packages']) === []) {
                 $q->error('book.error.code_not_for_package', ['code' => $code], $block['id']);
                 continue;
             }
@@ -227,6 +285,9 @@ final class PricingEngine
     private static function quotaLabels(FormDefinition $form): array
     {
         $labels = ['_persons' => ['el' => 'θέσεις', 'en' => 'places']];
+        foreach ($form->ticketTypes() as $id => $type) {
+            $labels[FormDefinition::ticketQuota((string) $id)] = $type['label'] ?? $id;
+        }
         foreach ($form->fields() as $f) {
             if (isset($f['quota'])) {
                 $labels[$f['quota']] ??= $f['label'] ?? $f['id'];

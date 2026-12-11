@@ -39,7 +39,7 @@ test('form builder: compact YAML round-trips awkward strings', function () {
 test('form builder: every template is a valid form', function () {
     foreach (FormBuilder::TEMPLATES as $name) {
         $form = FormDefinition::fromYaml((string) FormBuilder::templateYaml($name));
-        assert_true(count($form->packages()) > 0, $name);
+        assert_true(count($form->packages()) + count($form->ticketTypes()) > 0, $name);
         FormDefinition::fromYaml(FormBuilder::toYaml(FormBuilder::templates()[$name]));
     }
     assert_same(null, FormBuilder::templateYaml('../../config'));

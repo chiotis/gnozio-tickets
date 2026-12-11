@@ -23,6 +23,25 @@ $link = static fn (array $p = []): string => e(url('/admin/bookings') . '?' . ht
         <a href="<?= $link(['status' => 'deposit_paid,confirmed,conflict', 'pay' => 'deposit']) ?>" class="<?= $card ?> hover:border-gray-400"><dt class="text-xs font-medium uppercase tracking-wide text-gray-500"><?= e(t('reports.outstanding')) ?></dt><dd class="mt-1 text-2xl font-semibold tabular-nums text-amber-700"><?= e(money($t['balance'])) ?></dd></a>
     </dl>
 
+    <?php if (!empty($stats['tickets'])): ?>
+        <section class="<?= $card ?> mb-6 space-y-3">
+            <h2 class="text-sm font-semibold text-gray-900"><?= e(t('tickets.sales_by_type')) ?></h2>
+            <div class="overflow-x-auto">
+            <table class="w-full min-w-[28rem] text-sm">
+                <thead><tr class="border-b border-gray-200 text-left text-xs text-gray-500"><th class="py-1.5 font-medium"><?= e(t('tickets.type')) ?></th>
+                    <th class="py-1.5 text-right font-medium"><?= e(t('tickets.sold')) ?></th><th class="py-1.5 text-right font-medium"><?= e(t('tickets.issued')) ?></th>
+                    <th class="py-1.5 text-right font-medium"><?= e(t('reports.total')) ?></th></tr></thead>
+                <?php foreach ($stats['tickets'] as $tk): ?>
+                    <tr class="border-b border-gray-100"><td class="py-1.5"><?= e($tk['label']) ?></td>
+                        <td class="py-1.5 text-right tabular-nums"><?= (int) $tk['sold'] ?><?= $tk['limit'] !== null ? ' / ' . (int) $tk['limit'] : '' ?></td>
+                        <td class="py-1.5 text-right tabular-nums"><?= (int) $tk['issued'] ?></td>
+                        <td class="py-1.5 text-right tabular-nums"><?= e(money((int) $tk['total'])) ?></td></tr>
+                <?php endforeach; ?>
+            </table>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <div class="grid gap-6 lg:grid-cols-2">
         <section class="<?= $card ?> space-y-3">
             <h2 class="text-sm font-semibold text-gray-900"><?= e(t('reports.by_package')) ?></h2>

@@ -1,0 +1,58 @@
+# Template: ticket sale (a concert, a party, a show). Prices are in cents (2000 = 20.00).
+# Each confirmed ticket gets its own QR code. Full reference: docs/BOOKING_FORM.md
+version: 1
+currency: EUR
+timezone: Europe/Athens
+settings:
+  autosave_draft: true
+  hold_minutes: 20
+quotas: {}
+steps:
+  - id: tickets
+    title: { el: "Εισιτήρια", en: "Tickets" }
+    blocks:
+      - type: ticket_select
+        id: tickets
+        label: { el: "Διάλεξε εισιτήρια", en: "Choose your tickets" }
+        options:
+          - id: general
+            label: { el: "Γενική είσοδος", en: "General admission" }
+            tiers:
+              - { label: "Early Bird", price: 1500, until: "2027-03-31" }
+              - { price: 2000 }
+            quantity: 300
+            max: 10
+          - id: student
+            label: { el: "Φοιτητικό", en: "Student" }
+            description: { el: "Με επίδειξη φοιτητικής ταυτότητας στην είσοδο", en: "Show a student card at the entrance" }
+            price: 1000
+            max: 4
+          - id: guest
+            label: { el: "Πρόσκληση", en: "Guest list" }
+            price: 0
+            access_code: GUEST
+            max: 2
+
+  - id: people
+    title: { el: "Κάτοχοι", en: "Ticket holders" }
+    blocks:
+      - type: attendees
+        id: attendees
+        count_from: [tickets]
+        prefill_first_from_account: true
+        fields:
+          - { type: text, id: full_name, label: { el: "Ονοματεπώνυμο", en: "Full name" }, required: true }
+          - { type: email, id: email, label: "Email" }
+
+  - id: review
+    title: { el: "Ολοκλήρωση", en: "Review" }
+    blocks:
+      - type: discount_code
+        id: code
+        label: { el: "Κωδικός έκπτωσης", en: "Discount code" }
+      - type: summary
+        id: summary
+      - type: terms
+        id: terms
+        label: { el: "Αποδέχομαι τους όρους", en: "I accept the terms" }
+        required: true

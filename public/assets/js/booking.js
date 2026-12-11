@@ -3,7 +3,8 @@
  * - Shows one step at a time; steps and fields with data-visible-if follow the answers
  *   (GTConditions, shared with PHP). Hidden fields are disabled, so they are neither
  *   validated nor sent; the server drops them anyway.
- * - The number of attendee cards follows the room (data-persons) or the quantity field.
+ * - The number of attendee cards follows the room (data-persons), the quantity field or the
+ *   ticket quantities (data-ticket-select: one card per ticket, labelled with its type).
  * - A package's data-restrict limits other choices (e.g. Love Offer: double room, double bed).
  * - The price comes from the server (POST data-quote-url), which also autosaves the draft.
  */
@@ -77,6 +78,14 @@
             if (e.target.closest('[data-step-next]')) { e.preventDefault(); self.next(); }
             if (e.target.closest('[data-step-back]')) { e.preventDefault(); self.go(self.index() - 1); }
             if (e.target.closest('[data-apply-code]')) { e.preventDefault(); self.quoteSoon(0); }
+            if (e.target.closest('[data-apply-access]')) {
+                // Hidden ticket types are rendered by the server only once the code is known.
+                e.preventDefault();
+                var code = e.target.closest('[data-field]').querySelector('input[name$="_code]"]').value.trim();
+                var url = new URL(window.location.href);
+                url.searchParams.set('access', code);
+                window.location.href = url.toString();
+            }
             var tab = e.target.closest('[data-step-tab]');
             if (tab && tab.hasAttribute('data-done')) self.go(self.steps().indexOf(form.querySelector('[data-step="' + tab.getAttribute('data-step-tab') + '"]')));
         });
@@ -155,6 +164,11 @@
         for (var i = 0; i < sources.length; i++) {
             var holder = this.form.querySelector('[data-field="' + sources[i] + '"]');
             if (!holder || isOff(holder)) continue;
+            if (holder.hasAttribute('data-ticket-select')) {
+                var total = this.ticketTypes(holder).length;
+                if (total >= 1) return Math.min(total, 50);
+                continue;
+            }
             var checked = holder.querySelector('input[type="radio"]:checked[data-persons]');
             if (checked) return Math.max(1, Number(checked.getAttribute('data-persons')));
             var number = holder.querySelector('input[type="number"]');
@@ -164,6 +178,17 @@
             }
         }
         return Math.max(1, Number(this.attendeesEl.getAttribute('data-min') || 1));
+    };
+
+    /** One entry per ticket chosen, in form order: the type's label. */
+    Booking.prototype.ticketTypes = function (holder) {
+        var out = [];
+        holder.querySelectorAll('[data-ticket-type]').forEach(function (row) {
+            var input = row.querySelector('input[type="number"]');
+            var n = input && !input.disabled && /^\d+$/.test(input.value) ? Math.min(Number(input.value), 50) : 0;
+            for (var i = 0; i < n; i++) out.push(row.getAttribute('data-ticket-label'));
+        });
+        return out;
     };
 
     Booking.prototype.restrict = function (answers) {
@@ -188,9 +213,17 @@
         });
     };
 
-    /** Per-person add-on rows say whose answer they are. */
+    /** Per-person add-on rows say whose answer they are; ticket cards say which ticket they are. */
     Booking.prototype.labelAttendees = function () {
         var form = this.form;
+        var tickets = form.querySelector('[data-ticket-select]');
+        if (tickets) {
+            var types = this.ticketTypes(tickets);
+            form.querySelectorAll('[data-attendees] [data-attendee]').forEach(function (card) {
+                var of = card.querySelector('[data-ticket-of]');
+                if (of) of.textContent = types[Number(card.getAttribute('data-attendee'))] ? '· ' + types[Number(card.getAttribute('data-attendee'))] : '';
+            });
+        }
         form.querySelectorAll('[data-field] [data-attendee]').forEach(function (row) {
             var legend = row.querySelector('legend > span, label');
             if (!legend) return;

@@ -19,7 +19,7 @@ App\Core\View::share('meta', ['accent' => $event['accent'], 'noindex' => true, '
         <?= App\Core\View::render('booking/form', [
             'form' => $form, 'event' => $event, 'answers' => $answers, 'errors' => $errors, 'at' => $at, 'display' => $display,
             'quoteUrl' => url('/e/' . $event['slug'] . '/book/quote'), 'submitUrl' => url('/e/' . $event['slug'] . '/book'),
-            'preview' => false, 'step' => $step,
+            'preview' => false, 'step' => $step, 'remaining' => $remaining ?? [],
         ]) ?>
     </div>
 </div>

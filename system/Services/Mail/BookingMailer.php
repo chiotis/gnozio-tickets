@@ -9,6 +9,8 @@ use App\Core\Lang;
 use App\Core\Logger;
 use App\Models\Booking;
 use App\Models\EventForm;
+use App\Models\Ticket;
+use App\Services\Tickets\TicketPdf;
 
 /**
  * Booking emails (docs/EMAILS.md). Each goes to the account email in the booking's language.
@@ -24,7 +26,7 @@ final class BookingMailer
             return false;
         }
         $template = $data['booking']['status'] === 'deposit_paid' ? 'deposit_confirmed' : 'booking_confirmed';
-        return self::send($data, $template);
+        return self::send($data, $template, self::confirmationPdf($data['booking']));
     }
 
     /** "We are waiting for your payment", with a link back to pay. */
@@ -65,6 +67,13 @@ final class BookingMailer
     {
         $data = self::data($bookingId);
         return $data !== null && self::send($data, 'balance_reminder');
+    }
+
+    /** Staff reissued a ticket: the new links and the PDF. */
+    public static function ticketsChanged(int $bookingId): bool
+    {
+        $data = self::data($bookingId);
+        return $data !== null && self::send($data, 'tickets_changed', self::confirmationPdf($data['booking']));
     }
 
     /** Staff cancelled the booking. */
@@ -112,13 +121,27 @@ final class BookingMailer
         ];
     }
 
-    private static function send(array $data, string $template): bool
+    /**
+     * The booking confirmation PDF (with the tickets) as an attachment. A PDF that cannot be
+     * built is logged and left out: the email still goes, with the links.
+     */
+    private static function confirmationPdf(array $booking): array
+    {
+        try {
+            return [['name' => 'booking-' . $booking['ref'] . '.pdf', 'type' => 'application/pdf', 'content' => TicketPdf::confirmation($booking)]];
+        } catch (\Throwable $e) {
+            Logger::error('Confirmation PDF failed', ['booking' => (int) $booking['id'], 'error' => $e->getMessage()]);
+            return [];
+        }
+    }
+
+    private static function send(array $data, string $template, array $attachments = []): bool
     {
         if ($data['to'] === '') {
             return false;
         }
         try {
-            return Mailer::send($data['to'], $template, $data, (string) $data['booking']['locale'], (int) $data['booking']['id']);
+            return Mailer::send($data['to'], $template, $data, (string) $data['booking']['locale'], (int) $data['booking']['id'], $attachments);
         } catch (\Throwable $e) {
             Logger::error('Booking email failed', ['template' => $template, 'error' => $e->getMessage()]);
             return false;
@@ -157,6 +180,7 @@ final class BookingMailer
             'to' => (string) ($user['email'] ?? ''),
             'items' => Booking::items($bookingId),
             'attendees' => Booking::attendees($bookingId),
+            'tickets' => Ticket::forBooking($bookingId, true),
             'notices' => self::notices($booking),
             'link' => absolute_url('/bookings/' . $booking['ref']),
             'calendar' => $event !== null ? absolute_url('/e/' . $event['slug'] . '/calendar.ics') : null,

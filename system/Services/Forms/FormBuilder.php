@@ -15,7 +15,7 @@ use App\Services\Content\YamlException;
 final class FormBuilder
 {
     /** Template names, in the order they are offered (files in templates/<name>.yaml). */
-    public const TEMPLATES = ['simple', 'conference', 'festival'];
+    public const TEMPLATES = ['simple', 'conference', 'festival', 'tickets'];
 
     private const HEADER = "# Booking form, saved from the visual builder. Prices are in cents (9500 = 95.00).\n"
         . "# Dates are in the timezone below. Full reference: docs/BOOKING_FORM.md\n";

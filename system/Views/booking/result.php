@@ -2,8 +2,9 @@
 /**
  * A booking's page for its buyer: where the payment stands, what was bought, who comes.
  * @var array $booking @var array|null $event @var array $items @var array $attendees @var array $snapshot
- * @var bool $payable @var bool $polling @var array $notices
+ * @var bool $payable @var bool $polling @var array $notices @var array $tickets
  */
+$tickets ??= [];
 App\Core\View::share('meta', ['accent' => $event['accent'] ?? null, 'noindex' => true]);
 $cur = $booking['currency'];
 $amount = static fn (int $c): string => $c < 0 ? '−' . money(-$c, $cur) : ($c === 0 ? t('book.free') : money($c, $cur));
@@ -57,6 +58,21 @@ $box = [
                 <a href="<?= e(url('/e/' . $event['slug'] . '/book')) ?>" class="mt-2 inline-block font-semibold underline"><?= e(t('pay.book_again')) ?></a>
             <?php endif; ?>
         </div>
+    <?php endif; ?>
+
+    <?php if ($tickets !== []): ?>
+        <h2 class="mt-8 text-lg font-semibold text-gray-900"><?= e(t('tickets.your_tickets')) ?></h2>
+        <ul class="mt-2 grid gap-2 sm:grid-cols-2">
+            <?php foreach ($tickets as $tk): ?>
+                <li><a href="<?= e(url('/t/' . $tk['code'])) ?>" class="flex items-center justify-between gap-3 rounded-lg border border-gray-200 px-4 py-3 text-sm hover:border-gray-400">
+                    <span class="min-w-0"><span class="block truncate font-medium text-gray-900"><?= e(trim((string) $tk['holder_name']) !== '' ? (string) $tk['holder_name'] : $tk['type_label']) ?></span>
+                        <span class="block text-xs text-gray-500"><?= e($tk['type_label']) ?> · <span class="font-mono"><?= e($tk['short_code']) ?></span></span></span>
+                    <span class="shrink-0 font-semibold text-(--accent)"><?= e(t('tickets.open')) ?> →</span></a></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+    <?php if (in_array($status, ['paid', 'deposit_paid', 'confirmed'], true)): ?>
+        <a href="<?= e(url('/bookings/' . $booking['ref'] . '/pdf')) ?>" class="mt-4 inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-900 hover:bg-gray-50">⬇ <?= e(t('tickets.download_confirmation')) ?></a>
     <?php endif; ?>
 
     <div class="mt-6 rounded-xl border border-gray-200 p-5">

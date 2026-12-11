@@ -36,12 +36,13 @@ gnozio-tickets/
 │   │   ├── Mail/               # Mailer, SmtpTransport
 │   │   ├── Media/              # ImageService (re-encode + size variants)
 │   │   ├── Export/             # XlsxWriter, CsvWriter, exports
-│   │   ├── Pdf/                # minimal PDF writer for confirmations (phase 2: tickets)
+│   │   ├── Pdf/                # PdfDocument + TrueTypeFont: own minimal PDF writer (ADR 0014)
+│   │   ├── Tickets/            # QrCode, TicketService (issue, void, sign), TicketPdf
 │   │   └── Update/             # ReleaseChecker, Updater, ReleaseBuilder
 │   ├── Views/                  # PHP templates per area: public/, account/, admin/, emails/, layouts/
 │   ├── Lang/                   # el.php, en.php
 │   ├── Migrations/             # 0001_init.sql, 0002_...
-│   ├── Vendor/                 # vendored libs (Alpine is in public/assets) + VENDORED.md
+│   ├── Vendor/                 # vendored assets + VENDORED.md (fonts/: DejaVu Sans subset for PDFs)
 │   ├── routes.php
 │   └── bootstrap.php
 ├── content/                    # vendor content; never replaced on update
@@ -93,9 +94,12 @@ bookings         id, ref (unique), event_id, user_id, status, package_id, occupa
                  search_text (lower-case, accent-free; ADR 0011), anonymised_at (GDPR; ADR 0012)
 attendees        id, booking_id, position, name, email, phone, birth_date,
                  id_doc_number (encrypted), answers_json, checked_in_at
-booking_items    id, booking_id, attendee_id NULL, kind (package|surcharge|addon|discount|code),
+booking_items    id, booking_id, attendee_id NULL, kind (package|ticket|surcharge|option|addon|discount|code),
                  ref_id, label, quantity, unit_cents, total_cents        -- snapshot of the quote
 booking_codes    booking_id, code_id, code, booker, amount_cents
+tickets          id, booking_id, event_id, attendee_id NULL, position, type_id, type_label,
+                 holder_name, code (128-bit base32, unique), short_code (e.g. IDF27-T-8K3F),
+                 status (valid|void), replaces_id NULL, issued_at, voided_at   -- M7, ADR 0014
 discount_codes   id, event_id NULL, code (unique per event), booker, type, amount, per,
                  valid_from, valid_until, packages_json, max_uses, used_count, stackable, priority, active
 quota_usage      booking_id, event_id, key, quantity   -- limits live in form.yaml; usage is derived (ADR 0009)
