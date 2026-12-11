@@ -16,15 +16,25 @@ final class MediaController
 
     public function event(Request $request, string $slug, string $file): Response
     {
-        if (!Event::isValidSlug($slug) || !preg_match('/^img-[a-f0-9]{10}(-(480|960|1600|og))?\.(jpg|png)$/', $file, $m)) {
+        // URLs are extension-less (see Event::imageUrl); the old *.jpg/*.png form still works.
+        if (!Event::isValidSlug($slug) || !preg_match('/^(img-[a-f0-9]{10}(?:-(?:480|960|1600|og))?)(?:\.(jpg|png))?$/', $file, $m)) {
             return App::notFound();
         }
-        $path = Event::uploadsDir($slug) . '/' . $file;
-        if (!is_file($path)) {
+        $dir = Event::uploadsDir($slug);
+        $ext = null;
+        foreach (isset($m[2]) ? [$m[2]] : ['jpg', 'png'] as $try) {
+            if (is_file($dir . '/' . $m[1] . '.' . $try)) {
+                $ext = $try;
+                break;
+            }
+        }
+        if ($ext === null) {
             return App::notFound();
         }
+        $file = $m[1] . '.' . $ext;
+        $path = $dir . '/' . $file;
         $etag = '"' . substr(md5($file . filemtime($path) . filesize($path)), 0, 16) . '"';
-        $headers = ['Content-Type' => self::TYPES[$m[3]], 'Cache-Control' => 'public, max-age=31536000, immutable', 'ETag' => $etag];
+        $headers = ['Content-Type' => self::TYPES[$ext], 'Cache-Control' => 'public, max-age=31536000, immutable', 'ETag' => $etag];
         if (($request->server['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
             return new Response('', 304, $headers);
         }

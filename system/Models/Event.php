@@ -302,10 +302,10 @@ final class Event
         if ($file === null || $file === '') {
             return null;
         }
-        if ($variant !== null) {
-            $file = preg_replace('/(\.[a-z]+)$/', '-' . $variant . '$1', $file) ?? $file;
-        }
-        return url('/media/events/' . $slug . '/' . $file);
+        // No extension in the URL: hosts such as Plesk let nginx answer *.jpg/*.png itself
+        // from public/, which would 404 before PHP sees the request. MediaController finds the file.
+        $base = preg_replace('/\.[a-z]+$/', '', $file) ?? $file;
+        return url('/media/events/' . $slug . '/' . $base . ($variant !== null ? '-' . $variant : ''));
     }
 
     public static function image(array $event, ?string $file): ?array
