@@ -22,6 +22,9 @@ later milestone or every installation.
   be vendored when the booking form (M2) needs it.
 - **Root `.htaccess` fallback** forwards requests into `public/` and denies `system/`,
   `storage/` and `content/`, for shared hosts that cannot change the document root.
+- **Releases from a VERSION bump.** Merging a `VERSION` change to `main` publishes the release
+  (tag, zip, checksum, `release.json`); a tag push also works. Agent sessions cannot push tags,
+  and this keeps releases tied to a reviewed PR.
 - **Sessions** use PHP file sessions in `storage/sessions`; the "remember me" token from
   `AUTH.md` arrives with buyer accounts in M1.
 
