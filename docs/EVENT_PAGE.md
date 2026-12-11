@@ -118,6 +118,9 @@ The About text in Markdown.
 
 Texts that are empty in the visitor's language fall back to the other language. A block with no
 content is hidden even when enabled. Images are stored as `img-<10 hex>.jpg|png` with variants
-`-480`, `-960`, `-1600` and `-og` (1200×630 crop), and served from `/media/events/<slug>/<file>`.
+`-480`, `-960`, `-1600` and `-og` (1200×630 crop), and served from `/media/events/<slug>/<name>`
+without the file extension (for example `img-0a1b2c3d4e-480`). Hosts such as Plesk let nginx answer
+`*.jpg`/`*.png` requests from `public/` itself, so an extension in the URL never reached PHP and the
+image 404'd. The old URL with an extension still works.
 Drafts are visible only to staff (with a banner and `noindex`); archived events stay visible but
 take no bookings.

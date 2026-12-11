@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+
+### Fixed
+- Event images showed as broken on hosts where nginx serves image files itself (Plesk's default):
+  image addresses no longer end in `.jpg`/`.png`, so the request always reaches the app.
+
 ## [1.0.0] - 2026-12-11
 
 ### Added

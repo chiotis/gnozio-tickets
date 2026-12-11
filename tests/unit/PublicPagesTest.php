@@ -119,6 +119,23 @@ test('media: uploaded images are served with long caching; nothing else is', fun
     assert_same(404, http('GET', '/media/events/island-fest/img-0000000000.png')->status);
 });
 
+test('media: image URLs carry no file extension, so nginx static rules cannot swallow them', function () {
+    installed_app();
+    sample_event();
+    $img = imagecreatetruecolor(600, 400);
+    $src = temp_dir('img') . '/a.jpg';
+    imagejpeg($img, $src);
+    $file = ImageService::store($src, Event::uploadsDir('island-fest'));
+    $url = Event::imageUrl('island-fest', $file, '480');
+    assert_true(!preg_match('/\.(jpe?g|png|gif|webp)$/i', $url), $url);
+    $res = http('GET', parse_url($url, PHP_URL_PATH));
+    assert_same(200, $res->status);
+    assert_same('image/jpeg', $res->headers['Content-Type']);
+    assert_same(200, http('GET', '/media/events/island-fest/' . substr($file, 0, -4))->status);
+    assert_same(404, http('GET', '/media/events/island-fest/img-0000000000')->status);
+    assert_same(404, http('GET', '/media/events/island-fest/img-0000000000-123')->status);
+});
+
 test('terms and privacy pages render from content/pages', function () {
     installed_app();
     $res = http('GET', '/terms');
