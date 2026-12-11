@@ -6,6 +6,28 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+### Added
+- Online payment with Viva Smart Checkout. "Continue to payment" sends the buyer to Viva for
+  the full amount or the deposit; a double click reuses the same Viva order, and the places
+  stay held while the buyer can pay.
+- Payments are confirmed only with Viva's own answer: the webhook (`/payments/viva/webhook`,
+  event 1796, re-fetched from Viva's API), the return from Viva, or the cron reconcile. Amount,
+  order and status must match; duplicate webhooks change nothing; Viva being down answers 503
+  so Viva retries.
+- Booking statuses: paid, deposit paid, confirmed (nothing to pay), expired, and `conflict`
+  when a late payment finds its places taken (buyer and staff are emailed).
+- Emails: booking confirmed, deposit confirmed (with the bold cancellation notice and the
+  event's balance instructions), and "we are waiting for your payment" after 15 minutes.
+- Booking page with the payment state, a Pay button to retry, and a live "confirming your
+  payment" view after returning from Viva. My account lists the buyer's bookings with status
+  and balance.
+- Settings → Payments: demo/live, credentials (secrets encrypted), source code, time to pay,
+  the addresses to paste into Viva, a connection test and the latest webhook calls.
+- `php bin/console cron` (every 5 minutes) for reconcile, expiry and reminders; without cron,
+  the admin dashboard runs it at most every 10 minutes.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

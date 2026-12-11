@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Core\Auth;
+use App\Core\Crypto;
 use App\Core\Database;
 use App\Core\Lang;
 use App\Core\Request;
 use App\Core\Response;
 use App\Models\AuditLog;
 use App\Models\Setting;
+use App\Services\Payments\VivaClient;
 use App\Services\Update\ReleaseChecker;
 use App\Services\Update\Updater;
 
 /** Settings with tabs. Each tab has a view in Views/admin/settings/ and a field list here. */
 final class SettingsController
 {
-    public const TABS = ['general', 'email', 'signin', 'system'];
+    public const TABS = ['general', 'email', 'signin', 'payments', 'system'];
 
     /** Editable fields per tab: setting key => input name. */
     private const FIELDS = [
@@ -39,6 +41,15 @@ final class SettingsController
             'google.client_id' => 'google_client_id',
             'google.client_secret' => 'google_client_secret',
         ],
+        'payments' => [
+            'viva.env' => 'viva_env',
+            'viva.merchant_id' => 'viva_merchant_id',
+            'viva.api_key' => 'viva_api_key',
+            'viva.client_id' => 'viva_client_id',
+            'viva.client_secret' => 'viva_client_secret',
+            'viva.source_code' => 'viva_source_code',
+            'viva.payment_minutes' => 'viva_payment_minutes',
+        ],
     ];
 
     public function index(Request $request): Response
@@ -53,7 +64,8 @@ final class SettingsController
             'tab' => $tab,
             'tabs' => self::TABS,
             'errors' => $errors,
-        ] + ($tab === 'system' ? $this->updateState() : []));
+        ] + ($tab === 'system' ? $this->updateState() : [])
+          + ($tab === 'payments' ? ['webhooks' => Database::all('SELECT * FROM webhook_log ORDER BY id DESC LIMIT 20')] : []));
     }
 
     /** What Settings → System shows about updates. Checks GitHub when the cached answer is over 6 h old. */
@@ -86,6 +98,15 @@ final class SettingsController
             unset($values['google.client_secret']);
         }
 
+        // Viva secrets: empty keeps the current one; stored encrypted.
+        if ($tab === 'payments') {
+            foreach (VivaClient::SECRETS as $key) {
+                if ($values[$key] === '') {
+                    unset($values[$key]);
+                }
+            }
+        }
+
         $errors = $this->validate($tab, $values);
         if ($errors) {
             $_SESSION['_old'] = array_combine(array_values(self::FIELDS[$tab]), array_map(
@@ -94,6 +115,14 @@ final class SettingsController
             flash('error', t('settings.fix_errors'));
             $_SESSION['_errors'] = $errors;
             return Response::redirect('/admin/settings?tab=' . $tab);
+        }
+        if ($tab === 'payments') {
+            foreach (VivaClient::SECRETS as $key) {
+                if (isset($values[$key])) {
+                    $values[$key] = Crypto::encrypt($values[$key]);
+                }
+            }
+            VivaClient::forgetToken();
         }
         Setting::setMany($values);
         $changed = array_keys($values);
@@ -112,6 +141,30 @@ final class SettingsController
         $ok = \App\Services\Mail\Mailer::send($user['email'], 'test', [], $user['locale']);
         flash($ok ? 'success' : 'error', $ok ? t('settings.test_sent', ['email' => $user['email']]) : t('settings.test_failed'));
         return Response::redirect('/admin/settings?tab=email');
+    }
+
+    /** Test the saved Viva credentials: an OAuth token and the webhook key. */
+    public function testViva(Request $request): Response
+    {
+        $missing = VivaClient::missing();
+        if ($missing !== []) {
+            flash('error', t('settings.viva_missing', ['keys' => implode(', ', $missing)]));
+            return Response::redirect('/admin/settings?tab=payments');
+        }
+        $problems = [];
+        try {
+            VivaClient::forgetToken();
+            VivaClient::checkOAuth();
+        } catch (\Throwable $e) {
+            $problems[] = t('settings.viva_oauth_failed') . ' (' . $e->getMessage() . ')';
+        }
+        try {
+            VivaClient::webhookKey();
+        } catch (\Throwable $e) {
+            $problems[] = t('settings.viva_basic_failed') . ' (' . $e->getMessage() . ')';
+        }
+        flash($problems ? 'error' : 'success', $problems ? implode(' ', $problems) : t('settings.viva_ok', ['env' => VivaClient::env()]));
+        return Response::redirect('/admin/settings?tab=payments');
     }
 
     /** @return array<string,string> input name => translation key */
@@ -138,6 +191,17 @@ final class SettingsController
             }
             if (!in_array($v['mail.smtp_encryption'], ['', 'tls', 'ssl'], true)) {
                 $errors['smtp_encryption'] = 'validation.required';
+            }
+        }
+        if ($tab === 'payments') {
+            if (!in_array($v['viva.env'], ['demo', 'live'], true)) {
+                $errors['viva_env'] = 'validation.required';
+            }
+            if ($v['viva.source_code'] !== '' && !preg_match('/^\d{4}$/', $v['viva.source_code'])) {
+                $errors['viva_source_code'] = 'settings.viva_source_invalid';
+            }
+            if ($v['viva.payment_minutes'] !== '' && (!ctype_digit($v['viva.payment_minutes']) || (int) $v['viva.payment_minutes'] < 5 || (int) $v['viva.payment_minutes'] > 120)) {
+                $errors['viva_payment_minutes'] = 'settings.viva_minutes_invalid';
             }
         }
         if ($tab === 'signin' && $v['google.client_id'] !== '' && !str_ends_with($v['google.client_id'], '.apps.googleusercontent.com')) {

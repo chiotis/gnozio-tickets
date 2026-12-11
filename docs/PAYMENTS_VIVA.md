@@ -27,11 +27,13 @@ The platform never charges a balance online (client decision, 2026-12-11).
 | Environment | `demo` or `live` |
 | Client ID / Client secret | Smart Checkout OAuth2 credentials (for orders and transaction lookup) |
 | Merchant ID / API key | Basic-auth credentials (webhook verification key, refunds later) |
-| Source code | 4-digit payment source; its Success/Failure URLs must point to `/payments/viva/return` |
+| Source code | 4-digit payment source; its Success URL is `/payments/viva/success` and its Failure URL `/payments/viva/failure` |
+| Time to pay | Minutes the buyer has on Viva's page (Viva `paymentTimeout`), 5–120, default 30 |
 | Brand colour / logo | Optional, configured on the Viva side |
 | Max installments | Optional, default 0 |
 
-Stored in `storage/config.local.php` or the `settings` table with the secret encrypted.
+Stored in the `settings` table (`viva.*` keys); the API key and client secret are encrypted with
+`App\Core\Crypto`. An empty secret field on save keeps the stored one.
 
 ## 3. Hosts and auth
 
@@ -48,8 +50,9 @@ Stored in `storage/config.local.php` or the `settings` table with the secret enc
   `GET /api/transactions?ordercode={orderCode}` (find the paid transaction of an order).
 - The token is cached in `storage/cache/viva-token-<env>-<hash>.json` (mode 0600) until 60 s
   before expiry. On a 401 the cache is dropped and the call retried once.
-- `VivaClient` is a small static class over cURL, no SDK. A `viva_fake_base` config key (tests
-  only) points every host at one local fake server, so the whole flow runs in tests.
+- `VivaClient` is a small static class over `HttpClient` (cURL), no SDK. The `viva.fake_base`
+  config key (tests and local development only) points every host at one fake server, so the
+  whole flow runs in tests.
 - `VivaClient::missing()` lists the settings still empty; the error shown to buyers is generic,
   and only a superadmin sees which keys are missing.
 
@@ -66,23 +69,32 @@ Buyer submits form (POST /e/<slug>/book, rate-limited, terms required)
          paymentTimeout (seconds), sourceCode, merchantTrns: booking ref,
          allowRecurring: false, preauth: false }
        ← orderCode (16 digits, stored as STRING)
-      · if Viva fails: booking is abandoned, quota hold released, buyer sees a friendly error
+      · if Viva fails: the payment row is marked failed, the booking keeps its hold, and the buyer
+        lands on the booking page with a friendly error and a "Pay" button to try again
+      · once the order exists, the booking's hold is extended to the order's expiry + 5 min
   → 302 to {www}/web/checkout?ref={orderCode}&lang={el-GR|en-US}
+    (Viva's www hosts are in the CSP form-action list, because the redirect follows a form POST)
 
 Return pages (they only SHOW state; they never confirm a payment):
   GET /payments/viva/success?s={orderCode}&t=…
-      → page polls GET /api/bookings/{ref}/status (owner only) until paid / deposit_paid
+      → asks Viva once (GET /api/transactions?ordercode=…, server to server) and confirms if a
+        finished transaction exists; then /bookings/{ref}?paying=1, which polls
+        GET /bookings/{ref}/status (owner only) until the status changes (about 2 minutes)
   GET /payments/viva/failure?s={orderCode}
       → ask Viva GET /api/transactions?ordercode=…; if a finished (F) transaction exists, confirm and
-        redirect to success; otherwise DELETE the Viva order (so it can no longer be paid) and
-        release the hold, then offer "try again" (re-quoted at the current tier)
+        redirect to success; otherwise DELETE the Viva order (so it can no longer be paid), mark the
+        payment cancelled and show the booking with "Pay" again: a new Viva order at the same
+        price while the hold lasts. Once the hold is over the booking expires and the buyer books
+        again (re-quoted at the current tier).
 
-Confirmation (the only two paths that can mark money as received):
+Confirmation (every path fetches the transaction from Viva; none trusts what the browser or the
+webhook body says):
   1. Webhook POST /payments/viva/webhook (EventTypeId 1796, Transaction Payment Created)
        → payload is only a hint: fetch GET /checkout/v2/transactions/{TransactionId} from Viva
   2. Cron reconcile (every minute or five), for pending payments whose window ended > 2 min ago
        → GET /api/transactions?ordercode=… ; paid → confirm, none → expire and release hold
-  both → PaymentService::confirm(booking, verifiedTx)
+  3. The success and failure returns above (a lookup by order code)
+  all → PaymentService::confirm(payment, verifiedTx)
 ```
 
 `confirm()` checks `statusId === 'F'`, amount (Viva reports **euros**, convert to cents with
@@ -91,13 +103,17 @@ rounding) equals the expected amount, and order code matches; otherwise it logs
 stay outside) it is idempotent (`already` if done), records the transaction id, sets
 `deposit_paid` or `paid`, converts quota holds to usage, increments code usage. If a quota was
 lost meanwhile (e.g. the last bootcamp spot went to someone else after the hold expired), it
-tries to take it back; if impossible the booking becomes **`conflict`**: the buyer is confirmed
-for what is available and staff get a "payment conflict" email to resolve by hand. Emails are
-sent after the commit; a mail failure never undoes a payment.
+tries to take it back; if impossible the booking becomes **`conflict`**: it keeps the money
+(`paid_cents`) but takes no quota, the buyer gets `booking_conflict` ("we received your payment,
+the organiser will contact you") and staff get `staff_payment_problem` to resolve by hand. If a
+second Viva order of an already confirmed booking is paid (an old tab), the money is recorded and
+staff are asked to refund it. When a payment succeeds, the booking's other pending Viva orders are
+cancelled at Viva. Emails are sent after the commit; a mail failure never undoes a payment.
 
 ## 5. Webhooks
 
-- Endpoint `/payments/viva/webhook`, excluded from CSRF and from maintenance mode blocking.
+- Endpoint `/payments/viva/webhook`, excluded from CSRF. During an update (maintenance mode) it
+  answers 503 like every page, and Viva retries later.
 - **GET**: returns `{"Key": "…"}` from `GET {www}/api/messages/config/token` (Basic auth);
   503 if Viva cannot be reached. Viva calls this when the webhook is registered in its panel.
 - **POST**: body read with a 64 KB cap and stored in `webhook_log` (source, event type, payload,
@@ -110,7 +126,7 @@ sent after the commit; a mail failure never undoes a payment.
   - Viva unreachable → **503**, so Viva retries; `processed_at` stays empty.
 - The settings page shows the exact webhook URL and Success/Failure URLs to paste into the Viva
   source, plus a "Test connection" button (`checkOAuth()` + webhook key fetch).
-- The admin can browse `webhook_log` (System → Logs) to debug.
+- Settings → Payments lists the last 20 `webhook_log` rows (time, event type, result, error).
 
 ## 6. Refunds and cancellations
 
@@ -139,7 +155,8 @@ second and also covers staff-recorded payments.
 
 ## 8. Testing
 
-- Tests run the full flow against a local fake Viva server (`viva_fake_base`): order creation,
+- Tests run the full flow against an in-memory fake Viva (`tests/FakeViva.php`, behind
+  `HttpClient::fake()` and `viva.fake_base`): order creation,
   success/failure returns, webhook 1796 (valid, duplicate, forged, foreign order, Viva down →
   503), amount mismatch, reconcile paid/expired, and the quota `conflict` path.
 - Manual end-to-end on the Viva demo environment with demo cards before every release that

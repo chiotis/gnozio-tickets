@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Services\Auth\GoogleOAuth;
 use App\Services\Auth\PasswordPolicy;
 
-/** The buyer's own account: profile and password (bookings arrive in M3). */
+/** The buyer's own account: my bookings, profile and password. */
 final class AccountController
 {
     public function show(Request $request): Response
@@ -25,6 +25,7 @@ final class AccountController
             'user' => Auth::user(),
             'errors' => $errors,
             'google' => GoogleOAuth::fromSettings() !== null,
+            'bookings' => \App\Models\Booking::forUser((int) Auth::user()['id']),
         ], 'public');
     }
 

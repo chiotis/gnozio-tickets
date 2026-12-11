@@ -1,0 +1,40 @@
+<?php
+/**
+ * The booking summary shared by booking emails: reference, event, line items, amounts, attendees.
+ * @var array $booking @var array|null $event @var array $items @var array $attendees
+ */
+$cur = (string) $booking['currency'];
+$amount = static fn (int $c): string => $c < 0 ? '−' . money(-$c, $cur) : ($c === 0 ? t('book.free') : money($c, $cur));
+$cell = 'padding:6px 0;border-bottom:1px solid #f3f4f6;';
+$balance = (int) $booking['total_cents'] - (int) $booking['paid_cents'];
+?>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:14px;">
+    <tr><td style="color:#6b7280;padding:2px 0;"><?= e(t('book.reference')) ?></td><td align="right" style="font-family:monospace;font-weight:600;"><?= e($booking['ref']) ?></td></tr>
+    <?php if ($event): ?>
+        <tr><td style="color:#6b7280;padding:2px 0;"><?= e(t('email.booking.event')) ?></td><td align="right"><?= e(tr($event['title'])) ?></td></tr>
+        <tr><td style="color:#6b7280;padding:2px 0;"><?= e(t('email.booking.dates')) ?></td><td align="right"><?= e(format_date_range($event['starts_at'] ?? null, $event['ends_at'] ?? null)) ?></td></tr>
+    <?php endif; ?>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:14px;">
+    <?php foreach ($items as $item): ?>
+        <tr>
+            <td style="<?= $cell ?>"><?= e($item['kind'] === 'code' ? t('book.code_line', ['code' => $item['label']]) : $item['label']) ?><?= (int) $item['quantity'] > 1 ? ' × ' . (int) $item['quantity'] : '' ?></td>
+            <td align="right" style="<?= $cell ?>white-space:nowrap;"><?= e($amount((int) $item['total_cents'])) ?></td>
+        </tr>
+    <?php endforeach; ?>
+    <tr><td style="padding:8px 0 2px;font-weight:700;"><?= e(t('book.total')) ?></td><td align="right" style="padding:8px 0 2px;font-weight:700;"><?= e(money((int) $booking['total_cents'], $cur)) ?></td></tr>
+    <?php if ((int) $booking['paid_cents'] > 0): ?>
+        <tr><td style="padding:2px 0;"><?= e(t('bookings.paid')) ?></td><td align="right"><?= e(money((int) $booking['paid_cents'], $cur)) ?></td></tr>
+    <?php endif; ?>
+    <?php if ($balance > 0 && in_array($booking['status'], ['deposit_paid', 'paid', 'confirmed', 'conflict'], true)): ?>
+        <tr><td style="padding:2px 0;font-weight:700;"><?= e(t('book.balance_offline')) ?></td><td align="right" style="font-weight:700;"><?= e(money($balance, $cur)) ?></td></tr>
+    <?php endif; ?>
+</table>
+<?php if ($attendees): ?>
+    <p style="margin:0 0 6px;font-weight:600;"><?= e(t('book.attendees')) ?></p>
+    <ul style="margin:0 0 20px;padding-left:18px;font-size:14px;">
+        <?php foreach ($attendees as $a): ?>
+            <li><?= e((string) $a['name']) ?><?= $a['email'] ? ' <span style="color:#6b7280;">' . e((string) $a['email']) . '</span>' : '' ?></li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>

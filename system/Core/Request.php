@@ -17,6 +17,7 @@ final class Request
         public readonly array $server = [],
         public readonly array $cookies = [],
         public readonly array $files = [],
+        private ?string $body = null,
     ) {
         self::$current = $this;
     }
@@ -106,6 +107,15 @@ final class Request
     {
         $value = $this->cookies[$name] ?? null;
         return is_string($value) ? $value : null;
+    }
+
+    /** The raw request body, read at most once and capped (webhooks). */
+    public function body(int $max = 65536): string
+    {
+        if ($this->body === null) {
+            $this->body = (string) (@file_get_contents('php://input', false, null, 0, $max) ?: '');
+        }
+        return substr($this->body, 0, $max);
     }
 
     public function wantsJson(): bool

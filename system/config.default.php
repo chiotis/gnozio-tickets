@@ -21,6 +21,9 @@ return [
         'name' => 'gt_session',
         'lifetime' => 7200,             // seconds of inactivity
     ],
+    'viva' => [
+        'fake_base' => '',              // tests and local development only: send every Viva call to this base URL
+    ],
     'auth' => [
         'max_attempts' => 5,            // failed logins per email + IP ...
         'decay_minutes' => 15,          // ... within this window

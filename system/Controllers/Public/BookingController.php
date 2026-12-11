@@ -18,6 +18,8 @@ use App\Models\Event;
 use App\Models\EventForm;
 use App\Services\Forms\FormDefinition;
 use App\Services\Forms\FormValidator;
+use App\Services\Mail\BookingMailer;
+use App\Services\Payments\PaymentService;
 use App\Services\Pricing\PricingEngine;
 use App\Services\Pricing\Quote;
 
@@ -127,10 +129,14 @@ final class BookingController
             throw $e;
         }
         AuditLog::record((int) $user['id'], 'booking', $booking['ref'], 'create', ['total_cents' => $quote->totalCents, 'due_now_cents' => $quote->dueNowCents], $request->ip());
-        return Response::redirect('/bookings/' . $booking['ref']);
+        if ((int) $booking['due_now_cents'] <= 0) {
+            PaymentService::confirmFree($booking);
+            return Response::redirect('/bookings/' . $booking['ref']);
+        }
+        return PaymentController::goPay($booking);
     }
 
-    /** The booking just made (payment arrives in M3). Only its buyer and staff can see it. */
+    /** A booking's page: status, what was paid, a pay button while it can be paid. Only its buyer and staff see it. */
     public function result(Request $request, string $ref): Response
     {
         $booking = Booking::findByRef($ref);
@@ -148,6 +154,9 @@ final class BookingController
             'items' => Booking::items((int) $booking['id']),
             'attendees' => Booking::attendees((int) $booking['id']),
             'snapshot' => $snapshot,
+            'payable' => $booking['status'] === 'pending_payment' && (string) $booking['hold_expires_at'] > now_utc() && (int) $booking['due_now_cents'] > 0,
+            'polling' => $booking['status'] === 'pending_payment' && $request->string('paying') === '1',
+            'notices' => $booking['status'] === 'deposit_paid' ? BookingMailer::notices($booking) : [],
         ], 'public');
     }
 
