@@ -38,7 +38,7 @@ final class App
         if ($request->path === '/health') {
             return self::health($installed);
         }
-        if (is_file(STORAGE_PATH . '/maintenance.flag')) {
+        if (self::inMaintenance()) {
             return Response::html(View::render('errors/maintenance', [], 'auth'), 503)->withHeader('Retry-After', '120');
         }
 
@@ -137,6 +137,24 @@ final class App
         }
         $default = $installed ? (string) Setting::get('site.locale', Config::get('app.locale', 'el')) : 'el';
         Lang::setLocale((string) ($_SESSION['locale'] ?? $default));
+    }
+
+    /**
+     * Maintenance mode is on while an update runs. A flag older than 30 minutes is left over
+     * from an update that was killed (time limit, server restart), so it is removed.
+     */
+    public static function inMaintenance(): bool
+    {
+        $flag = STORAGE_PATH . '/maintenance.flag';
+        if (!is_file($flag)) {
+            return false;
+        }
+        if ((int) filemtime($flag) < time() - 1800) {
+            Logger::error('Removed a stale maintenance flag');
+            unlink($flag);
+            return false;
+        }
+        return true;
     }
 
     private static function health(bool $installed): Response

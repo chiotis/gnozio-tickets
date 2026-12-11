@@ -4,6 +4,7 @@
  * - Off-canvas panels: buttons with data-canvas-open="<id>", close with data-canvas-close or Esc.
  * - data-toggle="<id>": show/hide an element (filter panels).
  * - form[data-confirm]: ask before submitting (deletes).
+ * - form[data-busy="<text>"]: after submit, disable its buttons and show <text> (long actions).
  * - data-repeater: add/remove rows from a <template> whose names hold __INDEX__.
  * - data-embed: replace a placeholder with an iframe on click (videos load only on demand).
  * - data-lightbox: open gallery images in a <dialog id="lightbox">.
@@ -121,6 +122,13 @@
         var form = event.target;
         if (form.hasAttribute('data-confirm') && !window.confirm(form.getAttribute('data-confirm'))) {
             event.preventDefault();
+            return;
+        }
+        if (form.hasAttribute('data-busy')) {
+            form.querySelectorAll('button[type="submit"], button:not([type])').forEach(function (button) {
+                button.disabled = true;
+                button.textContent = form.getAttribute('data-busy');
+            });
         }
     });
 

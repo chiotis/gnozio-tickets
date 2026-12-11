@@ -22,7 +22,17 @@ definition of done; agents must not start a milestone before the previous one is
 - ✅ A buyer can open an event page on a phone, press Book, sign in with Google, and land on an
   (empty) booking page.
 
-### M2 Booking form and pricing engine (`v0.3.0`)
+### M1.5 One-click self-update (`v0.3.0`), pulled forward from M5
+Brought forward so test installations follow development with one click (ADR 0008).
+- Release checker (GitHub Releases, `release.json`, 6 h cache), banner on the dashboard,
+  Settings → System → Updates with release notes.
+- Updater: pre-flight, download with SHA-256 check, backup (files + DB), maintenance mode,
+  extract and swap, migrations, `/health` smoke test, automatic rollback; manual-update guide
+  when the hosting does not allow it. `bin/console update` for servers with a shell.
+- ✅ An installation on v0.3.0 updates itself to the next release with one click, keeping
+  settings, events, uploads and the database; a failed migration restores the old version.
+
+### M2 Booking form and pricing engine (`v0.4.0`)
 - Form definition (YAML) loader + schema validator with helpful errors.
 - Condition evaluator in PHP and JS with shared test cases.
 - `PricingEngine` (tiers, per-person/per-night surcharges, add-ons, offers, codes, deposits),
@@ -34,7 +44,7 @@ definition of done; agents must not start a milestone before the previous one is
 - ✅ The first client's full form works end to end up to "Continue to payment", with correct
   prices on every worked example.
 
-### M3 Payments and confirmations (`v0.4.0`)
+### M3 Payments and confirmations (`v0.5.0`)
 - `VivaClient`, `PaymentService`, fake Viva server for tests, success/failure pages, webhook,
   cron reconcile, `webhook_log`, settings page with connection test.
 - Booking statuses, quota conversion, `conflict` handling.
@@ -44,7 +54,7 @@ definition of done; agents must not start a milestone before the previous one is
 - ✅ On the Viva demo environment: full payment and deposit both end as confirmed bookings with
   emails; duplicate webhooks and Viva downtime are handled.
 
-### M4 Back-office bookings (`v0.5.0`)
+### M4 Back-office bookings (`v0.6.0`)
 - Bookings data table (search, filters, saved views, column chooser, totals), side panel with
   tabs, inline edits, audit log, notes, tags.
 - Row and bulk actions incl. **Mark balance paid**, manual payments, resend emails, cancel (no refunds in v1).
@@ -55,12 +65,12 @@ definition of done; agents must not start a milestone before the previous one is
 - ✅ Staff can find any booking in < 5 s, mark 20 balances paid in one bulk action, and export a
   rooming list the hotel accepts.
 
-### M5 Self-update and 1.0 (`v1.0.0`)
-- Release checker, updater with checksum, backup, maintenance mode, migrations, smoke test and
-  rollback; manual-update fallback.
+### M5 Hardening and 1.0 (`v1.0.0`)
+- Self-update hardening (the updater itself shipped in M1.5): daily cron check, beta channel,
+  one-click rollback to a chosen backup, ETag on the GitHub check.
 - GDPR tools (export/delete), retention, sensitive field encryption and masking.
 - Security pass, performance pass (5,000 bookings), accessibility pass.
-- ✅ An installation on v0.5.x updates itself to v1.0.0 with one click and can roll back.
+- ✅ An installation on v0.6.x updates itself to v1.0.0 with one click and can roll back.
 
 ### M6 Visual form builder (`v1.1.0`)
 - Drag-and-drop builder over the same YAML; templates ("Festival with accommodation",
@@ -68,8 +78,8 @@ definition of done; agents must not start a milestone before the previous one is
 
 ### Fast track for the first client
 If bookings must open before M5 (see OPEN_QUESTIONS L1): ship M0–M3 with a minimal M4 (table,
-filters, mark balance paid, attendee export) as `v0.5.0`, go live on the Viva live account, and
-update that installation by hand until M5 lands.
+filters, mark balance paid, attendee export) as `v0.6.0` and go live on the Viva live account.
+The one-click updater (M1.5) keeps that installation current.
 
 ## Phase 2: Tickets
 

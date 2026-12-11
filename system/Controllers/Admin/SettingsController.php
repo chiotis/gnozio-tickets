@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Core\Auth;
+use App\Core\Database;
 use App\Core\Lang;
 use App\Core\Request;
 use App\Core\Response;
 use App\Models\AuditLog;
 use App\Models\Setting;
+use App\Services\Update\ReleaseChecker;
+use App\Services\Update\Updater;
 
 /** Settings with tabs. Each tab has a view in Views/admin/settings/ and a field list here. */
 final class SettingsController
@@ -50,7 +53,19 @@ final class SettingsController
             'tab' => $tab,
             'tabs' => self::TABS,
             'errors' => $errors,
-        ]);
+        ] + ($tab === 'system' ? $this->updateState() : []));
+    }
+
+    /** What Settings → System shows about updates. Checks GitHub when the cached answer is over 6 h old. */
+    private function updateState(): array
+    {
+        $check = (new ReleaseChecker(STORAGE_PATH))->check();
+        $latest = $check['latest'];
+        return [
+            'updateCheck' => $check,
+            'updateProblems' => $latest ? (new Updater(BASE_PATH, STORAGE_PATH, Database::defaultPath(), APP_VERSION))->preflight($latest) : [],
+            'lastUpdate' => Updater::lastRun(STORAGE_PATH),
+        ];
     }
 
     public function update(Request $request, string $tab): Response
