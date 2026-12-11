@@ -33,8 +33,9 @@ owner's earlier platform). A few details differ from that platform or were not w
   needed in CI.
 - **Viva hosts in the CSP `form-action`** (demo and live `www` hosts), because the redirect to
   the checkout page follows a form POST and browsers apply `form-action` to that redirect.
-- **PDF confirmation is deferred** (OPEN_QUESTIONS P3): Greek text needs a vendored Unicode
-  font, which needs the owner's OK.
+- **No PDF confirmation for now.** The email and the booking page are enough (owner,
+  2026-12-11); the PDF arrives with the QR tickets in M7, with the Unicode font that Greek
+  text needs.
 
 ## Consequences
 Every path to "paid" goes through `PaymentService::confirm()`, which is idempotent and checks

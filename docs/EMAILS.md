@@ -9,7 +9,7 @@ installation in `content/templates/emails/`, in Greek and English (buyer's chose
 | `account_verify` | Sign-up with password | Verify link |
 | `password_reset` | Reset requested | One-time link |
 | `booking_received` | Booking still unpaid 15 min after it was made (cron, once) | "We are waiting for your payment", pay link, hold time |
-| `booking_confirmed` | Payment verified (full), or a booking with nothing to pay | Summary, attendees, line items, paid amount, event info, add-to-calendar (PDF: see OPEN_QUESTIONS P3) |
+| `booking_confirmed` | Payment verified (full), or a booking with nothing to pay | Summary, attendees, line items, paid amount, event info, add-to-calendar (PDF attachment comes in M7) |
 | `deposit_confirmed` | Deposit verified | As above, plus outstanding balance, the event's **balance payment instructions** text and the **bold cancellation notice** |
 | `booking_conflict` | Paid after its places went to others | "We received your payment; the organiser will contact you" |
 | `staff_payment_problem` | Conflict, or a second paid order of a confirmed booking | To `site.contact_email` (else admins): what happened and the booking summary |
