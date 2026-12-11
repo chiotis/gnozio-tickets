@@ -69,6 +69,7 @@ vanilla JS with Alpine.js where reactivity helps. Upload-and-run on ordinary PHP
 | [docs/EVENT_PAGE.md](docs/EVENT_PAGE.md) | Public event page blocks and settings |
 | [docs/BOOKING_FORM.md](docs/BOOKING_FORM.md) | Form builder schema, field types, conditional logic, pricing engine |
 | [docs/ADMIN_BOOKINGS.md](docs/ADMIN_BOOKINGS.md) | Back-office bookings table, filters, actions, exports |
+| [docs/ADMIN_USERS.md](docs/ADMIN_USERS.md) | Admin → Users: buyer and staff accounts, invitations, roles |
 | [docs/AUTH.md](docs/AUTH.md) | Buyer and staff accounts, Google Sign-In, sessions |
 | [docs/PAYMENTS_VIVA.md](docs/PAYMENTS_VIVA.md) | Viva Smart Checkout integration and the gateway interface |
 | [docs/TICKETS_QR.md](docs/TICKETS_QR.md) | Phase 2: QR tickets and check-in |

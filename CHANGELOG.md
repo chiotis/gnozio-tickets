@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-11
+
+### Added
+- Admin → Users: every buyer and staff account with tabs, search and filters, bookings and
+  amount paid per account, last sign-in. An account page shows its details, its bookings
+  (opening the booking panel), its history, and links buyers to the privacy tools.
+- Staff invitations: an admin adds a user by email and role; the person gets an email with a
+  set-password link valid for 7 days.
+- Admins change name, phone, language and role, send a password reset link, and disable or
+  enable accounts. Only a superadmin manages admin accounts; nobody changes their own.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added
