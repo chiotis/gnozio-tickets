@@ -22,7 +22,7 @@ final class EventController
         return Response::view('public/event', [
             'pageTitle' => tr($event['title']),
             'event' => $event,
-            'state' => Event::bookingState($event),
+            'state' => Event::publicBookingState($event),
             'canonical' => absolute_url('/e/' . $slug),
         ], 'public');
     }

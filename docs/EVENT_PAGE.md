@@ -123,4 +123,7 @@ without the file extension (for example `img-0a1b2c3d4e-480`). Hosts such as Ple
 `*.jpg`/`*.png` requests from `public/` itself, so an extension in the URL never reached PHP and the
 image 404'd. The old URL with an extension still works.
 Drafts are visible only to staff (with a banner and `noindex`); archived events stay visible but
-take no bookings.
+take no bookings. A published event inside its booking window but without a saved, valid booking
+form shows "Bookings open soon" instead of the Book button. The admin event page shows a banner
+listing every reason bookings are not open (draft/archived, no or broken form, window not yet
+open or already closed), or a green "Bookings are open" line.

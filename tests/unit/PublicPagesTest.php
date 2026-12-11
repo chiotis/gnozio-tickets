@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Event;
+use App\Models\EventForm;
 use App\Services\Media\ImageService;
 
 test('home lists published events only', function () {
@@ -29,6 +30,7 @@ test('event page: blocks, booking button, SEO and social tags', function () {
         'ends_at' => '2027-06-25T20:00:00Z',
         'blocks' => array_map(fn ($t) => ['type' => $t, 'enabled' => true], Event::BLOCKS),
     ]);
+    EventForm::save('island-fest', EventForm::starter());
     $_SESSION['locale'] = 'en';
     $page = http('GET', '/e/island-fest')->body;
     foreach (['Welcome <strong>all</strong>.', 'Where?', 'Party', 'No refunds after May.', 'Dance Co', 'from €95', 'Get directions',
@@ -163,4 +165,13 @@ test('pages render in both languages without missing translations', function () 
     foreach (['/login', '/register', '/forgot-password'] as $path) {
         assert_same(200, http('GET', $path)->status, $path);
     }
+});
+
+test('event page: without a booking form visitors see "opens soon", not a dead Book button', function () {
+    installed_app();
+    sample_event();
+    $_SESSION['locale'] = 'en';
+    $page = http('GET', '/e/island-fest')->body;
+    assert_false(str_contains($page, 'href="/e/island-fest/book"'), 'no Book link');
+    assert_contains('Bookings open soon', $page);
 });

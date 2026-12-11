@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-11
+
+### Added
+- The admin event page says plainly whether bookings are open, and if not, every reason why:
+  draft or archived, no booking form saved yet, a form with errors, or the booking window.
+
+### Fixed
+- A published event with no saved booking form no longer shows a Book button that leads to a
+  dead end; visitors see "Bookings open soon" instead.
+
 ## [1.0.1] - 2026-12-11
 
 ### Fixed
