@@ -64,7 +64,8 @@ supports **bold notices**), `terms` (checkbox with linked text, consent stored w
 
 Every field supports: `id`, `label`, `help`, `required`, `visible_if`, `required_if`,
 `validation` (`min`, `max`, `pattern`, `min_age`), `export_label` (column name in Excel),
-`sensitive: true` (masked in the table, excluded from default exports).
+`sensitive: true` (encrypted in the database, masked for staff, not editable inline, revealed by
+admins per attendee and excluded from default exports; ADR 0012).
 
 Implementation notes (M2):
 

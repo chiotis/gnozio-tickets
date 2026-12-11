@@ -12,7 +12,7 @@
     <main class="flex flex-1 items-start justify-center px-4 py-6 sm:items-center sm:py-12">
         <div class="w-full <?= e($width ?? 'max-w-md') ?>"><?= $content ?></div>
     </main>
-    <footer class="px-4 py-6 text-center text-xs text-gray-400"><?= e(t('app.powered_by')) ?></footer>
+    <footer class="px-4 py-6 text-center text-xs text-gray-500"><?= e(t('app.powered_by')) ?></footer>
     <?= App\Core\View::partial('toasts') ?>
 </body>
 </html>

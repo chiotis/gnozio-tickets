@@ -15,7 +15,7 @@ include __DIR__ . '/_form.php';
                     <tr>
                         <td class="px-4 py-2">
                             <?php if ($fixed): ?>
-                                <input type="hidden" name="order[<?= e($type) ?>]" value="<?= $i - 100 ?>"><span class="text-xs text-gray-400"><?= e(t('events.top')) ?></span>
+                                <input type="hidden" name="order[<?= e($type) ?>]" value="<?= $i - 100 ?>"><span class="text-xs text-gray-500"><?= e(t('events.top')) ?></span>
                             <?php else: ?>
                                 <input type="number" name="order[<?= e($type) ?>]" value="<?= $i + 1 ?>" min="1" max="99" aria-label="<?= e(t('events.order')) ?>" class="w-16 rounded-md border border-gray-300 px-2 py-1 text-sm">
                             <?php endif; ?>

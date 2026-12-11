@@ -90,7 +90,7 @@ bookings         id, ref (unique), event_id, user_id, status, package_id, occupa
                  payment_mode (full|deposit), form_hash, answers_json, quote_json (line items),
                  tier_label, locale, consent_at, due_now_cents, hold_expires_at,
                  created_at, updated_at, cancelled_at, confirmed_at, pending_notice_at,
-                 search_text (lower-case, accent-free; ADR 0011)
+                 search_text (lower-case, accent-free; ADR 0011), anonymised_at (GDPR; ADR 0012)
 attendees        id, booking_id, position, name, email, phone, birth_date,
                  id_doc_number (encrypted), answers_json, checked_in_at
 booking_items    id, booking_id, attendee_id NULL, kind (package|surcharge|addon|discount|code),
@@ -115,7 +115,11 @@ migrations       id, filename, applied_at
 ```
 
 Sensitive columns (`id_doc_number`) are encrypted at rest with AES-256-GCM (`openssl`,
-`App\Core\Crypto`) using a key derived from `app.key` in `config.local.php`. Everything else is plain for simplicity.
+`App\Core\Crypto`) using a key derived from `app.key` in `config.local.php`. Answers of fields
+marked `sensitive: true` are encrypted the same way inside `answers_json`, as `{"$enc": "v1:…"}`
+(`App\Services\Privacy\SensitiveFields`). Everything else is plain for simplicity.
+`users.deleted_at` marks an erased account; personal data is erased by
+`App\Services\Privacy\Anonymiser` (ADR 0012).
 
 ## 5. Background work without a queue
 
@@ -128,6 +132,10 @@ cron" runs when staff open the dashboard and the last run is over 10 minutes old
   derived, so this only changes the status);
 - sends "we are waiting for your payment" (`booking_received`) once, 15 minutes after booking;
 - sends queued emails (bulk sends are queued, not sent inline; M4);
+- once a day: checks GitHub for a new release (real cron only) and applies the retention rule
+  (`App\Services\Privacy\Retention`: erases personal data of events that ended more than N
+  months ago; removes old drafts, webhook payloads and login attempts). Entry point:
+  `App\Services\Cron::run()`;
 - checks GitHub for a new release once a day.
 
 ## 6. Front-end

@@ -14,7 +14,7 @@ $table = static function (array $rows, string $first, bool $byBooker) use ($filt
             </thead>
             <tbody class="divide-y divide-gray-100">
                 <?php foreach ($rows as $r): ?>
-                    <tr class="hover:bg-gray-50 <?= $r['bookings'] === 0 ? 'text-gray-400' : '' ?>">
+                    <tr class="hover:bg-gray-50 <?= $r['bookings'] === 0 ? 'text-gray-500' : '' ?>">
                         <td class="whitespace-nowrap px-4 py-2 font-medium"><a class="hover:underline <?= $byBooker ? '' : 'font-mono' ?>" href="<?= $filter($byBooker ? ['booker' => $r['booker']] : ['code' => $r['code']]) ?>"><?= e($byBooker ? $r['booker'] : $r['code']) ?></a></td>
                         <td class="whitespace-nowrap px-4 py-2 <?= $byBooker ? 'font-mono text-xs' : '' ?>"><?= e((string) ($byBooker ? $r['codes'] : $r['booker'])) ?></td>
                         <td class="px-4 py-2 text-right tabular-nums"><?= (int) $r['bookings'] ?></td>

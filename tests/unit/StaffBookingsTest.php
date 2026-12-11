@@ -132,7 +132,7 @@ test('back office: admins reveal ID numbers, and every look is logged', function
     as_staff();
     $a = Database::one('SELECT id FROM attendees WHERE booking_id = ? AND position = 2', [$b['id']]);
     $res = http('POST', '/admin/bookings/' . $b['id'] . '/attendees/' . $a['id'] . '/reveal', [], [], [], ['HTTP_X_CSRF_TOKEN' => csrf_token()]);
-    assert_same(['value' => 'X1234567', 'birth_date' => '1992-02-02'], json_decode($res->body, true));
+    assert_same(['value' => 'X1234567', 'birth_date' => '1992-02-02', 'answers' => []], json_decode($res->body, true));
     assert_same('sensitive_revealed', Database::one("SELECT action FROM audit_log WHERE entity = 'booking' ORDER BY id DESC LIMIT 1")['action']);
 });
 

@@ -66,6 +66,7 @@ final class Event
             'balance_instructions' => ['el' => '', 'en' => ''],
             'terms_url' => '',
             'privacy_url' => '',
+            'retention_months' => null,
             'hero' => ['image' => null, 'logo' => null, 'overlay' => true, 'subtitle' => ['el' => '', 'en' => '']],
             'og_image' => null,
             'images' => [],

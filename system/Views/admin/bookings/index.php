@@ -110,7 +110,7 @@ $cell = static function (string $col, array $b) use ($addons, $attendees): strin
         'paid' => $money((int) $b['paid_cents']) . ((int) $b['total_cents'] > 0 ? '<span class="mt-1 block h-1 w-full overflow-hidden rounded bg-gray-100"><span class="block h-1 ' . ($balance <= 0 ? 'bg-green-500' : 'bg-sky-500') . '" data-width="' . min(100, (int) round(100 * (int) $b['paid_cents'] / max(1, (int) $b['total_cents']))) . '"></span></span>' : ''),
         'balance' => $balance > 0 && !in_array($b['status'], ['cancelled', 'expired'], true)
             ? '<span class="font-semibold text-gray-900">' . $money($balance) . '</span>'
-            : '<span class="text-gray-400">–</span>',
+            : '<span class="text-gray-500">–</span>',
         'status' => View::partial('status-badge', ['status' => $b['status']]),
         'tags' => implode(' ', array_map(static fn ($t) => '<span class="inline-block whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">' . e(trim($t)) . '</span>', array_filter(explode(',', (string) $b['tags'])))),
         'tier' => e((string) $b['tier_label']),
@@ -329,7 +329,7 @@ $cell = static function (string $col, array $b) use ($addons, $attendees): strin
                                 <span class="flex items-center gap-3">
                                     <input type="checkbox" name="ids[]" value="<?= (int) $b['id'] ?>" form="bulk-form" class="h-4 w-4" data-row-check aria-label="<?= e(t('bookings.bulk.select_row', ['ref' => $b['ref']])) ?>">
                                     <button type="button" class="font-mono font-semibold text-gray-900 hover:underline" data-open-booking="<?= (int) $b['id'] ?>"><?= e($b['ref']) ?></button>
-                                    <?= (int) $b['note_count'] > 0 ? '<span title="' . e(t('bookings.has_notes')) . '" class="text-xs text-gray-400">✎</span>' : '' ?>
+                                    <?= (int) $b['note_count'] > 0 ? '<span title="' . e(t('bookings.has_notes')) . '" class="text-xs text-gray-500">✎</span>' : '' ?>
                                 </span>
                             </td>
                             <?php foreach ($columns as $col): ?>

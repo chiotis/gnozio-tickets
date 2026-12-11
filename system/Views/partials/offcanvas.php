@@ -9,7 +9,7 @@
     <div class="absolute right-0 top-0 flex h-full w-full max-w-lg translate-x-full flex-col bg-white shadow-xl transition-transform duration-300 ease-in-out" data-canvas-panel>
         <div class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
             <h2 id="<?= e($id) ?>-title" class="text-lg font-semibold text-gray-900"><?= e($title) ?></h2>
-            <button type="button" class="rounded p-1 text-gray-400 hover:text-gray-700" data-canvas-close aria-label="<?= e(t('app.close')) ?>">✕</button>
+            <button type="button" class="rounded p-1 text-gray-500 hover:text-gray-700" data-canvas-close aria-label="<?= e(t('app.close')) ?>">✕</button>
         </div>
         <div class="flex-1 overflow-y-auto px-6 py-6"><?= $body ?></div>
     </div>

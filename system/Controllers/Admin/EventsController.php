@@ -302,6 +302,14 @@ final class EventsController
             }
         }
         $event['balance_instructions'] = $this->trInput($request, 'balance_instructions', true);
+        $retention = $request->string('retention_months');
+        if ($retention === '') {
+            $event['retention_months'] = null;
+        } elseif (ctype_digit($retention) && (int) $retention >= 1 && (int) $retention <= 240) {
+            $event['retention_months'] = (int) $retention;
+        } else {
+            $errors['retention_months'] = 'privacy.retention_invalid';
+        }
         $event['hero']['subtitle'] = $this->trInput($request, 'hero_subtitle');
         $event['hero']['overlay'] = !empty($request->post['hero_overlay']);
         return $event;

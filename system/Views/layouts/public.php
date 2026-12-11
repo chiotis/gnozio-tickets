@@ -33,7 +33,7 @@ $siteName = (string) setting('site.name', config('app.name'));
             <span>© <?= e(gmdate('Y')) ?> <?= e($siteName) ?></span>
             <a href="<?= e(url('/terms')) ?>" class="hover:text-gray-900"><?= e(t('footer.terms')) ?></a>
             <a href="<?= e(url('/privacy')) ?>" class="hover:text-gray-900"><?= e(t('footer.privacy')) ?></a>
-            <span class="text-gray-400"><?= e(t('app.powered_by')) ?></span>
+            <span class="text-gray-500"><?= e(t('app.powered_by')) ?></span>
         </div>
     </footer>
     <?= App\Core\View::partial('toasts') ?>

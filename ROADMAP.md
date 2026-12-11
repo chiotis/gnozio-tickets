@@ -72,6 +72,8 @@ Brought forward so test installations follow development with one click (ADR 000
 - GDPR tools (export/delete), retention, sensitive field encryption and masking.
 - Security pass, performance pass (5,000 bookings), accessibility pass.
 - ✅ An installation on v0.6.x updates itself to v1.0.0 with one click and can roll back.
+- Done in v1.0.0 (ADR 0012): rollback keeps bookings by undoing migrations; GDPR erasure keeps
+  amounts and references; `tests/perf/bookings.php` for the 5,000-booking check.
 
 ### M6 Visual form builder (`v1.1.0`)
 - Drag-and-drop builder over the same YAML; templates ("Festival with accommodation",

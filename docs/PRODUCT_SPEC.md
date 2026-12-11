@@ -97,7 +97,8 @@ Things we deliberately skip: seat maps, marketplace discovery, social features, 
 - Works with JavaScript for the form (Alpine.js), but server validation is authoritative.
 - Mobile first: most buyers come from Instagram/Facebook on phones.
 - Accessibility: WCAG 2.1 AA on public pages and the booking form.
-- GDPR: personal data export/delete per buyer, retention setting per event, privacy policy link,
+- GDPR (M5, ADR 0012): personal data export/delete per buyer (My account, and Settings → Privacy
+  for requests by email), retention setting per event, privacy policy link,
   consent checkbox stored with timestamp. ID/passport numbers are sensitive: shown only to staff
   roles that need them, masked in lists by default.
 - Languages: Greek and English UI from day one; event content can be bilingual.

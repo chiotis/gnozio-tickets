@@ -21,7 +21,7 @@ final class DashboardController
             'pageTitle' => t('admin.dashboard'),
             'active' => 'dashboard',
             // Cached answer only: the dashboard never waits for GitHub.
-            'update' => Auth::hasRole('admin') ? ((new ReleaseChecker(STORAGE_PATH))->cached()['latest'] ?? null) : null,
+            'update' => Auth::hasRole('admin') ? (ReleaseChecker::forInstall()->cached()['latest'] ?? null) : null,
             'events' => Auth::hasRole('staff') ? Database::all(
                 "SELECT e.slug, e.title, e.starts_at, COUNT(b.id) AS bookings, COALESCE(SUM(b.persons), 0) AS persons,
                     COALESCE(SUM(MAX(b.total_cents - b.paid_cents, 0)), 0) AS balance
@@ -39,7 +39,7 @@ final class DashboardController
             return;
         }
         try {
-            PaymentService::cron('dashboard');
+            \App\Services\Cron::run('dashboard');
         } catch (\Throwable $e) {
             Logger::error('Cron from the dashboard failed', ['error' => $e->getMessage()]);
         }

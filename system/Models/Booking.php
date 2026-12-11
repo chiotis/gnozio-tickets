@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Crypto;
+use App\Services\Privacy\SensitiveFields;
 use App\Core\Database;
 use App\Core\Lang;
 use App\Services\Bookings\BookingSearch;
@@ -111,6 +112,8 @@ final class Booking
         if ($attendeesBlock !== null) {
             unset($stored[$attendeesBlock['id']]); // attendees live in their own table
         }
+        $stored = SensitiveFields::seal($stored, SensitiveFields::ids($form, 'booking'));
+        $sensitiveCard = SensitiveFields::ids($form, 'attendee');
         Database::query(
             'INSERT INTO bookings (ref, event_id, user_id, status, package_id, occupancy_id, persons, currency, total_cents, due_now_cents,
                 payment_mode, form_hash, answers_json, quote_json, tier_label, locale, consent_at, hold_expires_at, created_at, updated_at)
@@ -127,7 +130,7 @@ final class Booking
             Database::query(
                 'INSERT INTO attendees (booking_id, position, name, email, phone, birth_date, id_doc_number, answers_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 [$bookingId, $i + 1, $fields['name'], $fields['email'], $fields['phone'], $fields['birth_date'],
-                    Crypto::encrypt($fields['id_doc']), json_encode($fields['rest'], JSON_UNESCAPED_UNICODE)]
+                    Crypto::encrypt($fields['id_doc']), json_encode(SensitiveFields::seal($fields['rest'], $sensitiveCard), JSON_UNESCAPED_UNICODE)]
             );
         }
         foreach ($quote->lines as $line) {

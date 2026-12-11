@@ -20,6 +20,7 @@ foreach ($extensions as $ext) {
 $extHtml .= '</ul>';
 ?>
 <?php include __DIR__ . '/_updates.php'; ?>
+<?php include __DIR__ . '/_backups.php'; ?>
 <?php
 $cliRun = (string) setting('cron.last_cli_run', '');
 $cronOk = $cliRun !== '' && strtotime($cliRun) > time() - 1200;

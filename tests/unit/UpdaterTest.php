@@ -350,3 +350,175 @@ test('a stale maintenance flag is removed', function () {
     assert_same(200, http('GET', '/')->status);
     assert_false(is_file($flag));
 });
+
+// ---- M5: ETag, beta channel, daily check
+
+test('release checker sends the ETag and reuses the cached list on 304 Not Modified', function () {
+    $seen = [];
+    $list = [gh_release('v0.3.0')];
+    HttpClient::fake(function (string $method, string $url, array $fields, array $headers) use (&$seen, $list) {
+        if (str_starts_with($url, 'https://api.github.com/')) {
+            $seen[] = $headers;
+            return in_array('If-None-Match: "abc"', $headers, true)
+                ? ['status' => 304, 'headers' => ['etag' => '"abc"'], 'body' => '']
+                : ['status' => 200, 'headers' => ['etag' => '"abc"'], 'body' => json_encode($list)];
+        }
+        return ['status' => 200, 'headers' => [], 'body' => json_encode(manifest_for('0.3.0'))];
+    });
+    $checker = new ReleaseChecker(STORAGE_PATH, '0.2.0');
+    assert_same('0.3.0', $checker->check(true)['latest']['version']);
+    assert_same('0.3.0', $checker->check(true)['latest']['version'], 'the 304 answer uses the cached list');
+    assert_false(in_array('If-None-Match: "abc"', $seen[0], true));
+    assert_true(in_array('If-None-Match: "abc"', $seen[1], true));
+});
+
+test('the beta channel also offers pre-releases; stable never does', function () {
+    fake_github([gh_release('v1.1.0-beta.2', ['prerelease' => true]), gh_release('v1.0.1')], [
+        '1.1.0-beta.2' => manifest_for('1.1.0-beta.2'),
+        '1.0.1' => manifest_for('1.0.1'),
+    ]);
+    assert_same('1.0.1', (new ReleaseChecker(STORAGE_PATH, '1.0.0'))->findLatest()['version']);
+    $beta = (new ReleaseChecker(STORAGE_PATH, '1.0.0', PHP_VERSION, 'beta'))->findLatest();
+    assert_same('1.1.0-beta.2', $beta['version']);
+    assert_true($beta['prerelease']);
+    assert_same(null, (new ReleaseChecker(STORAGE_PATH, '1.1.0-beta.2', PHP_VERSION, 'beta'))->findLatest(), 'nothing newer than the beta itself');
+    assert_same('1.1.0-beta.2', (new ReleaseChecker(STORAGE_PATH, '1.1.0-beta.1', PHP_VERSION, 'beta'))->findLatest()['version']);
+
+    // A cached answer belongs to its channel.
+    (new ReleaseChecker(STORAGE_PATH, '1.0.0'))->check(true);
+    assert_same(null, (new ReleaseChecker(STORAGE_PATH, '1.0.0', PHP_VERSION, 'beta'))->cached());
+});
+
+test('the daily check asks GitHub at most once a day', function () {
+    $calls = fake_github([gh_release('v0.3.0')], ['0.3.0' => manifest_for('0.3.0')]);
+    $checker = new ReleaseChecker(STORAGE_PATH, '0.2.0');
+    assert_true($checker->dailyCheck());
+    assert_false($checker->dailyCheck());
+    $file = STORAGE_PATH . '/cache/update-check.json';
+    $data = json_decode((string) file_get_contents($file), true);
+    $data['checked_at'] = time() - 90000;
+    file_put_contents($file, json_encode($data));
+    assert_true($checker->dailyCheck());
+});
+
+test('the cron runs the daily update check and the retention once a day', function () {
+    installed_app();
+    fake_github([gh_release('v99.0.0')], ['99.0.0' => manifest_for('99.0.0')]);
+    $out = App\Services\Cron::run('cli');
+    assert_same(1, $out['update_check']);
+    assert_same(0, $out['anonymised']);
+    $out = App\Services\Cron::run('cli');
+    assert_same(0, $out['update_check']);
+    assert_false(isset($out['anonymised']), 'retention ran today already');
+    assert_same('99.0.0', ReleaseChecker::forInstall()->cached()['latest']['version']);
+});
+
+test('superadmins switch the update channel', function () {
+    installed_app();
+    sign_in_admin();
+    fake_github([gh_release('v99.0.0-beta.1', ['prerelease' => true])], ['99.0.0-beta.1' => manifest_for('99.0.0-beta.1')]);
+    assert_contains('name="channel"', http('GET', '/admin/settings', [], ['tab' => 'system'])->body);
+    post('/admin/settings/updates/channel', ['channel' => 'beta']);
+    assert_same('beta', App\Models\Setting::get('updates.channel'));
+    assert_same('99.0.0-beta.1', ReleaseChecker::forInstall()->cached()['latest']['version']);
+    post('/admin/settings/updates/channel', ['channel' => 'nightly']);
+    assert_same('beta', App\Models\Setting::get('updates.channel'), 'unknown channels are ignored');
+});
+
+// ---- M5: rollback to a chosen backup
+
+/** Update a fake install from 0.1.0 to 0.2.0 (adding a reversible migration), then add data. */
+function updated_install(string $migration002 = "CREATE TABLE more_things (id INTEGER PRIMARY KEY);\n-- down\nDROP TABLE more_things;"): string
+{
+    $base = fake_install('0.1.0');
+    make_updater($base, '0.1.0')->run(serve_release('0.2.0', fake_release_zip('0.2.0', [
+        '0001_init.sql' => 'CREATE TABLE things (id INTEGER PRIMARY KEY, name TEXT);',
+        '0002_more.sql' => $migration002,
+    ])));
+    $pdo = Database::connect("$base/storage/db/app.sqlite");
+    $pdo->exec("INSERT INTO things (name) VALUES ('made after the update')");
+    return $base;
+}
+
+test('backups are listed newest first with their version', function () {
+    $base = updated_install();
+    $backups = Updater::backups("$base/storage");
+    assert_same(1, count($backups));
+    assert_same('0.1.0', $backups[0]['version']);
+    assert_true($backups[0]['has_db']);
+    $plan = make_updater($base, '0.2.0')->restorePlan($backups[0]['name']);
+    assert_same(['0002_more.sql'], $plan['migrations']);
+    assert_true($plan['reversible']);
+    assert_same(null, make_updater($base, '0.2.0')->restorePlan('../../etc'));
+});
+
+test('restoring the program only undoes newer migrations and keeps every row', function () {
+    $base = updated_install();
+    $name = Updater::backups("$base/storage")[0]['name'];
+    $smoked = null;
+    $log = make_updater($base, '0.2.0', function (string $v) use (&$smoked) {
+        $smoked = $v;
+    })->restore($name, false);
+    assert_same('0.1.0', $smoked);
+    assert_same("0.1.0\n", file_get_contents("$base/VERSION"));
+    assert_true(is_file("$base/system/removed-in-new-version.php"), 'the old program files are back');
+    assert_false(in_array('more_things', things_tables($base), true), 'migration 0002 undone');
+    $pdo = Database::connect("$base/storage/db/app.sqlite");
+    assert_same(['kept', 'made after the update'], $pdo->query('SELECT name FROM things ORDER BY id')->fetchAll(PDO::FETCH_COLUMN));
+    assert_same(['0001_init.sql'], $pdo->query('SELECT filename FROM migrations')->fetchAll(PDO::FETCH_COLUMN));
+    $pdo = null;
+    assert_false(is_file("$base/storage/maintenance.flag"));
+    assert_same('done', end($log)['step']);
+    $last = Updater::lastRun("$base/storage");
+    assert_same('restore', $last['action']);
+
+    // A safety backup of 0.2.0 was made, so the restore can be undone the same way.
+    $versions = array_column(Updater::backups("$base/storage"), 'version');
+    assert_same(['0.2.0', '0.1.0'], $versions);
+    $safety = Updater::backups("$base/storage")[0]['name'];
+    make_updater($base, '0.1.0')->restore($safety, true);
+    assert_same("0.2.0\n", file_get_contents("$base/VERSION"));
+    assert_true(in_array('more_things', things_tables($base), true));
+});
+
+test('restoring with the database brings back the old data; an irreversible migration requires it', function () {
+    $base = updated_install("CREATE TABLE more_things (id INTEGER PRIMARY KEY);");
+    $name = Updater::backups("$base/storage")[0]['name'];
+    $plan = make_updater($base, '0.2.0')->restorePlan($name);
+    assert_false($plan['reversible']);
+    $e = assert_throws(UpdateFailed::class, fn () => make_updater($base, '0.2.0')->restore($name, false));
+    assert_false($e->rolledBack);
+    assert_same("0.2.0\n", file_get_contents("$base/VERSION"), 'nothing changed');
+
+    make_updater($base, '0.2.0')->restore($name, true);
+    assert_same("0.1.0\n", file_get_contents("$base/VERSION"));
+    $pdo = Database::connect("$base/storage/db/app.sqlite");
+    assert_same(['kept'], $pdo->query('SELECT name FROM things')->fetchAll(PDO::FETCH_COLUMN), 'data since the backup is gone');
+    assert_false(in_array('more_things', things_tables($base), true));
+});
+
+test('a restore whose smoke test fails puts the current version back', function () {
+    $base = updated_install();
+    $name = Updater::backups("$base/storage")[0]['name'];
+    $e = assert_throws(UpdateFailed::class, fn () => make_updater($base, '0.2.0', function () {
+        throw new RuntimeException('Health check failed (HTTP 500)');
+    })->restore($name, false));
+    assert_true($e->rolledBack);
+    assert_same("0.2.0\n", file_get_contents("$base/VERSION"));
+    assert_true(in_array('more_things', things_tables($base), true), 'database put back too');
+    $pdo = Database::connect("$base/storage/db/app.sqlite");
+    assert_same(2, (int) $pdo->query('SELECT COUNT(*) FROM things')->fetchColumn());
+});
+
+test('settings list the backups; restore needs a superadmin and a tick', function () {
+    installed_app();
+    sign_in_admin();
+    mkdir(STORAGE_PATH . '/backups/20261201-100000-v0.5.0/files', 0775, true);
+    file_put_contents(STORAGE_PATH . '/backups/20261201-100000-v0.5.0/files/VERSION', "0.5.0\n");
+    $html = http('GET', '/admin/settings', [], ['tab' => 'system'])->body;
+    assert_contains(t('backups.version', ['version' => '0.5.0']), $html);
+    assert_contains('/admin/settings/updates/restore', $html);
+    post('/admin/settings/updates/restore', ['backup' => '20261201-100000-v0.5.0']);
+    assert_contains(t('backups.confirm_required'), json_encode(pull_flash(), JSON_UNESCAPED_UNICODE));
+    assert_same(APP_VERSION . "\n", file_get_contents(BASE_PATH . '/VERSION'), 'the real installation is untouched');
+});

@@ -18,7 +18,7 @@ $card = 'rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-6';
             <p><?= e(t('account.verify_notice', ['email' => $user['email']])) ?></p>
             <form method="post" action="<?= e(url('/account/verify')) ?>">
                 <?= csrf_field() ?>
-                <button type="submit" class="whitespace-nowrap rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"><?= e(t('account.resend')) ?></button>
+                <button type="submit" class="whitespace-nowrap rounded-md bg-amber-800 px-3 py-1.5 font-semibold text-white hover:bg-amber-900"><?= e(t('account.resend')) ?></button>
             </form>
         </div>
     <?php endif; ?>
@@ -94,6 +94,34 @@ $card = 'rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-6';
             <h2 class="mb-1 text-base font-semibold text-gray-900"><?= e(t('account.google')) ?></h2>
             <p class="mb-3 text-sm text-gray-600"><?= e(t('account.google_help')) ?></p>
             <a href="<?= e(url('/auth/google?next=%2Faccount')) ?>" class="inline-block rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"><?= e(t('account.google_connect')) ?></a>
+        </section>
+    <?php endif; ?>
+
+    <section id="privacy" class="<?= $card ?>">
+        <h2 class="mb-1 text-base font-semibold text-gray-900"><?= e(t('account.my_data')) ?></h2>
+        <p class="mb-3 text-sm text-gray-600"><?= e(t('account.my_data_help')) ?></p>
+        <a href="<?= e(url('/account/data')) ?>" class="inline-block rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"><?= e(t('account.download_data')) ?></a>
+    </section>
+
+    <?php if ($user['role'] === 'buyer'): ?>
+        <section id="delete" class="<?= $card ?>">
+            <h2 class="mb-1 text-base font-semibold text-gray-900"><?= e(t('account.delete_title')) ?></h2>
+            <p class="mb-3 text-sm text-gray-600"><?= e(t('account.delete_help')) ?></p>
+            <?php if ($activeBookings > 0): ?>
+                <p class="rounded-md bg-amber-50 p-3 text-sm text-amber-900"><?= e(t('account.delete_blocked')) ?></p>
+            <?php else: ?>
+                <form method="post" action="<?= e(url('/account/delete')) ?>" class="space-y-4" novalidate data-confirm="<?= e(t('account.delete_confirm')) ?>">
+                    <?= csrf_field() ?>
+                    <?php if ($user['password_hash']): ?>
+                        <?= $field(['name' => 'delete_password', 'label' => t('account.delete_password'), 'type' => 'password', 'autocomplete' => 'current-password']) ?>
+                    <?php else: ?>
+                        <?= $field(['name' => 'delete_email', 'label' => t('account.delete_email'), 'type' => 'email', 'autocomplete' => 'off']) ?>
+                    <?php endif; ?>
+                    <div class="flex justify-end">
+                        <button type="submit" class="rounded-md border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"><?= e(t('account.delete_button')) ?></button>
+                    </div>
+                </form>
+            <?php endif; ?>
         </section>
     <?php endif; ?>
 </div>

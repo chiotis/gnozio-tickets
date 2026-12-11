@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
+### Added
+- Backups and rollback: Settings → System lists the backups made before each update, and a
+  superadmin can go back to any of them in one click. By default only the program comes back
+  and the newer database changes are undone, so bookings made since stay; restoring the old
+  database too is optional and shows what would be lost. A fresh backup is made first.
+- Update channel (stable or beta) in Settings → System; beta also offers pre-releases.
+- The cron checks for updates once a day; GitHub is asked with an ETag, so unchanged answers
+  cost nothing.
+- GDPR: "Download my data" and "Delete my account" in My account (deletion waits until no
+  booking is still to happen). Settings → Privacy finds a person by email to download or erase
+  their data, including attendee cards in other people's bookings.
+- Data retention: erase personal data N months after an event ends, per event or as a default
+  in Settings → Privacy. References, amounts, payments and choices (t-shirt size, add-ons) stay.
+  Old booking drafts, webhook payloads and login attempts are cleaned up daily.
+- Form fields marked `sensitive: true` are encrypted in the database, shown masked to staff,
+  revealed by admins one attendee at a time (logged) and left out of default exports.
+- `php tests/perf/bookings.php` times the staff pages and exports with 5,000 bookings.
+
+### Changed
+- Security: limits per address for failed sign-ins, sign-ups and password-reset requests;
+  HSTS on HTTPS, `Cross-Origin-Opener-Policy`, `Permissions-Policy`, and no caching of pages
+  for signed-in users.
+- Accessibility (WCAG 2.1 AA): better contrast for grey text and the amber button, named
+  navigation landmarks, a label for the actions column on the dashboard.
+- `bin/console cron` now also runs the daily update check and the retention clean-up.
+
 ## [0.6.1] - 2026-12-11
 
 ### Removed

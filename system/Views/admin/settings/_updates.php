@@ -70,10 +70,26 @@ $checkedAt = $updateCheck['checked_at'] ? format_datetime(gmdate('Y-m-d\TH:i:s\Z
         <p class="mt-4 text-sm text-green-800"><?= e(t('updates.up_to_date')) ?></p>
     <?php endif; ?>
 
+    <?php if ($isSuperadmin): ?>
+        <form method="post" action="<?= e(url('/admin/settings/updates/channel')) ?>" class="mt-4 flex flex-wrap items-end gap-2">
+            <?= csrf_field() ?>
+            <div>
+                <label for="update-channel" class="mb-1 block text-sm font-medium text-gray-700"><?= e(t('updates.channel')) ?></label>
+                <select id="update-channel" name="channel" class="rounded-md border border-gray-300 px-3 py-2 text-sm">
+                    <?php foreach (App\Services\Update\ReleaseChecker::CHANNELS as $ch): ?>
+                        <option value="<?= e($ch) ?>"<?= $updateChannel === $ch ? ' selected' : '' ?>><?= e(t('updates.channel.' . $ch)) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"><?= e(t('app.save')) ?></button>
+            <p class="w-full text-xs text-gray-500"><?= e(t('updates.channel_help')) ?></p>
+        </form>
+    <?php endif; ?>
+
     <p class="mt-4 text-xs text-gray-500">
         <?= $checkedAt !== '' ? e(t('updates.checked_at', ['time' => $checkedAt])) : '' ?>
         <?php if ($lastUpdate !== null): ?>
-            · <?= e(t($lastUpdate['ok'] ? 'updates.last_ok' : 'updates.last_failed', [
+            · <?= e(t(($lastUpdate['action'] ?? 'update') === 'restore' ? ($lastUpdate['ok'] ? 'backups.last_ok' : 'backups.last_failed') : ($lastUpdate['ok'] ? 'updates.last_ok' : 'updates.last_failed'), [
                 'from' => $lastUpdate['from'], 'to' => $lastUpdate['to'], 'time' => format_datetime($lastUpdate['finished_at']),
             ])) ?>
             <button type="button" class="underline hover:text-gray-700" data-canvas-open="update-log"><?= e(t('updates.show_log')) ?></button>

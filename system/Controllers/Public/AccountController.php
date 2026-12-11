@@ -12,6 +12,8 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Auth\GoogleOAuth;
 use App\Services\Auth\PasswordPolicy;
+use App\Services\Privacy\Anonymiser;
+use App\Services\Privacy\DataExport;
 
 /** The buyer's own account: my bookings, profile and password. */
 final class AccountController
@@ -26,6 +28,7 @@ final class AccountController
             'errors' => $errors,
             'google' => GoogleOAuth::fromSettings() !== null,
             'bookings' => \App\Models\Booking::forUser((int) Auth::user()['id']),
+            'activeBookings' => Auth::user()['role'] === 'buyer' ? Anonymiser::activeBookings((int) Auth::user()['id']) : 0,
         ], 'public');
     }
 
@@ -78,5 +81,44 @@ final class AccountController
         AuditLog::record((int) $user['id'], 'user', (string) $user['id'], 'password_change', [], $request->ip());
         flash('success', t('account.password_saved'));
         return Response::redirect('/account');
+    }
+
+    /** GDPR: everything we keep about me, as a JSON download. */
+    public function data(Request $request): Response
+    {
+        $user = Auth::user();
+        AuditLog::record((int) $user['id'], 'user', (string) $user['id'], 'data_exported', [], $request->ip());
+        return Response::json(DataExport::build((int) $user['id']))
+            ->withHeader('Content-Disposition', 'attachment; filename="my-data-' . gmdate('Ymd') . '.json"')
+            ->withHeader('Cache-Control', 'no-store');
+    }
+
+    /**
+     * GDPR: delete my account. Personal data is erased; amounts and references of past bookings
+     * stay for the organiser's accounts. Not possible while a booking is still to happen.
+     */
+    public function delete(Request $request): Response
+    {
+        $user = Auth::user();
+        $confirmed = $user['password_hash'] !== null
+            ? password_verify((string) ($request->post['delete_password'] ?? ''), (string) $user['password_hash'])
+            : mb_strtolower($request->string('delete_email')) === mb_strtolower((string) $user['email']);
+        if ($user['role'] !== 'buyer') {
+            flash('error', t('account.delete_staff'));
+            return Response::redirect('/account#delete');
+        }
+        if (!$confirmed) {
+            $_SESSION['_errors'] = [$user['password_hash'] !== null ? 'delete_password' : 'delete_email' => $user['password_hash'] !== null ? 'account.wrong_password' : 'account.delete_email_mismatch'];
+            flash('error', t('settings.fix_errors'));
+            return Response::redirect('/account#delete');
+        }
+        if (Anonymiser::activeBookings((int) $user['id']) > 0) {
+            flash('error', t('account.delete_blocked'));
+            return Response::redirect('/account#delete');
+        }
+        Anonymiser::user((int) $user['id'], (int) $user['id'], 'self', $request->ip());
+        Auth::logout();
+        flash('success', t('account.deleted'));
+        return Response::redirect('/');
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Bookings;
 
 use App\Core\Crypto;
+use App\Services\Privacy\SensitiveFields;
 use App\Core\Database;
 use App\Core\Request;
 use App\Models\AuditLog;
@@ -295,7 +296,7 @@ final class BookingActions
         $form = BookingFields::form($b);
         if ($form !== null && is_array($input['answers'] ?? null)) {
             foreach (BookingFields::attendeeFields($form) as $id => $f) {
-                if (!in_array($f['type'] ?? '', BookingFields::EDITABLE, true) || !array_key_exists($id, $input['answers'])) {
+                if (!in_array($f['type'] ?? '', BookingFields::EDITABLE, true) || SensitiveFields::isSensitive($f) || !array_key_exists($id, $input['answers'])) {
                     continue;
                 }
                 $v = self::cleanAnswer($f, $input['answers'][$id]);
@@ -343,7 +344,7 @@ final class BookingActions
         $changed = [];
         $errors = [];
         foreach (BookingFields::bookingFields($form) as $id => $f) {
-            if (!array_key_exists($id, $input) || !$form->isVisible((string) $id, $answers)) {
+            if (!array_key_exists($id, $input) || SensitiveFields::isSensitive($f) || !$form->isVisible((string) $id, SensitiveFields::open($answers))) {
                 continue;
             }
             $v = self::cleanAnswer($f, $input[$id]);

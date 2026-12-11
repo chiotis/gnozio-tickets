@@ -174,7 +174,7 @@ final class BookingMailer
         if ($form === null) {
             return [];
         }
-        $answers = json_decode((string) $booking['answers_json'], true) ?: [];
+        $answers = \App\Services\Privacy\SensitiveFields::open(json_decode((string) $booking['answers_json'], true) ?: []);
         $out = [];
         foreach ($form->fields() as $id => $f) {
             if ($f['_scope'] === 'top' && ($f['type'] ?? '') === 'info' && ($f['style'] ?? '') === 'notice' && $form->isVisible((string) $id, $answers)) {

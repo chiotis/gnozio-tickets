@@ -29,8 +29,8 @@ foreach ($nav as $key => $item) {
 <body class="h-full text-gray-900 antialiased">
     <aside class="fixed inset-y-0 left-0 hidden w-64 flex-col bg-gray-900 lg:flex">
         <div class="px-6 py-5 text-sm font-semibold text-white"><?= e((string) setting('site.name', config('app.name'))) ?></div>
-        <nav class="flex-1 space-y-1 px-3"><?= $navHtml ?></nav>
-        <div class="px-6 py-4 text-xs text-gray-500"><?= e(t('app.version', ['version' => APP_VERSION])) ?></div>
+        <nav class="flex-1 space-y-1 px-3" aria-label="<?= e(t('admin.nav_main')) ?>"><?= $navHtml ?></nav>
+        <div class="px-6 py-4 text-xs text-gray-400"><?= e(t('app.version', ['version' => APP_VERSION])) ?></div>
     </aside>
 
     <div class="lg:pl-64">
@@ -54,7 +54,7 @@ foreach ($nav as $key => $item) {
     <?= App\Core\View::partial('offcanvas', [
         'id' => 'nav-canvas',
         'title' => t('app.menu'),
-        'body' => '<nav class="space-y-1 rounded-lg bg-gray-900 p-3">' . $navHtml . '</nav>',
+        'body' => '<nav class="space-y-1 rounded-lg bg-gray-900 p-3" aria-label="' . e(t('admin.nav_menu')) . '">' . $navHtml . '</nav>',
     ]) ?>
     <?= App\Core\View::partial('toasts') ?>
 </body>

@@ -17,7 +17,7 @@ $tr = static function (string $name, string $label, mixed $value, bool $textarea
 $plain = static fn (string $name, string $label, mixed $value, string $type = 'text', string $extra = '') => '<label class="block"><span class="mb-1 block text-xs font-medium text-gray-600">' . e($label) . '</span>'
     . '<input type="' . $type . '" name="' . e($name) . '" value="' . e((string) $value) . '" ' . $extra . ' class="' . $input . '"></label>';
 $row = static fn (string $inner): string => '<div data-repeater-row class="relative space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4 pr-12">' . $inner
-    . '<button type="button" data-repeater-remove class="absolute right-2 top-2 rounded p-1.5 text-gray-400 hover:bg-white hover:text-red-600" aria-label="' . e(t('app.remove')) . '" title="' . e(t('app.remove')) . '">✕</button></div>';
+    . '<button type="button" data-repeater-remove class="absolute right-2 top-2 rounded p-1.5 text-gray-500 hover:bg-white hover:text-red-600" aria-label="' . e(t('app.remove')) . '" title="' . e(t('app.remove')) . '">✕</button></div>';
 
 $rows = [
     'locations' => static fn (string $i, array $v) => $row(

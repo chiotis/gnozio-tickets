@@ -14,6 +14,7 @@ use App\Controllers\Admin\CodesController;
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\EventsController;
 use App\Controllers\Admin\FormController;
+use App\Controllers\Admin\PrivacyController;
 use App\Controllers\Admin\ReportsController;
 use App\Controllers\Admin\SettingsController;
 use App\Controllers\Admin\UpdatesController;
@@ -69,6 +70,8 @@ $router->get('/account', [AccountController::class, 'show'], ['auth']);
 $router->post('/account/profile', [AccountController::class, 'updateProfile'], ['auth']);
 $router->post('/account/password', [AccountController::class, 'updatePassword'], ['auth']);
 $router->post('/account/verify', [AuthController::class, 'resendVerification'], ['auth']);
+$router->get('/account/data', [AccountController::class, 'data'], ['auth']);
+$router->post('/account/delete', [AccountController::class, 'delete'], ['auth']);
 
 // Administration
 $router->get('/admin', [DashboardController::class, 'index'], ['auth', 'role:checkin']);
@@ -115,4 +118,8 @@ $router->post('/admin/settings/email/test', [SettingsController::class, 'testEma
 $router->post('/admin/settings/payments/test', [SettingsController::class, 'testViva'], ['auth', 'role:admin']);
 $router->post('/admin/settings/updates/check', [UpdatesController::class, 'check'], ['auth', 'role:admin']);
 $router->post('/admin/settings/updates/apply', [UpdatesController::class, 'apply'], ['auth', 'role:superadmin']);
+$router->post('/admin/settings/updates/channel', [UpdatesController::class, 'channel'], ['auth', 'role:superadmin']);
+$router->post('/admin/settings/updates/restore', [UpdatesController::class, 'restore'], ['auth', 'role:superadmin']);
+$router->get('/admin/privacy/export', [PrivacyController::class, 'export'], ['auth', 'role:admin']);
+$router->post('/admin/privacy/erase', [PrivacyController::class, 'erase'], ['auth', 'role:admin']);
 $router->post('/admin/settings/{tab}', [SettingsController::class, 'update'], ['auth', 'role:admin']);

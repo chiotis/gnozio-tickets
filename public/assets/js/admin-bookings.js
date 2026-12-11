@@ -161,6 +161,12 @@
                 var birth = box.querySelector('[data-reveal-birth]');
                 if (id) id.textContent = data.value || '–';
                 if (birth) birth.textContent = data.birth_date || '–';
+                var card = reveal.closest('form') || box;
+                Object.keys(data.answers || {}).forEach(function (fid) {
+                    card.querySelectorAll('[data-reveal-answer]').forEach(function (el) {
+                        if (el.getAttribute('data-reveal-answer') === fid) el.textContent = data.answers[fid] || '–';
+                    });
+                });
                 var edit = box.querySelector('[data-reveal-edit]');
                 if (edit) { edit.classList.remove('hidden'); edit.classList.add('grid'); }
                 reveal.remove();

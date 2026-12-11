@@ -115,7 +115,9 @@ $control = static function (string $name, array $field, mixed $raw) use ($input,
                     <?= $hidden ?>
                     <h3 class="text-sm font-semibold text-gray-900"><?= e(t('bookings.details')) ?></h3>
                     <?php foreach ($answers as $id => $a): ?>
-                        <div><label class="<?= $lbl ?>"><?= e($a['label']) ?></label><?= $control('answers[' . $id . ']', $a['field'], $a['raw']) ?></div>
+                        <div><label class="<?= $lbl ?>"><?= e($a['label']) ?></label><?= !empty($a['sensitive'])
+                            ? '<p class="py-2 font-mono text-sm" title="' . e(t('bookings.sensitive_export_only')) . '">' . e($a['value'] !== '' ? $a['value'] : '–') . '</p>'
+                            : $control('answers[' . $id . ']', $a['field'], $a['raw']) ?></div>
                     <?php endforeach; ?>
                     <button type="submit" class="<?= $secondary ?>"><?= e(t('app.save')) ?></button>
                 </form>
@@ -158,12 +160,16 @@ $control = static function (string $name, array $field, mixed $raw) use ($input,
                         <div><label class="<?= $lbl ?>"><?= e(t('bookings.att.name')) ?></label><input name="name" value="<?= e((string) $a['name']) ?>" class="<?= $input ?>"></div>
                         <div><label class="<?= $lbl ?>">Email</label><input type="email" name="email" value="<?= e((string) $a['email']) ?>" class="<?= $input ?>"></div>
                         <div><label class="<?= $lbl ?>"><?= e(t('bookings.att.phone')) ?></label><input type="tel" name="phone" value="<?= e((string) $a['phone']) ?>" class="<?= $input ?>"></div>
-                        <?php foreach ($other as $fid => $o): ?>
+                        <?php $hasSensitive = false; foreach ($other as $fid => $o): ?>
                             <div><label class="<?= $lbl ?>"><?= e($o['label']) ?></label>
-                                <?= in_array($o['field']['type'] ?? '', BookingFields::EDITABLE, true) ? $control('answers[' . $fid . ']', $o['field'], $o['raw']) : '<p class="py-2 text-sm">' . e($o['value']) . '</p>' ?></div>
+                                <?php if (!empty($o['sensitive'])): $hasSensitive = $hasSensitive || $o['value'] !== ''; ?>
+                                    <p class="py-2 font-mono text-sm" data-reveal-answer="<?= e((string) $fid) ?>"><?= e($o['value'] !== '' ? $o['value'] : '–') ?></p>
+                                <?php else: ?>
+                                    <?= in_array($o['field']['type'] ?? '', BookingFields::EDITABLE, true) ? $control('answers[' . $fid . ']', $o['field'], $o['raw']) : '<p class="py-2 text-sm">' . e($o['value']) . '</p>' ?>
+                                <?php endif; ?></div>
                         <?php endforeach; ?>
                     </div>
-                    <?php if ($id !== '' || $a['birth_date']): ?>
+                    <?php if ($id !== '' || $a['birth_date'] || $hasSensitive): ?>
                         <div class="rounded-md bg-gray-50 p-3 text-sm">
                             <p class="<?= $lbl ?>"><?= e(t('bookings.sensitive')) ?></p>
                             <p><?= e(t('bookings.att.id_number')) ?>: <span class="font-mono" data-reveal-id><?= e(Crypto::mask($id)) ?></span>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Bookings;
 
+use App\Services\Privacy\SensitiveFields;
 use App\Core\Database;
 use App\Services\Forms\FormDefinition;
 
@@ -38,7 +39,7 @@ final class BookingExport
     /** One row per person: ref first, the person, then the booking's columns. */
     public static function attendees(array $bookings, bool $sensitive): array
     {
-        [$attendeeFields, $bookingFields] = self::fieldsOf($bookings);
+        [$attendeeFields, $bookingFields] = self::fieldsOf($bookings, $sensitive);
         $multiEvent = count(array_unique(array_column($bookings, 'event_id'))) > 1;
         $header = [t('bookings.ref'), '#', t('bookings.att.name'), 'Email', t('bookings.att.phone')];
         $types = ['string', 'int', 'string', 'string', 'string'];
@@ -69,14 +70,14 @@ final class BookingExport
         $rows = [];
         foreach ($bookings as $b) {
             $attendees = Database::all('SELECT * FROM attendees WHERE booking_id = ? ORDER BY position', [$b['id']]) ?: [null];
-            $answers = BookingFields::bookingAnswers($b);
+            $answers = BookingFields::bookingAnswers($b, $sensitive);
             $bookingAddons = self::bookingLevelAddons($b);
             foreach ($attendees as $a) {
                 $row = [$b['ref'], $a !== null ? (int) $a['position'] : null, $a['name'] ?? '', $a['email'] ?? '', $a['phone'] ?? ''];
                 if ($sensitive) {
                     array_push($row, $a['birth_date'] ?? '', $a !== null ? BookingFields::idNumber($a) : '');
                 }
-                $personAnswers = $a !== null ? BookingFields::attendeeAnswers($b, $a) : [];
+                $personAnswers = $a !== null ? BookingFields::attendeeAnswers($b, $a, $sensitive) : [];
                 foreach (array_keys($attendeeFields) as $id) {
                     $row[] = $personAnswers[$id]['value'] ?? '';
                 }
@@ -228,7 +229,8 @@ final class BookingExport
     }
 
     /** The descriptive attendee and booking fields of every form involved, by id. @return array{0: array, 1: array} */
-    private static function fieldsOf(array $bookings): array
+    /** Answer columns of the forms these bookings used; sensitive fields only with $sensitive. */
+    private static function fieldsOf(array $bookings, bool $sensitive = false): array
     {
         $attendee = [];
         $booking = [];
@@ -243,8 +245,9 @@ final class BookingExport
             if (!$form instanceof FormDefinition) {
                 continue;
             }
-            $attendee += BookingFields::attendeeFields($form);
-            $booking += BookingFields::bookingFields($form);
+            $keep = static fn (array $f): bool => $sensitive || !SensitiveFields::isSensitive($f);
+            $attendee += array_filter(BookingFields::attendeeFields($form), $keep);
+            $booking += array_filter(BookingFields::bookingFields($form), $keep);
         }
         return [$attendee, $booking];
     }

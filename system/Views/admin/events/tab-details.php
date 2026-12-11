@@ -49,6 +49,10 @@ $dt = static fn (string $key) => is_string($old[$key] ?? null) ? $old[$key] : C:
             <?= $field(['name' => 'terms_url', 'label' => t('events.field.terms_url'), 'value' => (string) $val('terms_url', $event['terms_url']), 'help' => t('events.field.url_help')]) ?>
             <?= $field(['name' => 'privacy_url', 'label' => t('events.field.privacy_url'), 'value' => (string) $val('privacy_url', $event['privacy_url']), 'help' => t('events.field.url_help')]) ?>
         </div>
+        <?php $defaultRetention = (string) setting('privacy.retention_months', ''); ?>
+        <?= $field(['name' => 'retention_months', 'label' => t('privacy.event_retention'), 'type' => 'number',
+            'value' => (string) $val('retention_months', (string) ($event['retention_months'] ?? '')),
+            'help' => $defaultRetention !== '' ? t('privacy.event_retention_default', ['months' => $defaultRetention]) : t('privacy.event_retention_keep')]) ?>
         <label class="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" name="hero_overlay" value="1" class="h-4 w-4 rounded border-gray-300" <?= $val('hero_overlay', $event['hero']['overlay'] ? '1' : '') ? 'checked' : '' ?>>
             <?= e(t('events.field.overlay')) ?>
