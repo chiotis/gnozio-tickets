@@ -68,7 +68,11 @@ final class BookingFields
 
     public static function packageLabel(array $booking): string
     {
-        $p = self::form($booking)?->package((string) $booking['package_id']);
+        $form = self::form($booking);
+        $p = $form?->package((string) $booking['package_id']);
+        if ($p === null && ($block = $form?->ticketBlock()) !== null && $block['id'] === $booking['package_id']) {
+            return t('tickets.tickets');
+        }
         return $p !== null ? tr($p['label'] ?? $booking['package_id']) : (string) $booking['package_id'];
     }
 

@@ -20,6 +20,8 @@ use App\Services\Bookings\BookingQuery;
 use App\Services\Export\CsvWriter;
 use App\Services\Export\XlsxWriter;
 use App\Services\Mail\BookingMailer;
+use App\Models\Ticket;
+use App\Services\Tickets\TicketService;
 
 /**
  * Back office for bookings (docs/ADMIN_BOOKINGS.md): the data table, the side panel loaded as
@@ -104,6 +106,8 @@ final class BookingsController
             'tags' => BookingActions::tags((int) $b['id']),
             'allTags' => BookingActions::allTags(),
             'codes' => Database::all('SELECT * FROM booking_codes WHERE booking_id = ?', [$b['id']]),
+            'tickets' => Ticket::forBooking((int) $b['id']),
+            'ticketsExpected' => BookingFields::form($b)?->issuesTickets() ?? false,
             'return' => $return,
             'tab' => $request->string('tab') ?: 'summary',
             'isAdmin' => Auth::hasRole('admin'),
@@ -228,6 +232,81 @@ final class BookingsController
             }
         }
         return Response::json(['value' => BookingFields::idNumber($a), 'birth_date' => (string) $a['birth_date'], 'answers' => $answers]);
+    }
+
+    // ---------------------------------------------------------------- tickets (M7)
+
+    /** Issue the tickets a confirmed booking is missing, even if its form does not issue them. */
+    public function issueTickets(Request $request, string $id): Response
+    {
+        $b = self::booking($id);
+        if ($b === null) {
+            return App::notFound();
+        }
+        if (!in_array($b['status'], Booking::CONSUMING, true)) {
+            flash('error', t('tickets.toast.not_confirmed'));
+            return self::back($request, (int) $b['id'], 'tickets');
+        }
+        $n = TicketService::issueFor((int) $b['id'], true);
+        if ($n > 0) {
+            BookingActions::audit(self::userId(), $b, 'tickets_issued', ['count' => $n]);
+        }
+        flash($n > 0 ? 'success' : 'info', $n > 0 ? t('tickets.toast.issued', ['n' => $n]) : t('tickets.toast.none_missing'));
+        return self::back($request, (int) $b['id'], 'tickets');
+    }
+
+    public function reissueTicket(Request $request, string $id, string $ticketId): Response
+    {
+        [$b, $ticket] = self::ticket($id, $ticketId);
+        if ($ticket === null) {
+            return App::notFound();
+        }
+        $new = TicketService::reissue((int) $ticket['id']);
+        if ($new !== null) {
+            BookingActions::audit(self::userId(), $b, 'ticket_reissued', ['ticket' => $ticket['short_code'] . ' → ' . $new['short_code']]);
+            if ((bool) $request->input('notify')) {
+                BookingMailer::ticketsChanged((int) $b['id']);
+            }
+        }
+        self::toast($new !== null ? 'ok' : 'not_allowed', t('tickets.toast.reissued', ['code' => $new['short_code'] ?? '']));
+        return self::back($request, (int) $b['id'], 'tickets');
+    }
+
+    public function renameTicket(Request $request, string $id, string $ticketId): Response
+    {
+        [$b, $ticket] = self::ticket($id, $ticketId);
+        if ($ticket === null) {
+            return App::notFound();
+        }
+        $name = trim($request->string('holder_name'));
+        $ok = $name !== $ticket['holder_name'] && TicketService::rename((int) $ticket['id'], $name);
+        if ($ok) {
+            BookingActions::audit(self::userId(), $b, 'ticket_renamed', ['ticket' => $ticket['short_code']]);
+        }
+        self::toast($ok ? 'ok' : 'invalid', t('tickets.toast.renamed'));
+        return self::back($request, (int) $b['id'], 'tickets');
+    }
+
+    public function voidTicket(Request $request, string $id, string $ticketId): Response
+    {
+        [$b, $ticket] = self::ticket($id, $ticketId);
+        if ($ticket === null) {
+            return App::notFound();
+        }
+        $ok = TicketService::void((int) $ticket['id']);
+        if ($ok) {
+            BookingActions::audit(self::userId(), $b, 'ticket_voided', ['ticket' => $ticket['short_code']]);
+        }
+        self::toast($ok ? 'ok' : 'already', t('tickets.toast.voided', ['code' => $ticket['short_code']]));
+        return self::back($request, (int) $b['id'], 'tickets');
+    }
+
+    /** @return array{0: ?array, 1: ?array} the booking and one of its tickets */
+    private static function ticket(string $id, string $ticketId): array
+    {
+        $b = self::booking($id);
+        $t = $b !== null && ctype_digit($ticketId) ? Ticket::find((int) $ticketId) : null;
+        return $t !== null && (int) $t['booking_id'] === (int) $b['id'] ? [$b, $t] : [$b, null];
     }
 
     public function email(Request $request, string $id): Response

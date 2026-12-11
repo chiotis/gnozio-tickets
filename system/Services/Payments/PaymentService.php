@@ -11,6 +11,7 @@ use App\Models\Booking;
 use App\Models\EventForm;
 use App\Models\Payment;
 use App\Services\Mail\BookingMailer;
+use App\Services\Tickets\TicketService;
 
 /**
  * Booking → Viva order → confirmed booking (docs/PAYMENTS_VIVA.md §4).
@@ -104,6 +105,7 @@ final class PaymentService
                 [$now, $now, $booking['id']])->rowCount() === 1;
         });
         if ($changed) {
+            TicketService::issueFor((int) $booking['id']);
             BookingMailer::confirmed((int) $booking['id']);
         }
     }
@@ -162,6 +164,9 @@ final class PaymentService
         }
         $b = Booking::find((int) $payment['booking_id']) ?? [];
         AuditLog::record(null, 'booking', $b['ref'] ?? null, 'payment_' . $result, ['tx' => $tx['id'], 'amount_cents' => $tx['amount_cents']]);
+        if ($result === 'confirmed') {
+            TicketService::issueFor((int) $b['id']);
+        }
         match ($result) {
             'confirmed' => BookingMailer::confirmed((int) $b['id']),
             'conflict' => BookingMailer::conflict((int) $b['id'], $info['lost']),

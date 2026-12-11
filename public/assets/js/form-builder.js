@@ -107,6 +107,7 @@
         }
         (state.form.steps || []).forEach(function (step) {
             (step.blocks || []).forEach(function (b) {
+                if (b.type === 'ticket_select') { out.push({ id: b.id, type: b.type, options: null, label: trText(b.label) || b.id }); return; }
                 add(b);
                 (b.options || []).forEach(function (o) {
                     (isMap(o) && Array.isArray(o.fields) ? o.fields : []).forEach(add);
@@ -123,6 +124,15 @@
         });
         return pk && Array.isArray(pk.options) ? pk.options : [];
     }
+
+    /** The form's main product block: packages, or ticket types for a ticket sale. */
+    function hasProductBlock() {
+        return (state.form.steps || []).some(function (s) {
+            return (s.blocks || []).some(function (b) { return b.type === 'package_select' || b.type === 'ticket_select'; });
+        });
+    }
+
+    function isProduct(b) { return b.type === 'package_select' || b.type === 'ticket_select'; }
 
     // ------------------------------------------------------------------ change tracking
 
@@ -414,6 +424,7 @@
         var price = b.price || 0;
         if (b.type === 'addon') return price === 0 ? t('free') : '+' + money(price) + (b.per === 'person' ? ' / ' + t('per.person') : '');
         if (b.type === 'package_select') return t('n_packages', { n: (b.options || []).length });
+        if (b.type === 'ticket_select') return t('n_ticket_types', { n: (b.options || []).length });
         if (Array.isArray(b.options)) return t('n_options', { n: b.options.length });
         if (b.type === 'attendees') return t('n_fields', { n: (b.fields || []).length });
         return '';
@@ -539,29 +550,7 @@
             })));
             tierBox.push(wrap(t('tiers_source'), sel));
         }
-        if (!p.tiers_from) {
-            p.tiers = Array.isArray(p.tiers) ? p.tiers : [];
-            var tiers = p.tiers;
-            tierBox.push(h('p', { class: HELP, text: t('tiers_help') }));
-            tiers.forEach(function (tier, i) {
-                var last = i === tiers.length - 1;
-                tierBox.push(h('div', { class: 'grid grid-cols-2 items-end gap-2 rounded-md border border-gray-200 p-2 sm:grid-cols-4' }, [
-                    text(tier, 'label', t('tier_label'), { placeholder: 'Early Bird' }),
-                    moneyInput(tier, 'price', t('price'), { required: true }),
-                    dateInput(tier, 'until', last ? t('tier_until_last') : t('tier_until'), {}),
-                    h('div', { class: 'flex justify-end' }, [
-                        smallBtn('↑', function () { move(tiers, i, i - 1); changed(true); }, t('move_up')),
-                        smallBtn('↓', function () { move(tiers, i, i + 1); changed(true); }, t('move_down')),
-                        smallBtn('✕', function () { tiers.splice(i, 1); changed(true); }, t('remove'), true)
-                    ])
-                ]));
-            });
-            tierBox.push(addBtn(t('add_tier'), function () {
-                var prev = tiers[tiers.length - 1];
-                tiers.push({ price: prev ? prev.price : 0 });
-                changed(true);
-            }));
-        }
+        if (!p.tiers_from) tierBox = tierBox.concat(tierRows(p));
         out.push(section(t('tiers'), tierBox));
 
         // What's included
@@ -654,6 +643,67 @@
         return node;
     }
 
+    /** Price tiers of a priced item (package or ticket type): rows for the tiers section. */
+    function tierRows(p) {
+        p.tiers = Array.isArray(p.tiers) ? p.tiers : [];
+        var tiers = p.tiers;
+        var rows = [h('p', { class: HELP, text: t('tiers_help') })];
+        tiers.forEach(function (tier, i) {
+            var last = i === tiers.length - 1;
+            rows.push(h('div', { class: 'grid grid-cols-2 items-end gap-2 rounded-md border border-gray-200 p-2 sm:grid-cols-4' }, [
+                text(tier, 'label', t('tier_label'), { placeholder: 'Early Bird' }),
+                moneyInput(tier, 'price', t('price'), { required: true }),
+                dateInput(tier, 'until', last ? t('tier_until_last') : t('tier_until'), {}),
+                h('div', { class: 'flex justify-end' }, [
+                    smallBtn('↑', function () { move(tiers, i, i - 1); changed(true); }, t('move_up')),
+                    smallBtn('↓', function () { move(tiers, i, i + 1); changed(true); }, t('move_down')),
+                    smallBtn('✕', function () { tiers.splice(i, 1); changed(true); }, t('remove'), true)
+                ])
+            ]));
+        });
+        rows.push(addBtn(t('add_tier'), function () {
+            var prev = tiers[tiers.length - 1];
+            tiers.push({ price: prev ? prev.price : 0 });
+            changed(true);
+        }));
+        return rows;
+    }
+
+    /** Ticket types of a ticket sale (docs/TICKETS_QR.md §1). */
+    function ticketEditor(b) {
+        b.options = Array.isArray(b.options) ? b.options : [];
+        var list = b.options;
+        var body = commonTop(b, {});
+        body.push(h('p', { class: 'text-sm text-gray-600', text: t('tickets_help') }));
+        body.push(listEditor(list, {
+            title: function (o) {
+                var price = Array.isArray(o.tiers) && o.tiers.length ? o.tiers[0].price : o.price;
+                return (trText(o.label) || o.id) + ' · ' + (price ? money(price) : t('free')) + (o.quantity !== undefined ? ' · ' + t('n_available', { n: o.quantity }) : '')
+                    + (o.access_code ? ' · 🔒' : '');
+            },
+            render: function (o) {
+                // The builder always edits tiers; a single "price" becomes one open-ended tier.
+                if (!Array.isArray(o.tiers)) { o.tiers = [{ price: o.price || 0 }]; delete o.price; }
+                return [
+                    grid([idInput(o), intInput(o, 'quantity', t('ticket_quantity'), { min: 0, help: t('ticket_quantity_help') })]),
+                    tr(o, 'label', t('label')),
+                    tr(o, 'description', t('description'), { multiline: true }),
+                    section(t('tiers'), tierRows(o)),
+                    grid([intInput(o, 'min', t('ticket_min'), { min: 1 }), intInput(o, 'max', t('ticket_max'), { min: 1, help: t('ticket_max_help') })]),
+                    section(t('availability'), [
+                        grid([dateInput(o, 'available_from', t('available_from'), { time: true }), dateInput(o, 'available_until', t('available_until'), { time: true })]),
+                        quotaSelect(o)
+                    ], !!(o.available_from || o.available_until || o.quota)),
+                    text(o, 'access_code', t('access_code'), { help: t('access_code_help') })
+                ];
+            },
+            make: function () { return { id: uniqueId('ticket', list.map(function (o) { return o.id; })), label: { el: '', en: '' }, tiers: [{ price: 0 }] }; },
+            copy: function (o) { var c = clone(o); c.id = uniqueId(o.id + '_copy', list.map(function (x) { return x.id; })); return c; },
+            addLabel: t('add_ticket_type')
+        }));
+        return body;
+    }
+
     function occupancyEditor(b) {
         b.options = Array.isArray(b.options) ? b.options : [];
         var list = b.options;
@@ -717,7 +767,7 @@
 
     function attendeesEditor(b) {
         var body = commonTop(b, {});
-        var sources = choiceFields().filter(function (f) { return f.type === 'occupancy_select' || f.type === 'number'; });
+        var sources = choiceFields().filter(function (f) { return f.type === 'occupancy_select' || f.type === 'number' || f.type === 'ticket_select'; });
         var from = Array.isArray(b.count_from) ? b.count_from.slice() : (b.count_from ? [b.count_from] : []);
         var rows = [h('p', { class: HELP, text: t('count_from_help') })];
         sources.forEach(function (f) {
@@ -742,13 +792,14 @@
         var body;
         switch (b.type) {
             case 'package_select': body = packageEditor(b); break;
+            case 'ticket_select': body = ticketEditor(b); break;
             case 'occupancy_select': body = occupancyEditor(b); break;
             case 'option_select': body = optionSelectEditor(b); break;
             case 'addon': body = addonEditor(b); break;
             case 'attendees': body = attendeesEditor(b); break;
             default: body = fieldBasics(b, {});
         }
-        if (b.type !== 'package_select') body.push(section(t('visibility'), [conditionEditor(b, 'visible_if')], !!b.visible_if));
+        if (!isProduct(b)) body.push(section(t('visibility'), [conditionEditor(b, 'visible_if')], !!b.visible_if));
         return body;
     }
 
@@ -763,7 +814,8 @@
         var out = [grid([text(f, 'currency', t('currency'), { keepEmpty: true, placeholder: 'EUR' }), text(f, 'timezone', t('timezone'), { keepEmpty: true, placeholder: 'Europe/Athens' })]),
             grid([intInput(f.settings, 'max_persons', t('max_persons'), { min: 1, help: t('max_persons_help') }),
                 intInput(f.settings, 'hold_minutes', t('hold_minutes'), { min: 1, help: t('hold_minutes_help') })]),
-            check(f.settings, 'autosave_draft', t('autosave'), { dflt: true, keep: true })];
+            check(f.settings, 'autosave_draft', t('autosave'), { dflt: true, keep: true }),
+            check(f.settings, 'issue_tickets', t('issue_tickets'), { help: t('issue_tickets_help') })];
         var names = Object.keys(f.quotas);
         var rows = [h('p', { class: HELP, text: t('quotas_help') })];
         names.forEach(function (name) {
@@ -838,7 +890,7 @@
 
     function newBlock(type, step) {
         var taken = allIds();
-        var base = { package_select: 'package', occupancy_select: 'room', option_select: 'option', attendees: 'attendees', discount_code: 'code',
+        var base = { package_select: 'package', ticket_select: 'tickets', occupancy_select: 'room', option_select: 'option', attendees: 'attendees', discount_code: 'code',
             payment_option: 'payment_option', summary: 'summary', terms: 'terms', info: 'notice' }[type] || type;
         var b = { type: type, id: uniqueId(base, taken) };
         if (type !== 'summary' && type !== 'payment_option' && type !== 'info') b.label = { el: '', en: '' };
@@ -846,6 +898,7 @@
         if (type === 'addon') { b.price = 0; b.per = 'person'; b.input = 'yes_no'; b.required = true; }
         if (type === 'occupancy_select') { b.required = true; b.options = [{ id: 'single', label: { el: 'Μονόκλινο', en: 'Single room' }, persons: 1 }]; }
         if (type === 'option_select') b.options = [{ id: 'option', label: { el: '', en: '' }, price: 0 }];
+        if (type === 'ticket_select') b.options = [{ id: 'general', label: { el: 'Γενική είσοδος', en: 'General admission' }, tiers: [{ price: 0 }] }];
         if (type === 'select' || type === 'radio') b.options = [{ id: 'choice', label: { el: '', en: '' } }];
         if (type === 'attendees') {
             b.prefill_first_from_account = true;
@@ -867,7 +920,7 @@
         var marks = errorPaths();
         var out = ui.outline;
         out.innerHTML = '';
-        var hasPackages = packages().length > 0;
+        var hasProduct = hasProductBlock();
 
         form.steps.forEach(function (step, s) {
             step.blocks = Array.isArray(step.blocks) ? step.blocks : [];
@@ -886,7 +939,7 @@
                     smallBtn('↑', function () { moveBlock(s, i, s, i - 1); }, t('move_up')),
                     smallBtn('↓', function () { moveBlock(s, i, s, i + 1); }, t('move_down')),
                     smallBtn('✎', function () { editBlock(s, i); }, t('edit')),
-                    b.type === 'package_select' ? null : smallBtn('✕', function () {
+                    isProduct(b) ? null : smallBtn('✕', function () {
                         if (window.confirm(t('confirm_remove_block'))) { step.blocks.splice(i, 1); changed(true); }
                     }, t('remove'), true)
                 ]);
@@ -903,7 +956,7 @@
 
             var typeSel = h('select', { class: 'rounded-md border border-gray-300 px-2 py-1 text-sm', 'aria-label': t('add_block') },
                 [h('option', { value: '', text: '+ ' + t('add_block') + '…' })]
-                    .concat((hasPackages ? [] : ['package_select']).concat(BLOCK_TYPES).map(function (x) { return h('option', { value: x, text: typeName(x) }); })));
+                    .concat((hasProduct ? [] : ['package_select', 'ticket_select']).concat(BLOCK_TYPES).map(function (x) { return h('option', { value: x, text: typeName(x) }); })));
             typeSel.addEventListener('change', function () {
                 if (!typeSel.value) return;
                 newBlock(typeSel.value, step);
@@ -921,7 +974,7 @@
                     smallBtn('↓', function () { move(form.steps, s, s + 1); changed(true); }, t('move_down')),
                     smallBtn('✎', function () { editStep(s); }, t('edit')),
                     smallBtn('✕', function () {
-                        if (step.blocks.some(function (b) { return b.type === 'package_select'; })) { window.alert(t('step_has_packages')); return; }
+                        if (step.blocks.some(isProduct)) { window.alert(t('step_has_packages')); return; }
                         if (window.confirm(t('confirm_remove_step'))) { form.steps.splice(s, 1); changed(true); }
                     }, t('remove'), true)
                 ]),

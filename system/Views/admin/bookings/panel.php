@@ -24,6 +24,12 @@ $today = local_time(now_utc())->format('Y-m-d');
 $amount = static fn (int $c): string => $c < 0 ? '−' . money(-$c, $cur) : money($c, $cur);
 $tabs = ['summary' => t('bookings.tab.summary'), 'attendees' => t('bookings.tab.attendees') . ' (' . count($attendees) . ')', 'payments' => t('bookings.tab.payments'),
     'emails' => t('bookings.tab.emails'), 'notes' => t('bookings.tab.notes') . ($notes ? ' (' . count($notes) . ')' : '')];
+$tickets ??= [];
+$ticketsExpected ??= false;
+if ($tickets !== [] || $ticketsExpected) {
+    $validTickets = count(array_filter($tickets, static fn ($tk) => $tk['status'] === 'valid'));
+    $tabs = array_slice($tabs, 0, 2, true) + ['tickets' => t('tickets.tab') . ' (' . $validTickets . ')'] + array_slice($tabs, 2, null, true);
+}
 $tab = isset($tabs[$tab]) ? $tab : 'summary';
 $methods = array_combine(BookingActions::METHODS, array_map(static fn ($m) => t('bookings.pay.method.' . $m), BookingActions::METHODS));
 $select = static function (string $name, array $options, string $value, string $class): string {
@@ -280,6 +286,49 @@ $control = static function (string $name, array $field, mixed $raw) use ($input,
         </section>
 
         <!-- Notes and history -->
+        <?php if (isset($tabs['tickets'])): ?>
+        <!-- Tickets (M7) -->
+        <section data-tab-panel="tickets" class="<?= $tab === 'tickets' ? '' : 'hidden ' ?>space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <?php if (in_array($b['status'], App\Models\Booking::CONSUMING, true)): ?>
+                    <a href="<?= e(url('/bookings/' . $b['ref'] . '/pdf')) ?>" target="_blank" rel="noopener" class="<?= $secondary ?>"><?= e(t('tickets.download_confirmation')) ?></a>
+                    <form method="post" action="<?= $action('/tickets/issue') ?>"><?= $hidden ?><button type="submit" class="<?= $secondary ?>"><?= e(t('tickets.issue_missing')) ?></button></form>
+                <?php else: ?>
+                    <p class="text-sm text-gray-600"><?= e(t('tickets.only_confirmed')) ?></p>
+                <?php endif; ?>
+            </div>
+            <?php if ($tickets === []): ?>
+                <p class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600"><?= e(t('tickets.none_yet')) ?></p>
+            <?php endif; ?>
+            <?php foreach ($tickets as $tk): $isValid = $tk['status'] === 'valid'; ?>
+                <div class="rounded-lg border <?= $isValid ? 'border-gray-200' : 'border-gray-100 bg-gray-50 opacity-70' ?> p-4 text-sm">
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <p class="font-semibold text-gray-900"><?= (int) $tk['position'] ?>. <?= e(trim((string) $tk['holder_name']) !== '' ? (string) $tk['holder_name'] : '—') ?>
+                            <span class="font-normal text-gray-500">· <?= e($tk['type_label']) ?></span></p>
+                        <span class="font-mono text-xs <?= $isValid ? 'text-gray-700' : 'text-gray-500 line-through' ?>"><?= e($tk['short_code']) ?></span>
+                    </div>
+                    <p class="mt-1 text-xs text-gray-500"><?= e($isValid ? t('tickets.issued_at', ['date' => format_datetime($tk['issued_at'])]) : t('tickets.voided_at', ['date' => format_datetime((string) $tk['voided_at'])])) ?></p>
+                    <?php if ($isValid): ?>
+                        <div class="mt-3 flex flex-wrap items-end gap-2">
+                            <a href="<?= e(url('/t/' . $tk['code'])) ?>" target="_blank" rel="noopener" class="<?= $secondary ?>"><?= e(t('tickets.open')) ?></a>
+                            <form method="post" action="<?= $action('/tickets/' . (int) $tk['id'] . '/rename') ?>" class="flex items-end gap-2"><?= $hidden ?>
+                                <label class="sr-only" for="tk-name-<?= (int) $tk['id'] ?>"><?= e(t('tickets.holder')) ?></label>
+                                <input id="tk-name-<?= (int) $tk['id'] ?>" name="holder_name" value="<?= e((string) $tk['holder_name']) ?>" maxlength="120" required class="w-44 rounded-md border border-gray-300 px-2 py-1.5 text-sm">
+                                <button type="submit" class="<?= $secondary ?>"><?= e(t('tickets.rename')) ?></button>
+                            </form>
+                            <form method="post" action="<?= $action('/tickets/' . (int) $tk['id'] . '/reissue') ?>" data-confirm="<?= e(t('tickets.reissue_confirm')) ?>"><?= $hidden ?>
+                                <input type="hidden" name="notify" value="1"><button type="submit" class="<?= $secondary ?>"><?= e(t('tickets.reissue')) ?></button></form>
+                            <?php if (App\Core\Auth::hasRole('admin')): ?>
+                                <form method="post" action="<?= $action('/tickets/' . (int) $tk['id'] . '/void') ?>" data-confirm="<?= e(t('tickets.void_confirm')) ?>"><?= $hidden ?>
+                                    <button type="submit" class="rounded-md border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50"><?= e(t('tickets.void')) ?></button></form>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </section>
+        <?php endif; ?>
+
         <section data-tab-panel="notes" class="<?= $tab === 'notes' ? '' : 'hidden ' ?>space-y-5">
             <form method="post" action="<?= $action('/notes') ?>" class="space-y-2">
                 <?= $hidden ?>

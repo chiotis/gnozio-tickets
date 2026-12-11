@@ -49,6 +49,7 @@ final class Anonymiser
             Database::query('UPDATE bookings SET answers_json = ?, anonymised_at = ?, updated_at = ? WHERE id = ?',
                 [$keep((string) $b['answers_json'], 'booking'), $now, $now, $b['id']]);
             Database::query('DELETE FROM booking_notes WHERE booking_id = ?', [$b['id']]);
+            Database::query('UPDATE tickets SET holder_name = NULL WHERE booking_id = ?', [$b['id']]);
             Database::query("UPDATE email_log SET \"to\" = '' WHERE booking_id = ?", [$b['id']]);
             Database::query('UPDATE payments SET raw_json = NULL, note = NULL WHERE booking_id = ?', [$b['id']]);
             // Edits of attendee details kept the old values in the audit trail.
@@ -113,6 +114,7 @@ final class Anonymiser
             }
             Database::query('UPDATE attendees SET name = NULL, email = NULL, phone = NULL, birth_date = NULL, id_doc_number = NULL, answers_json = ? WHERE id = ?',
                 [json_encode($kept ?: new \stdClass(), JSON_UNESCAPED_UNICODE), $a['id']]);
+            Database::query('UPDATE tickets SET holder_name = NULL WHERE attendee_id = ?', [$a['id']]);
             BookingSearch::refresh((int) $a['booking_id']);
         }
         return count($rows);

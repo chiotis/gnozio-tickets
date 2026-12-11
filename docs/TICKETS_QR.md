@@ -1,7 +1,9 @@
 # Phase 2: QR tickets and check-in
 
-Phase 2 adds classic ticketing next to the registration form. An event can use either mode, or
-both (e.g. registrations for packages, plus simple tickets for a public party).
+Phase 2 adds classic ticketing next to the registration form. Each event's form is either a
+registration (packages) or a ticket sale (ticket types); a registration can also issue one QR
+ticket per attendee. §1, §2 and the admin parts of §4 shipped in **v1.2.0 (M7, ADR 0014)**;
+the scanner (§3) is M8.
 
 ## 1. Ticket types
 
@@ -9,20 +11,32 @@ Per event: name, description, price (with optional tiers, reusing the pricing en
 available, min/max per order, sales window, visibility (public / hidden behind a code), and
 optional per-ticket questions (attendee name, email).
 
-The checkout reuses the booking pipeline: a "ticket" form is a generated form definition with a
+The checkout reuses the booking pipeline: a ticket form is a booking form with a
 `ticket_select` block (quantity per type) and an `attendees` block whose count is the total
-quantity. Login is still required.
+quantity. Login is still required. The YAML is documented in `docs/BOOKING_FORM.md §3a`; the
+visual builder edits it and has a "Ticket sale" template. Tiers reuse the pricing engine;
+`quantity` becomes a quota, so holds, sold out and the dashboard work as for packages.
 
 ## 2. The ticket
 
-- Each ticket has a random, unguessable code (128-bit, base32) and a short human code
-  (`IDF27-T-8K3F`).
-- QR payload: `GT1:<event_id>:<ticket_code>:<hmac>`, where the HMAC uses the installation's
-  secret so forged codes are rejected offline.
-- Delivered as a PDF attachment and a link to `/t/<code>` (mobile-friendly ticket page). Apple
-  Wallet / Google Wallet passes are a phase 3 option.
-- Registration bookings from phase 1 can also issue one QR per attendee, which gives the
-  festival fast check-in and per-activity scans (bootcamp, boat trip).
+- Each ticket has a random, unguessable code (128-bit, base32, 26 characters) and a short human
+  code (`IDF27-T-8K3F`: event slug initials and year, `T`, 4 random characters).
+- QR payload: `GT1:<event_id>:<ticket_code>:<signature>`, where the signature is the first 16
+  base32 characters of HMAC-SHA256 with a key derived from `app.key`, so forged codes are
+  rejected offline (`TicketService::verify()`, used by the M8 scanner).
+- Tickets are issued when the booking becomes confirmed, deposit paid or paid (webhook, free
+  booking, manual payment, conflict resolved). Issuing is idempotent and never blocks a
+  payment; the booking page retries it. One ticket per ticket bought (in the order of the price
+  lines) or per attendee; the holder is that attendee's name, else the buyer's.
+- Delivered as links to `/t/<code>` (mobile-friendly ticket page with the QR as SVG) and inside
+  the PDF booking confirmation attached to the confirmation email (two tickets per A4 page).
+  `/t/<code>/pdf` downloads one ticket; `/bookings/<ref>/pdf` the whole confirmation. PDF URLs
+  do not end in `.pdf` (nginx in front of PHP would serve them as static files).
+  Apple Wallet / Google Wallet passes are a phase 3 option.
+- Registration bookings can also issue one QR per attendee (`settings.issue_tickets: true`, or
+  "Issue missing tickets" in the booking panel), which gives the festival fast check-in and
+  per-activity scans (bootcamp, boat trip) in M8.
+- Cancelling a booking voids its tickets. GDPR erasure removes the names on them.
 
 ## 3. Check-in scanner
 
@@ -39,5 +53,6 @@ quantity. Login is still required.
 
 ## 4. Admin
 
-Ticket sales per type, live check-in counters per list, reissue/void a ticket, transfer a ticket
-to another name (if allowed by the event).
+Ticket sales per type (event dashboard: sold, issued, revenue, limit), reissue (void + new code,
+emailed to the buyer), void (admins), change the name on a ticket (transfer), issue missing
+tickets (booking panel → Tickets). Live check-in counters per list come with M8.

@@ -27,6 +27,7 @@ use App\Controllers\Public\InstallController;
 use App\Controllers\Public\MediaController;
 use App\Controllers\Public\PageController;
 use App\Controllers\Public\PaymentController;
+use App\Controllers\Public\TicketController;
 
 $router->get('/install', [InstallController::class, 'show']);
 $router->post('/install', [InstallController::class, 'store']);
@@ -40,6 +41,9 @@ $router->post('/e/{slug}/book', [BookingController::class, 'submit'], ['auth']);
 $router->get('/bookings/{ref}', [BookingController::class, 'result'], ['auth']);
 $router->get('/bookings/{ref}/status', [PaymentController::class, 'status'], ['auth']);
 $router->post('/bookings/{ref}/pay', [PaymentController::class, 'pay'], ['auth']);
+$router->get('/bookings/{ref}/pdf', [TicketController::class, 'confirmation'], ['auth']);
+$router->get('/t/{code}', [TicketController::class, 'show']);
+$router->get('/t/{code}/pdf', [TicketController::class, 'pdf']);
 
 // Viva Smart Checkout: return pages and the webhook (no CSRF: Viva calls it, and it trusts nothing it is sent)
 $router->get('/payments/viva/success', [PaymentController::class, 'success'], ['auth']);
@@ -93,6 +97,10 @@ $router->post('/admin/bookings/{id}/answers', [BookingsController::class, 'answe
 $router->post('/admin/bookings/{id}/email', [BookingsController::class, 'email'], ['auth', 'role:staff']);
 $router->post('/admin/bookings/{id}/attendees/{attendee}/reveal', [BookingsController::class, 'reveal'], ['auth', 'role:admin']);
 $router->post('/admin/bookings/{id}/attendees/{attendee}', [BookingsController::class, 'attendee'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/tickets/issue', [BookingsController::class, 'issueTickets'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/tickets/{ticket}/reissue', [BookingsController::class, 'reissueTicket'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/tickets/{ticket}/rename', [BookingsController::class, 'renameTicket'], ['auth', 'role:staff']);
+$router->post('/admin/bookings/{id}/tickets/{ticket}/void', [BookingsController::class, 'voidTicket'], ['auth', 'role:admin']);
 $router->get('/admin/reports/codes', [ReportsController::class, 'codes'], ['auth', 'role:staff']);
 $router->get('/admin/events/{slug}/bookings', [BookingsController::class, 'forEvent'], ['auth', 'role:staff']);
 $router->get('/admin/events/{slug}/dashboard', [ReportsController::class, 'event'], ['auth', 'role:staff']);

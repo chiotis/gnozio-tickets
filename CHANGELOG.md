@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
+### Added
+- QR tickets (M7). Ticket sales: a "Ticket types" block in the booking form with a price or
+  date prices per type, tickets on sale, minimum and maximum per order, a sales window and
+  hidden types unlocked with an access code. One holder card per ticket. New template "Ticket
+  sale (QR tickets)" in the visual builder.
+- Every confirmed ticket gets its own QR code, signed so a scanner can spot forged codes, a
+  short code such as `IDF27-T-8K3F`, and a mobile ticket page (`/t/…`) with a PDF download.
+- Registration forms can issue one QR ticket per attendee (form setting "Issue a QR ticket per
+  attendee", or "Issue missing tickets" in the booking panel), ready for check-in in M8.
+- PDF booking confirmation with the tickets, in Greek or English, attached to the confirmation
+  emails and downloadable from the booking page and the back office.
+- Back office: a Tickets tab in the booking panel (open, change name, reissue with a new code
+  and email, void), and ticket sales per type on the event dashboard.
+- Tickets are included in the personal data export and their names are erased with the booking.
+
+### Changed
+- Cancelling a booking voids its tickets.
+- Vendored font: DejaVu Sans (subset to Latin and Greek) for PDFs.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added

@@ -1,8 +1,9 @@
 <?php
 /**
  * The booking summary shared by booking emails: reference, event, line items, amounts, attendees.
- * @var array $booking @var array|null $event @var array $items @var array $attendees
+ * @var array $booking @var array|null $event @var array $items @var array $attendees @var array $tickets
  */
+$tickets ??= [];
 $cur = (string) $booking['currency'];
 $amount = static fn (int $c): string => $c < 0 ? '−' . money(-$c, $cur) : ($c === 0 ? t('book.free') : money($c, $cur));
 $cell = 'padding:6px 0;border-bottom:1px solid #f3f4f6;';
@@ -37,4 +38,13 @@ $balance = (int) $booking['total_cents'] - (int) $booking['paid_cents'];
             <li><?= e((string) $a['name']) ?><?= $a['email'] ? ' <span style="color:#6b7280;">' . e((string) $a['email']) . '</span>' : '' ?></li>
         <?php endforeach; ?>
     </ul>
+<?php endif; ?>
+<?php if ($tickets && in_array($booking['status'], ['deposit_paid', 'paid', 'confirmed'], true)): ?>
+    <p style="margin:0 0 6px;font-weight:600;"><?= e(t('tickets.your_tickets')) ?></p>
+    <ul style="margin:0 0 8px;padding-left:18px;font-size:14px;">
+        <?php foreach ($tickets as $tk): ?>
+            <li><a href="<?= e(absolute_url('/t/' . $tk['code'])) ?>" style="color:#111827;"><?= e(trim((string) $tk['holder_name']) !== '' ? $tk['holder_name'] . ' · ' . $tk['type_label'] : $tk['type_label']) ?></a> <span style="color:#6b7280;font-family:monospace;"><?= e($tk['short_code']) ?></span></li>
+        <?php endforeach; ?>
+    </ul>
+    <p style="margin:0 0 20px;font-size:13px;color:#6b7280;"><?= e(t('tickets.email_note')) ?></p>
 <?php endif; ?>

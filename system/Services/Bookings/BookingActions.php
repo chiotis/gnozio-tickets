@@ -14,6 +14,7 @@ use App\Services\Forms\FormDefinition;
 use App\Services\Mail\BookingMailer;
 use App\Services\Payments\PaymentService;
 use App\Services\Payments\VivaClient;
+use App\Services\Tickets\TicketService;
 
 /**
  * What staff do to a booking (docs/ADMIN_BOOKINGS.md §4). Each change runs in one
@@ -109,6 +110,7 @@ final class BookingActions
         foreach ($cancel as $code) {
             VivaClient::cancelOrder($code);
         }
+        TicketService::issueFor($bookingId);
         BookingSearch::refresh($bookingId);
         self::audit($userId, $before, $kind === 'balance' ? 'balance_paid' : 'payment_recorded',
             ['amount_cents' => $amountCents, 'method' => $method, 'reference' => $reference, 'status' => [$before['status'], $status]]);
@@ -155,6 +157,7 @@ final class BookingActions
         foreach ($codes as $code) {
             VivaClient::cancelOrder($code);
         }
+        TicketService::voidForBooking($bookingId);
         self::audit($userId, $b, 'cancelled', ['status' => [$b['status'], 'cancelled']]);
         if ($notify && in_array($b['status'], ['confirmed', 'deposit_paid', 'paid', 'conflict'], true)) {
             BookingMailer::cancelled($bookingId);
@@ -187,6 +190,7 @@ final class BookingActions
             return 'not_allowed';
         }
         self::audit($userId, $b, 'status_changed', ['status' => [$b['status'], $status]]);
+        TicketService::issueFor($bookingId);
         if ($notify) {
             BookingMailer::confirmed($bookingId);
         }

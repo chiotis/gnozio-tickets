@@ -12,6 +12,7 @@ No open questions right now.
   filter, no automatic reminders; staff may send the balance reminder by hand.
 - 2026-12-11. **P3 PDF confirmation**: not for now. Buyers get the confirmation email and the
   booking page; the PDF comes with the QR tickets (M7), together with the Unicode font it needs.
+  Done in v1.2.0: the PDF confirmation is attached to the confirmation emails (DejaVu Sans).
 - 2026-12-11. **L3 License**: MIT.
 - 2026-12-11. **L4 Hosting**: first installation on a VPS with PHP 8.5 and cron. Minimum stays
   PHP 8.2; CI tests 8.2 and 8.5.

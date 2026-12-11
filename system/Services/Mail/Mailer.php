@@ -16,7 +16,7 @@ use App\Core\View;
  */
 final class Mailer
 {
-    /** @var list<array{to:string, subject:string, template:string, html:string, text:string}>|null */
+    /** @var list<array{to:string, subject:string, template:string, html:string, text:string, attachments:list<array>}>|null */
     private static ?array $fake = null;
 
     /** Capture messages instead of sending them (tests and local development). */
@@ -36,8 +36,11 @@ final class Mailer
         self::$fake = null;
     }
 
-    /** Send a template. Returns true on success; failures are logged, never thrown. */
-    public static function send(string $to, string $template, array $data = [], ?string $locale = null, ?int $bookingId = null): bool
+    /**
+     * Send a template. Returns true on success; failures are logged, never thrown.
+     * @param list<array{name:string, type:string, content:string}> $attachments
+     */
+    public static function send(string $to, string $template, array $data = [], ?string $locale = null, ?int $bookingId = null, array $attachments = []): bool
     {
         $previous = Lang::locale();
         if ($locale !== null) {
@@ -52,10 +55,10 @@ final class Mailer
 
         $error = null;
         if (self::$fake !== null) {
-            self::$fake[] = compact('to', 'subject', 'template', 'html', 'text');
+            self::$fake[] = compact('to', 'subject', 'template', 'html', 'text', 'attachments');
         } else {
             try {
-                self::transport()->send(self::fromEmail(), $to, self::mime($to, $subject, $html, $text));
+                self::transport()->send(self::fromEmail(), $to, self::mime($to, $subject, $html, $text, $attachments));
             } catch (\Throwable $e) {
                 $error = $e->getMessage();
                 Logger::error('Email failed', ['template' => $template, 'error' => $error]);
@@ -96,9 +99,11 @@ final class Mailer
         return trim(preg_replace("/\n\s*\n\s*\n+/", "\n\n", $text) ?? $text);
     }
 
-    public static function mime(string $to, string $subject, string $html, string $text): string
+    /** @param list<array{name:string, type:string, content:string}> $attachments */
+    public static function mime(string $to, string $subject, string $html, string $text, array $attachments = []): string
     {
         $boundary = 'gt-' . bin2hex(random_bytes(8));
+        $mixed = 'gtm-' . bin2hex(random_bytes(8));
         $fromName = (string) setting('mail.from_name', setting('site.name', config('app.name')));
         $domain = substr(strrchr(self::fromEmail(), '@') ?: '@localhost', 1);
         $headers = [
@@ -108,7 +113,7 @@ final class Mailer
             'Subject: ' . mb_encode_mimeheader($subject, 'UTF-8', 'B'),
             'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $domain . '>',
             'MIME-Version: 1.0',
-            'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
+            $attachments === [] ? 'Content-Type: multipart/alternative; boundary="' . $boundary . '"' : 'Content-Type: multipart/mixed; boundary="' . $mixed . '"',
         ];
         $replyTo = (string) setting('site.contact_email', '');
         if ($replyTo !== '') {
@@ -116,7 +121,17 @@ final class Mailer
         }
         $part = static fn (string $type, string $content): string => "--{$boundary}\r\nContent-Type: {$type}; charset=UTF-8\r\n"
             . "Content-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($content));
-        return implode("\r\n", $headers) . "\r\n\r\n" . $part('text/plain', $text) . $part('text/html', $html) . "--{$boundary}--\r\n";
+        $alternative = $part('text/plain', $text) . $part('text/html', $html) . "--{$boundary}--\r\n";
+        if ($attachments === []) {
+            return implode("\r\n", $headers) . "\r\n\r\n" . $alternative;
+        }
+        $body = "--{$mixed}\r\nContent-Type: multipart/alternative; boundary=\"{$boundary}\"\r\n\r\n" . $alternative;
+        foreach ($attachments as $a) {
+            $name = preg_replace('/[^A-Za-z0-9._-]/', '', (string) $a['name']) ?: 'attachment';
+            $body .= "--{$mixed}\r\nContent-Type: {$a['type']}; name=\"{$name}\"\r\nContent-Disposition: attachment; filename=\"{$name}\"\r\n"
+                . "Content-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode((string) $a['content']));
+        }
+        return implode("\r\n", $headers) . "\r\n\r\n" . $body . "--{$mixed}--\r\n";
     }
 
     private static function fromEmail(): string

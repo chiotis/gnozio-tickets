@@ -22,6 +22,8 @@ use App\Services\Mail\BookingMailer;
 use App\Services\Payments\PaymentService;
 use App\Services\Pricing\PricingEngine;
 use App\Services\Pricing\Quote;
+use App\Services\Tickets\TicketService;
+use App\Models\Ticket;
 
 /**
  * The booking form (docs/BOOKING_FORM.md §7): show it with the buyer's draft, quote the price
@@ -46,6 +48,10 @@ final class BookingController
         $draft = Booking::draft((int) $user['id'], $eventId);
         $answers = $draft['answers'] ?? [];
         $answers = self::prefill($form, $answers, $user);
+        $ticketBlock = $form->ticketBlock();
+        if ($ticketBlock !== null && $request->string('access') !== '') {
+            $answers[$ticketBlock['id'] . '_code'] = substr($request->string('access'), 0, 40);
+        }
         $errors = $_SESSION['_booking_errors'] ?? [];
         unset($_SESSION['_booking_errors']);
         $at = Clock::now();
@@ -60,6 +66,7 @@ final class BookingController
             'at' => $at,
             'display' => self::present($quote, $form),
             'step' => $draft['step'] ?? null,
+            'remaining' => Booking::remaining($eventId, $form),
         ], 'public');
     }
 
@@ -147,6 +154,7 @@ final class BookingController
         $event = Database::one('SELECT slug FROM events_index WHERE id = ?', [$booking['event_id']]);
         $event = $event ? Event::find($event['slug']) : null;
         $snapshot = json_decode((string) $booking['quote_json'], true) ?: [];
+        TicketService::issueFor((int) $booking['id']); // a retry, should issuing have failed at payment time
         return Response::view('booking/result', [
             'pageTitle' => t('book.result_title', ['ref' => $booking['ref']]),
             'booking' => $booking,
@@ -157,6 +165,7 @@ final class BookingController
             'payable' => $booking['status'] === 'pending_payment' && (string) $booking['hold_expires_at'] > now_utc() && (int) $booking['due_now_cents'] > 0,
             'polling' => $booking['status'] === 'pending_payment' && $request->string('paying') === '1',
             'notices' => $booking['status'] === 'deposit_paid' ? BookingMailer::notices($booking) : [],
+            'tickets' => Ticket::forBooking((int) $booking['id'], true),
         ], 'public');
     }
 

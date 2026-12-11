@@ -50,7 +50,8 @@ All labels are `{ el, en }` objects; a plain string means "same in every languag
 
 | Type | Purpose | Key properties |
 |---|---|---|
-| `package_select` | Top-level product choice. Exactly one per form. | `options[]` of packages (see §3) |
+| `package_select` | Top-level product choice. A form has one `package_select` **or** one `ticket_select`. | `options[]` of packages (see §3) |
+| `ticket_select` | Ticket sale (M7): a quantity per ticket type instead of one package (see §3a). | `options[]` of ticket types |
 | `occupancy_select` | Room / group-size choice that sets **how many attendees** the booking has. | `options[]` with `persons`, `surcharge`, nested `fields` |
 | `option_select` | Any other priced single choice (e.g. flight route, transfer). | `options[]` with `price`, `per` |
 | `addon` | An extra (perk) the buyer can switch on, **free or paid** (`price: 0` shows "Free"). | `price`, `per: person\|booking`, `input: yes_no\|checkbox\|quantity`, `quota`, `required_answer` |
@@ -127,6 +128,46 @@ Rules:
   The browser disables the other choices; the server rejects them.
 - `tiers_from: <package id>` reuses another package's tiers (used by the Love Offer packages).
 - `discount: { label, amount, per: booking|person }` is the package's fixed offer (line 4 below).
+
+## 3a. Ticket types (`ticket_select`, M7)
+
+A ticket sale uses the same form, pricing, payment and back office as a registration
+(docs/TICKETS_QR.md, ADR 0014). The `ticket_select` block replaces `package_select`:
+
+```yaml
+- type: ticket_select
+  id: tickets
+  label: { el: "Διάλεξε εισιτήρια", en: "Choose your tickets" }
+  options:
+    - id: general
+      label: { el: "Γενική είσοδος", en: "General admission" }
+      description: { el: "…", en: "…" }     # optional
+      tiers:                                 # or a single `price: 2000`
+        - { label: "Early Bird", price: 1500, until: "2027-03-31" }
+        - { price: 2000 }
+      quantity: 300          # tickets on sale; becomes the quota "_ticket_general"
+      min: 1                 # per order, when this type is chosen (default 1)
+      max: 10                # per order (default 10)
+      available_from: null   # sales window, like packages
+      available_until: "2027-07-10T18:00"
+      quota: null            # optional shared quota from `quotas:`
+    - id: guest
+      label: "Guest list"
+      price: 0
+      access_code: GUEST     # hidden: shown only after the buyer enters this code
+```
+
+- Answers are `answers[tickets][<type id>] = n`; the access code is `answers[tickets_code]`
+  (the booking page also takes `?access=CODE`). Hidden types are not rendered without it, and
+  the server refuses them.
+- The price has one `ticket` line per type at its current tier. Tickets are paid in full
+  (no deposit). Discount codes apply as usual; a code's `packages` list may name ticket type
+  ids or the block id.
+- `attendees.count_from: [tickets]` gives one holder card per ticket, labelled with its type.
+  Without an attendees block the tickets carry the buyer's name.
+- The booking's `package_id` is the block id (`tickets`); `persons` is the number of tickets.
+- `settings.issue_tickets: true` makes a **registration** form issue one QR ticket per attendee
+  too; a ticket form always issues them.
 
 ## 4. Conditional logic
 
