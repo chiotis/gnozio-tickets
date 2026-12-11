@@ -102,6 +102,7 @@ function reset_test_state(): void
     \App\Services\Mail\Mailer::fake();
     \App\Services\Http\HttpClient::fake(static fn () => throw new RuntimeException('Network is off in tests'));
     \App\Core\Csp::reset();
+    \App\Core\Clock::freeze(null);
     Config::set(require SYSTEM_PATH . '/config.default.php');
     $_SESSION = [];
     remove_dir(STORAGE_PATH);

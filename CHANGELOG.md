@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
+### Added
+- Booking form per event, defined in YAML (`content/events/<slug>/form.yaml`) and checked with
+  clear, path-based error messages. Every saved version is kept, and each booking stores the
+  hash of the form it was made with.
+- Pricing engine: price tiers by booking date (form timezone), per-person and per-night
+  surcharges, options, free or paid add-ons (per person or per booking), package offers,
+  deposits per package, discount/booker codes (fixed or percent, per booking or person, up to
+  two stackable codes), optional quotas with holds. All worked examples of the reference
+  festival form are unit tests.
+- Multi-step booking page: one step at a time, conditional steps and fields, attendee cards
+  that follow the room or the number of people, per-attendee add-ons, live price summary from
+  the server, automatic draft saving (ID numbers are never kept in drafts), deposit choice with
+  the event's balance instructions. "Continue to payment" stores the booking as
+  `pending_payment` with attendees, a price snapshot and the code's booker; online payment
+  follows in v0.5.0.
+- Admin: "Booking form" tab with the YAML editor and a live preview that can be shown as on any
+  date; "Discount codes" page (create, edit, deactivate, booker attribution, uses).
+- Event pages list the packages with today's price and the next price rise.
+- ID and passport numbers are encrypted at rest (AES-256-GCM with the installation key).
+
+### Changed
+- Events that have bookings cannot be deleted.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

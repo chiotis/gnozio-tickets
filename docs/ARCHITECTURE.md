@@ -88,15 +88,16 @@ booking_drafts   id, user_id, event_id, answers_json, updated_at
 bookings         id, ref (unique), event_id, user_id, status, package_id, occupancy_id,
                  persons, currency, total_cents, paid_cents, balance_due_at,
                  payment_mode (full|deposit), form_hash, answers_json, quote_json (line items),
-                 tier_label, locale, consent_at, created_at, updated_at, cancelled_at
-attendees        id, booking_id, position, first_name, last_name, email, phone, birth_date,
-                 id_doc_type, id_doc_number (encrypted), answers_json, checked_in_at
+                 tier_label, locale, consent_at, due_now_cents, hold_expires_at,
+                 created_at, updated_at, cancelled_at
+attendees        id, booking_id, position, name, email, phone, birth_date,
+                 id_doc_number (encrypted), answers_json, checked_in_at
 booking_items    id, booking_id, attendee_id NULL, kind (package|surcharge|addon|discount|code),
                  ref_id, label, quantity, unit_cents, total_cents        -- snapshot of the quote
 booking_codes    booking_id, code_id, code, booker, amount_cents
 discount_codes   id, event_id NULL, code (unique per event), booker, type, amount, per,
                  valid_from, valid_until, packages_json, max_uses, used_count, stackable, priority, active
-quotas           id, event_id, key, limit, used, held       -- plus quota_holds(booking_id, key, qty, expires_at)
+quota_usage      booking_id, event_id, key, quantity   -- limits live in form.yaml; usage is derived (ADR 0009)
 payments         id, booking_id, kind (deposit|full|balance|manual|refund[phase 3]), method (viva|bank|cash|other),
                  status (pending|succeeded|failed|refunded), amount_cents, currency,
                  viva_order_code, viva_transaction_id, raw_json, recorded_by, paid_at, created_at
@@ -111,8 +112,8 @@ migrations       id, filename, applied_at
 booking_search   FTS5(booking_id, text)
 ```
 
-Sensitive columns (`id_doc_number`) are encrypted at rest with `sodium_crypto_secretbox` using a
-key from `config.local.php`. Everything else is plain for simplicity.
+Sensitive columns (`id_doc_number`) are encrypted at rest with AES-256-GCM (`openssl`,
+`App\Core\Crypto`) using a key derived from `app.key` in `config.local.php`. Everything else is plain for simplicity.
 
 ## 5. Background work without a queue
 
@@ -128,10 +129,12 @@ cron" triggered by admin page loads if cron is not available) and:
 
 - Tailwind compiled in the repo's CI; the release zip ships compiled CSS. Installations never
   need Node.
-- Alpine.js components: `bookingForm`, `priceSummary`, `dataTable`, `offCanvas`, `toast`,
-  `formBuilder`.
+- Vanilla JS modules, no build step: `app.js` (toasts, off-canvas, toggles), `booking.js`
+  (multi-step form), `form-editor.js` (YAML editor preview). Alpine.js stays allowed but is not
+  shipped (ADR 0009).
 - The booking form uses the same condition evaluator logic as PHP, ported to a small JS module
-  (`conditions.js`), with shared JSON test cases run in both languages.
+  (`conditions.js`), with shared JSON test cases run in both languages
+  (`node tests/js/conditions.test.js`).
 
 ## 7. Security baseline (public repo)
 

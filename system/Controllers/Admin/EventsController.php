@@ -146,6 +146,10 @@ final class EventsController
             flash('error', t('events.delete_only_drafts'));
             return Response::redirect('/admin/events/' . $slug);
         }
+        if (\App\Core\Database::one('SELECT 1 FROM bookings WHERE event_id = ? LIMIT 1', [Event::id($slug)]) !== null) {
+            flash('error', t('events.delete_has_bookings'));
+            return Response::redirect('/admin/events/' . $slug);
+        }
         Event::delete($slug);
         AuditLog::record((int) Auth::user()['id'], 'event', $slug, 'delete', [], $request->ip());
         flash('success', t('events.deleted'));

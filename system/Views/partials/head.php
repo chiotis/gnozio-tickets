@@ -1,7 +1,8 @@
 <?php
 /**
  * @var string|null $pageTitle
- * @var array|null $meta  description, canonical, image (absolute URL), type, jsonld (array), accent (#rrggbb), noindex
+ * @var array|null $meta  description, canonical, image (absolute URL), type, jsonld (array), accent (#rrggbb), noindex,
+ *                       scripts (extra files under assets/js)
  */
 $siteName = (string) setting('site.name', config('app.name'));
 $meta ??= [];
@@ -42,3 +43,6 @@ $title = isset($pageTitle) && $pageTitle !== '' && $pageTitle !== $siteName ? $p
 <script type="application/ld+json"><?= json_encode($meta['jsonld'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php endif; ?>
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
+<?php foreach ((array) ($meta['scripts'] ?? []) as $script): ?>
+<script src="<?= e(asset('js/' . $script)) ?>" defer></script>
+<?php endforeach; ?>

@@ -14,6 +14,9 @@ $tabs = App\Controllers\Admin\EventsController::TABS;
                    class="whitespace-nowrap border-b-2 pb-3 text-sm font-medium <?= $tab === $name ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700' ?>"
                    <?= $tab === $name ? 'aria-current="page"' : '' ?>><?= e(t('events.tab.' . $name)) ?></a>
             <?php endforeach; ?>
+            <a href="<?= e(url('/admin/events/' . $event['slug'] . '/form')) ?>"
+               class="whitespace-nowrap border-b-2 pb-3 text-sm font-medium <?= $tab === 'form' ? 'border-gray-900 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-700' ?>"
+               <?= $tab === 'form' ? 'aria-current="page"' : '' ?>><?= e(t('events.tab.form')) ?></a>
         </nav>
     </div>
     <?php include __DIR__ . '/tab-' . $tab . '.php'; ?>
