@@ -221,7 +221,13 @@ final class BookingsController
             return Response::json(['error' => 'not_found'], 404);
         }
         BookingActions::audit(self::userId(), $b, 'sensitive_revealed', ['attendee' => (int) $a['position']]);
-        return Response::json(['value' => BookingFields::idNumber($a), 'birth_date' => (string) $a['birth_date']]);
+        $answers = [];
+        foreach (BookingFields::attendeeAnswers($b, $a, true) as $fid => $o) {
+            if ($o['sensitive']) {
+                $answers[$fid] = $o['value'];
+            }
+        }
+        return Response::json(['value' => BookingFields::idNumber($a), 'birth_date' => (string) $a['birth_date'], 'answers' => $answers]);
     }
 
     public function email(Request $request, string $id): Response

@@ -214,6 +214,15 @@ final class App
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Content-Security-Policy' => Csp::header(),
+            'Cross-Origin-Opener-Policy' => 'same-origin',
+            'Permissions-Policy' => 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
         ];
+        if (Request::$current?->isSecure()) {
+            $response->headers += ['Strict-Transport-Security' => 'max-age=15552000'];
+        }
+        // Pages with personal data must not stay in shared caches or the back-button cache.
+        if (isset($_SESSION['user_id']) && !isset($response->headers['Cache-Control'])) {
+            $response->headers['Cache-Control'] = 'private, no-store';
+        }
     }
 }

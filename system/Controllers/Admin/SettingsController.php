@@ -19,7 +19,7 @@ use App\Services\Update\Updater;
 /** Settings with tabs. Each tab has a view in Views/admin/settings/ and a field list here. */
 final class SettingsController
 {
-    public const TABS = ['general', 'email', 'signin', 'payments', 'system'];
+    public const TABS = ['general', 'email', 'signin', 'payments', 'privacy', 'system'];
 
     /** Editable fields per tab: setting key => input name. */
     private const FIELDS = [
@@ -50,6 +50,9 @@ final class SettingsController
             'viva.source_code' => 'viva_source_code',
             'viva.payment_minutes' => 'viva_payment_minutes',
         ],
+        'privacy' => [
+            'privacy.retention_months' => 'retention_months',
+        ],
     ];
 
     public function index(Request $request): Response
@@ -65,18 +68,24 @@ final class SettingsController
             'tabs' => self::TABS,
             'errors' => $errors,
         ] + ($tab === 'system' ? $this->updateState() : [])
-          + ($tab === 'payments' ? ['webhooks' => Database::all('SELECT * FROM webhook_log ORDER BY id DESC LIMIT 20')] : []));
+          + ($tab === 'payments' ? ['webhooks' => Database::all('SELECT * FROM webhook_log ORDER BY id DESC LIMIT 20')] : [])
+          + ($tab === 'privacy' ? PrivacyController::lookup($request->string('email')) : []));
     }
 
     /** What Settings → System shows about updates. Checks GitHub when the cached answer is over 6 h old. */
     private function updateState(): array
     {
-        $check = (new ReleaseChecker(STORAGE_PATH))->check();
+        $check = ReleaseChecker::forInstall()->check();
         $latest = $check['latest'];
         return [
             'updateCheck' => $check,
             'updateProblems' => $latest ? (new Updater(BASE_PATH, STORAGE_PATH, Database::defaultPath(), APP_VERSION))->preflight($latest) : [],
             'lastUpdate' => Updater::lastRun(STORAGE_PATH),
+            'updateChannel' => (string) \App\Models\Setting::get('updates.channel', 'stable'),
+            'restorePlans' => array_values(array_filter(array_map(
+                static fn (array $b) => (new Updater(BASE_PATH, STORAGE_PATH, Database::defaultPath(), APP_VERSION))->restorePlan($b['name']),
+                Updater::backups(STORAGE_PATH),
+            ))),
         ];
     }
 
@@ -213,6 +222,10 @@ final class SettingsController
             if (!in_array($v['mail.smtp_encryption'], ['', 'tls', 'ssl'], true)) {
                 $errors['smtp_encryption'] = 'validation.required';
             }
+        }
+        if ($tab === 'privacy' && $v['privacy.retention_months'] !== ''
+            && (!ctype_digit($v['privacy.retention_months']) || (int) $v['privacy.retention_months'] < 1 || (int) $v['privacy.retention_months'] > 240)) {
+            $errors['retention_months'] = 'privacy.retention_invalid';
         }
         if ($tab === 'payments') {
             if (!in_array($v['viva.env'], ['demo', 'live'], true)) {

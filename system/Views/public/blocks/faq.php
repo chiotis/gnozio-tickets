@@ -9,7 +9,7 @@ ob_start(); ?>
         <details class="group p-4">
             <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-gray-900">
                 <?= e(tr($item['q'])) ?>
-                <span class="text-gray-400 transition group-open:rotate-45" aria-hidden="true">+</span>
+                <span class="text-gray-500 transition group-open:rotate-45" aria-hidden="true">+</span>
             </summary>
             <div class="mt-3"><?= App\Core\View::partial('markdown', ['html' => App\Services\Content\Markdown::toHtml(tr($item['a']))]) ?></div>
         </details>

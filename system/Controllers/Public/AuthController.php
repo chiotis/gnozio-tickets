@@ -97,12 +97,17 @@ final class AuthController
         if (empty($request->post['terms'])) {
             $errors['terms'] = 'auth.terms_required';
         }
+        // At most 10 new accounts an hour from one address (sign-up spam, email bombing).
+        if (!$errors && Auth::ipThrottled($request->ip(), '#register', 10, 60)) {
+            $errors['email'] = 'auth.throttled';
+        }
         if ($errors) {
             $_SESSION['_old'] = ['name' => $name, 'email' => $email];
             return $this->showRegister($request, $errors);
         }
 
         $id = User::createBuyer($name, $email, $password, \App\Core\Lang::locale());
+        Auth::hit($request->ip(), '#register');
         AuditLog::record($id, 'user', (string) $id, 'register', [], $request->ip());
         self::sendVerification(User::find($id));
         Auth::login(User::find($id));
@@ -160,7 +165,12 @@ final class AuthController
     {
         $email = $request->string('email');
         $user = filter_var($email, FILTER_VALIDATE_EMAIL) ? User::findByEmail($email) : null;
-        if ($user !== null && $user['status'] === 'active') {
+        // Per address as well as per account: one visitor cannot make us mail many people.
+        $ipOk = !Auth::ipThrottled($request->ip(), '#forgot', 20, 60);
+        if ($ipOk) {
+            Auth::hit($request->ip(), '#forgot');
+        }
+        if ($ipOk && $user !== null && $user['status'] === 'active') {
             $since = gmdate('Y-m-d\TH:i:s\Z', time() - 3600);
             // Count used and unused reset tokens of the last hour, so the limit cannot be bypassed.
             if (UserToken::countSince((int) $user['id'], 'reset', $since) < self::RESETS_PER_HOUR) {

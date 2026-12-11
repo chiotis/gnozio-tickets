@@ -11,11 +11,15 @@ use RuntimeException;
  * Finds the newest GitHub release this installation can update to
  * (docs/RELEASES_AND_UPDATES.md §3). The answer is cached in storage/cache/update-check.json
  * for 6 hours so pages never wait for GitHub and we stay far below the API rate limit.
+ * The raw release list is kept with its ETag (storage/cache/github-releases.json): GitHub then
+ * answers 304 Not Modified, which does not count against the rate limit.
+ * Channel 'stable' sees only stable releases; 'beta' also sees pre-releases (v1.1.0-beta.1).
  */
 final class ReleaseChecker
 {
     public const REPO = 'chiotis/gnozio-tickets';
     public const CACHE_TTL = 6 * 3600;
+    public const CHANNELS = ['stable', 'beta'];
     /** How many newer releases to inspect (each costs one manifest download). */
     private const MAX_CANDIDATES = 3;
 
@@ -23,7 +27,17 @@ final class ReleaseChecker
         private string $storagePath,
         private string $current = APP_VERSION,
         private string $phpVersion = PHP_VERSION,
+        private string $channel = 'stable',
     ) {
+        if (!in_array($this->channel, self::CHANNELS, true)) {
+            $this->channel = 'stable';
+        }
+    }
+
+    /** The checker for this installation, on the channel chosen in Settings → System. */
+    public static function forInstall(): self
+    {
+        return new self(STORAGE_PATH, APP_VERSION, PHP_VERSION, (string) \App\Models\Setting::get('updates.channel', 'stable'));
     }
 
     /**
@@ -34,8 +48,8 @@ final class ReleaseChecker
     {
         $file = $this->cacheFile();
         $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
-        if (!is_array($data) || !isset($data['checked_at'])) {
-            return null;
+        if (!is_array($data) || !isset($data['checked_at']) || ($data['channel'] ?? 'stable') !== $this->channel) {
+            return null; // never checked, or checked on the other channel
         }
         // A cached release that is no longer newer (we updated meanwhile) is not an update.
         if (is_array($data['latest'] ?? null) && Version::compare($data['latest']['version'], $this->current) <= 0) {
@@ -61,9 +75,9 @@ final class ReleaseChecker
             return (array) $this->cached();
         }
         try {
-            $result = ['checked_at' => time(), 'latest' => $this->findLatest(), 'error' => null];
+            $result = ['checked_at' => time(), 'channel' => $this->channel, 'latest' => $this->findLatest(), 'error' => null];
         } catch (\Throwable $e) {
-            $result = ['checked_at' => time(), 'latest' => null, 'error' => $e->getMessage()];
+            $result = ['checked_at' => time(), 'channel' => $this->channel, 'latest' => null, 'error' => $e->getMessage()];
         }
         $dir = dirname($this->cacheFile());
         if (!is_dir($dir)) {
@@ -74,29 +88,22 @@ final class ReleaseChecker
     }
 
     /**
-     * The newest stable release that is newer than ours and whose min_php and min_from we meet.
+     * The newest release of our channel that is newer than ours and whose min_php and min_from we meet.
      * @return array{version:string, tag:string, name:string, notes:string, url:string, published_at:string,
      *               zip_url:string, sha256_url:string, sha256:string, breaking:bool, migrations:list<string>}|null
      */
     public function findLatest(): ?array
     {
-        $response = HttpClient::get(
-            'https://api.github.com/repos/' . self::REPO . '/releases?per_page=30',
-            ['Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28'],
-        );
-        if ($response['status'] !== 200) {
-            throw new RuntimeException('GitHub answered HTTP ' . $response['status']);
-        }
-        $releases = json_decode($response['body'], true);
-        if (!is_array($releases)) {
-            throw new RuntimeException('GitHub sent an unreadable answer');
-        }
+        $releases = $this->releases();
+        $beta = $this->channel === 'beta';
 
         $candidates = [];
         foreach ($releases as $release) {
             $tag = (string) ($release['tag_name'] ?? '');
-            if (!empty($release['draft']) || !empty($release['prerelease']) || !Version::isValid($tag)
-                || Version::isPrerelease($tag) || Version::compare($tag, $this->current) <= 0) {
+            if (!empty($release['draft']) || !Version::isValid($tag) || Version::compare($tag, $this->current) <= 0) {
+                continue;
+            }
+            if (!$beta && (!empty($release['prerelease']) || Version::isPrerelease($tag))) {
                 continue;
             }
             $assets = [];
@@ -136,10 +143,63 @@ final class ReleaseChecker
                 'sha256_url' => $assets[$zip . '.sha256'],
                 'sha256' => (string) $manifest['sha256'],
                 'breaking' => !empty($manifest['breaking']) || self::major($version) > self::major($this->current),
+                'prerelease' => Version::isPrerelease($version),
                 'migrations' => array_values(array_map('strval', (array) ($manifest['migrations'] ?? []))),
             ];
         }
         return null;
+    }
+
+    /**
+     * GitHub's release list, asked with If-None-Match so an unchanged list costs no rate limit.
+     * @return list<array>
+     */
+    private function releases(): array
+    {
+        $file = $this->storagePath . '/cache/github-releases.json';
+        $cached = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+        $headers = ['Accept: application/vnd.github+json', 'X-GitHub-Api-Version: 2022-11-28'];
+        if (is_array($cached) && ($cached['etag'] ?? '') !== '' && is_array($cached['releases'] ?? null)) {
+            $headers[] = 'If-None-Match: ' . $cached['etag'];
+        }
+        $response = HttpClient::get('https://api.github.com/repos/' . self::REPO . '/releases?per_page=30', $headers);
+        if ($response['status'] === 304 && is_array($cached['releases'] ?? null)) {
+            return $cached['releases'];
+        }
+        if ($response['status'] !== 200) {
+            throw new RuntimeException('GitHub answered HTTP ' . $response['status']);
+        }
+        $releases = json_decode($response['body'], true);
+        if (!is_array($releases)) {
+            throw new RuntimeException('GitHub sent an unreadable answer');
+        }
+        $etag = (string) ($response['headers']['etag'] ?? '');
+        if ($etag !== '') {
+            // Keep only what findLatest() reads, so the cache stays small.
+            $slim = array_map(static fn (array $r): array => [
+                'tag_name' => $r['tag_name'] ?? '', 'name' => $r['name'] ?? '', 'draft' => $r['draft'] ?? false,
+                'prerelease' => $r['prerelease'] ?? false, 'body' => $r['body'] ?? '', 'html_url' => $r['html_url'] ?? '',
+                'published_at' => $r['published_at'] ?? '',
+                'assets' => array_map(static fn (array $a): array => ['name' => $a['name'] ?? '', 'browser_download_url' => $a['browser_download_url'] ?? ''], (array) ($r['assets'] ?? [])),
+            ], array_filter($releases, 'is_array'));
+            @mkdir(dirname($file), 0775, true);
+            @file_put_contents($file, json_encode(['etag' => $etag, 'releases' => array_values($slim)], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        }
+        return $releases;
+    }
+
+    /**
+     * Daily check from the cron: asks GitHub when the last answer is over a day old.
+     * Returns true when it asked.
+     */
+    public function dailyCheck(): bool
+    {
+        $cached = $this->cached();
+        if ($cached !== null && $cached['checked_at'] > time() - 86400) {
+            return false;
+        }
+        $this->check(true);
+        return true;
     }
 
     private function manifest(string $url): array

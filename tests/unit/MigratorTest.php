@@ -70,3 +70,25 @@ test('0002 upgrades a v0.1.0 database with existing users', function () {
         assert_same(0, (int) $pdo->query("SELECT COUNT(*) FROM $table")->fetchColumn(), $table);
     }
 });
+
+test('the M5 migrations can be undone, so v1.0 can roll back to v0.6 without losing data', function () {
+    $pdo = fresh_db();
+    $migrator = new App\Core\Migrator($pdo, SYSTEM_PATH . '/Migrations');
+    $before = static fn (): array => $pdo->query("SELECT name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $migrator->migrate();
+    $m5 = ['0007_privacy.sql', '0008_seal_sensitive_answers.php'];
+    $migrator->revert($migrator->downScripts($m5));
+    $old = $before();
+    assert_false(in_array('anonymised_at', array_column($pdo->query('PRAGMA table_info(bookings)')->fetchAll(), 'name'), true));
+    assert_same([], array_values(array_intersect($m5, $migrator->applied())));
+    assert_same($m5, $migrator->migrate(), 'and they apply again');
+    $migrator->revert($migrator->downScripts($m5));
+    assert_same($old, $before());
+    assert_throws(RuntimeException::class, fn () => $migrator->downScripts(['0006_booking_search_backfill.php']), 'a data migration without down cannot be undone');
+});
+
+test('every PHP migration returns a callable, as older updaters expect', function () {
+    foreach (glob(SYSTEM_PATH . '/Migrations/*.php') ?: [] as $file) {
+        assert_true(is_callable(require $file), basename($file));
+    }
+});

@@ -143,6 +143,145 @@ final class Updater
         return $this->log;
     }
 
+    // ---- backups and rollback to a chosen backup
+
+    /**
+     * The backups in storage/backups, newest first.
+     * @return list<array{name:string, version:string, created_at:string, has_db:bool}>
+     */
+    public static function backups(string $storagePath): array
+    {
+        $out = [];
+        foreach (glob($storagePath . '/backups/*-v*', GLOB_ONLYDIR) ?: [] as $dir) {
+            $name = basename($dir);
+            if (!preg_match('/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-v(.+)$/', $name, $m) || !is_file($dir . '/files/VERSION')) {
+                continue;
+            }
+            $out[] = [
+                'name' => $name,
+                'version' => trim((string) file_get_contents($dir . '/files/VERSION')),
+                'created_at' => "{$m[1]}-{$m[2]}-{$m[3]}T{$m[4]}:{$m[5]}:{$m[6]}Z",
+                'has_db' => is_file($dir . '/database.sqlite'),
+            ];
+        }
+        usort($out, static fn ($a, $b) => strcmp($b['name'], $a['name']));
+        return $out;
+    }
+
+    /**
+     * What restoring a backup involves: the migrations its program does not know (undone when only
+     * the program is restored), whether they can be undone, and what restoring the database loses.
+     * @return array{backup:array, migrations:list<string>, reversible:bool, bookings_since:int, payments_since:int}|null
+     */
+    public function restorePlan(string $name): ?array
+    {
+        $backup = null;
+        foreach (self::backups($this->storagePath) as $b) {
+            if ($b['name'] === $name) {
+                $backup = $b;
+            }
+        }
+        if ($backup === null) {
+            return null;
+        }
+        $plan = ['backup' => $backup, 'migrations' => [], 'reversible' => true, 'bookings_since' => 0, 'payments_since' => 0];
+        if ($this->dbPath === '' || !is_file($this->dbPath)) {
+            return $plan;
+        }
+        $known = array_map('basename', glob($this->storagePath . '/backups/' . $name . '/files/system/Migrations/*.{sql,php}', GLOB_BRACE) ?: []);
+        $pdo = Database::connect($this->dbPath);
+        $migrator = new Migrator($pdo, $this->basePath . '/system/Migrations');
+        $plan['migrations'] = array_values(array_diff($migrator->applied(), $known));
+        try {
+            $migrator->downScripts($plan['migrations']);
+        } catch (\Throwable) {
+            $plan['reversible'] = false;
+        }
+        foreach (['bookings_since' => 'bookings', 'payments_since' => 'payments'] as $key => $table) {
+            try {
+                $stmt = $pdo->prepare("SELECT COUNT(*) FROM {$table} WHERE created_at > ?");
+                $stmt->execute([$backup['created_at']]);
+                $plan[$key] = (int) $stmt->fetchColumn();
+            } catch (\Throwable) {
+                // Table missing in a very old database.
+            }
+        }
+        return $plan;
+    }
+
+    /**
+     * Go back to a backup made before an earlier update. A fresh backup of the current state is
+     * made first, so the restore itself can be undone the same way.
+     *
+     * $withDatabase false: only the program files come back; migrations the old program does not
+     * know are undone with their "-- down" SQL, so every booking made since stays.
+     * $withDatabase true: the database is replaced by the backup's copy (changes since are lost).
+     * @return list<array{time:string, step:string, message:string}>
+     */
+    public function restore(string $name, bool $withDatabase): array
+    {
+        @set_time_limit(0);
+        ignore_user_abort(true);
+        $this->log = [];
+        $lock = $this->lock();
+        $plan = $this->restorePlan($name);
+        $version = $plan['backup']['version'] ?? '?';
+        try {
+            if ($plan === null) {
+                throw new RuntimeException('No such backup: ' . $name);
+            }
+            $this->step('preflight', "Restoring backup {$name} (version {$version})");
+            if ($withDatabase && !$plan['backup']['has_db']) {
+                throw new RuntimeException('This backup has no database copy');
+            }
+            if (!$withDatabase && !$plan['reversible']) {
+                throw new RuntimeException('The database changes since this backup cannot be undone; restore the database too');
+            }
+            $down = !$withDatabase && $this->dbPath !== '' && is_file($this->dbPath)
+                ? (new Migrator(Database::connect($this->dbPath), $this->basePath . '/system/Migrations'))->downScripts($plan['migrations'])
+                : [];
+            $work = $this->freshWorkDir();
+            $this->step('stage', 'Copying the program files of version ' . $version);
+            $this->copy($this->storagePath . '/backups/' . $name . '/files', $work . '/new');
+            $safety = $this->backup();
+        } catch (\Throwable $e) {
+            $this->step('failed', $e->getMessage());
+            $this->release($lock);
+            $this->saveLastRun(false, $version, 'restore');
+            throw new UpdateFailed($e->getMessage(), $this->log, false);
+        }
+
+        $this->maintenance(true);
+        $dbTouched = false;
+        try {
+            $this->swap($work . '/new', $work);
+            $dbTouched = true;
+            if ($withDatabase) {
+                $this->step('database', 'Restoring the database of ' . $name);
+                $this->replaceDatabase($this->storagePath . '/backups/' . $name . '/database.sqlite');
+            } elseif ($down !== []) {
+                Database::set(null);
+                (new Migrator(Database::connect($this->dbPath), $this->basePath . '/system/Migrations'))->revert($down);
+                $this->step('migrate', 'Undid migrations: ' . implode(', ', array_keys($down)));
+            }
+            $this->step('smoke', 'Checking that version ' . $version . ' answers');
+            ($this->smokeTest)($version);
+        } catch (\Throwable $e) {
+            $this->step('failed', $e->getMessage());
+            $this->rollback($safety, $dbTouched);
+            $this->maintenance(false);
+            $this->release($lock);
+            $this->saveLastRun(false, $version, 'restore');
+            throw new UpdateFailed($e->getMessage(), $this->log, true);
+        }
+        $this->maintenance(false);
+        $this->removeDir($work);
+        $this->step('done', "Restored version {$version} from {$name}" . ($withDatabase ? ' with its database' : ''));
+        $this->release($lock);
+        $this->saveLastRun(true, $version, 'restore');
+        return $this->log;
+    }
+
     /** @return list<array{time:string, step:string, message:string}> */
     public function log(): array
     {
@@ -204,7 +343,10 @@ final class Updater
 
     private function backup(): string
     {
-        $dir = $this->storagePath . '/backups/' . gmdate('Ymd-His') . '-v' . $this->currentVersion;
+        $time = time();
+        do {
+            $dir = $this->storagePath . '/backups/' . gmdate('Ymd-His', $time++) . '-v' . $this->currentVersion;
+        } while (is_dir($dir));
         $this->step('backup', 'Backing up files and database to storage/backups/' . basename($dir));
         $this->mkdir($dir . '/files');
         foreach (ReleaseBuilder::INCLUDE as $path) {
@@ -349,19 +491,32 @@ final class Updater
         self::clearCaches();
 
         if ($restoreDb && $this->dbPath !== '' && is_file($backup . '/database.sqlite')) {
-            Database::set(null);
-            gc_collect_cycles();
-            foreach (['-wal', '-shm'] as $suffix) {
-                if (is_file($this->dbPath . $suffix)) {
-                    unlink($this->dbPath . $suffix);
-                }
-            }
-            if (!copy($backup . '/database.sqlite', $this->dbPath)) {
+            try {
+                $this->replaceDatabase($backup . '/database.sqlite');
+            } catch (\Throwable) {
                 $this->step('rollback', 'Could not restore the database; restore it by hand from ' . $backup);
                 return;
             }
         }
         $this->step('rollback', 'Previous version restored');
+    }
+
+    /** Put a database copy in place of the live one (closing our connection and its WAL first). */
+    private function replaceDatabase(string $copy): void
+    {
+        if ($this->dbPath === '') {
+            return;
+        }
+        Database::set(null);
+        gc_collect_cycles();
+        foreach (['-wal', '-shm'] as $suffix) {
+            if (is_file($this->dbPath . $suffix)) {
+                unlink($this->dbPath . $suffix);
+            }
+        }
+        if (!is_file($copy) || !copy($copy, $this->dbPath)) {
+            throw new RuntimeException('Cannot restore the database from ' . basename(dirname($copy)));
+        }
     }
 
     // ---- helpers
@@ -410,11 +565,12 @@ final class Updater
         return $work;
     }
 
-    private function saveLastRun(bool $ok, string $version): void
+    private function saveLastRun(bool $ok, string $version, string $action = 'update'): void
     {
         $this->mkdir($this->storagePath . '/cache');
         @file_put_contents($this->storagePath . '/cache/update-last.json', json_encode([
             'ok' => $ok,
+            'action' => $action,
             'from' => $this->currentVersion,
             'to' => $version,
             'finished_at' => gmdate('Y-m-d\TH:i:s\Z'),

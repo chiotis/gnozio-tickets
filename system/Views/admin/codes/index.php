@@ -72,7 +72,7 @@ $formBody = static function (?array $c) use ($events, $tz, $input, $lbl): string
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php foreach ($codes as $c): ?>
-                        <tr class="<?= $c['active'] ? '' : 'text-gray-400' ?>">
+                        <tr class="<?= $c['active'] ? '' : 'text-gray-500' ?>">
                             <td class="px-4 py-3 font-mono font-semibold"><?= e($c['code']) ?><?= $c['active'] ? '' : ' <span class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 font-sans text-xs font-normal">' . e(t('codes.inactive')) . '</span>' ?></td>
                             <td class="px-4 py-3"><?= e((string) $c['booker']) ?></td>
                             <td class="whitespace-nowrap px-4 py-3">−<?= e($c['type'] === 'percent' ? $c['amount'] . '%' : money((int) $c['amount'])) ?> <span class="text-xs text-gray-500"><?= e($c['type'] === 'fixed' ? t('codes.per.' . $c['per']) : '') ?></span></td>

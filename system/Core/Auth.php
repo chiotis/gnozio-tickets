@@ -25,6 +25,26 @@ final class Auth
     public const FAILED = 'failed';
     public const THROTTLED = 'throttled';
 
+    /**
+     * Failed sign-ins from one address across all emails (credential stuffing), and other
+     * per-address limits recorded in login_attempts with a '#…' marker instead of an email.
+     */
+    public static function ipThrottled(string $ip, string $marker = '', ?int $max = null, int $minutes = 15): bool
+    {
+        $max ??= (int) Config::get('auth.max_attempts_per_ip', 50);
+        $since = gmdate('Y-m-d\TH:i:s\Z', time() - $minutes * 60);
+        $row = $marker === ''
+            ? Database::one("SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ? AND created_at >= ? AND email NOT LIKE '#%'", [$ip, $since])
+            : Database::one('SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ? AND email = ? AND created_at >= ?', [$ip, $marker, $since]);
+        return (int) ($row['n'] ?? 0) >= $max;
+    }
+
+    /** Count one use of a per-address limit (see ipThrottled). */
+    public static function hit(string $ip, string $marker): void
+    {
+        Database::query('INSERT INTO login_attempts (email, ip, created_at) VALUES (?, ?, ?)', [$marker, $ip, now_utc()]);
+    }
+
     /** Check credentials with login throttling. Returns OK, FAILED or THROTTLED. */
     public static function attempt(string $email, string $password, string $ip): string
     {
@@ -37,7 +57,7 @@ final class Auth
             'SELECT COUNT(*) AS n FROM login_attempts WHERE email = ? AND ip = ? AND created_at >= ?',
             [$email, $ip, $since]
         );
-        if ((int) ($row['n'] ?? 0) >= $max) {
+        if ((int) ($row['n'] ?? 0) >= $max || self::ipThrottled($ip)) {
             return self::THROTTLED;
         }
 

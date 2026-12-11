@@ -13,7 +13,7 @@ declare(strict_types=1);
  *   php bin/console release:notes [version]       print the CHANGELOG section of a version
  *   php bin/console update:check                  look for a newer release on GitHub
  *   php bin/console update [--yes]                download and install the newest release
- *   php bin/console cron                          payments: reconcile Viva orders, expire holds, send notices (every 5 min)
+ *   php bin/console cron                          every 5 min: Viva reconcile, holds, notices; daily: update check, retention
  *   php bin/console version                       print the version
  */
 
@@ -136,7 +136,7 @@ switch ($command) {
     case 'update:check':
     case 'update':
         requireInstalled();
-        $check = (new ReleaseChecker(STORAGE_PATH))->check(true);
+        $check = ReleaseChecker::forInstall()->check(true);
         if ($check['error'] !== null) {
             fail('Could not check for updates: ' . $check['error']);
         }
@@ -171,7 +171,7 @@ switch ($command) {
 
     case 'cron':
         requireInstalled();
-        $result = \App\Services\Payments\PaymentService::cron();
+        $result = \App\Services\Cron::run();
         $line = implode(' ', array_map(static fn ($k, $v) => "{$k}={$v}", array_keys($result), $result));
         out(array_sum($result) > 0 ? $line : 'Nothing to do.');
         break;

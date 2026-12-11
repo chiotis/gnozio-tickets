@@ -26,7 +26,7 @@
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
                     <tr><th class="px-4 py-3"><?= e(t('bookings.col.event')) ?></th><th class="px-4 py-3 text-right"><?= e(t('reports.bookings')) ?></th>
-                        <th class="px-4 py-3 text-right"><?= e(t('reports.persons')) ?></th><th class="hidden px-4 py-3 text-right sm:table-cell"><?= e(t('reports.outstanding')) ?></th><th class="px-4 py-3"></th></tr>
+                        <th class="px-4 py-3 text-right"><?= e(t('reports.persons')) ?></th><th class="hidden px-4 py-3 text-right sm:table-cell"><?= e(t('reports.outstanding')) ?></th><th class="px-4 py-3"><span class="sr-only"><?= e(t('app.actions')) ?></span></th></tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php foreach ($events as $ev): ?>

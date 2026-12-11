@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Bookings;
 
 use App\Core\Crypto;
+use App\Services\Privacy\SensitiveFields;
 use App\Core\Database;
 use App\Models\EventForm;
 use App\Services\Forms\FormDefinition;
@@ -86,22 +87,32 @@ final class BookingFields
      * Booking-level answers worth showing (room-sharing request, bed preference, ...): every
      * visible field that does not price the booking. [id => ['label', 'value', 'raw', 'field']]
      */
-    public static function bookingAnswers(array $booking): array
+    public static function bookingAnswers(array $booking, bool $reveal = false): array
     {
         $form = self::form($booking);
         if ($form === null) {
             return [];
         }
-        $answers = json_decode((string) $booking['answers_json'], true) ?: [];
+        $answers = SensitiveFields::open(json_decode((string) $booking['answers_json'], true) ?: []);
         $out = [];
         foreach (self::bookingFields($form) as $id => $f) {
             if (!$form->isVisible($id, $answers)) {
                 continue;
             }
-            $raw = $answers[$id] ?? null;
-            $out[$id] = ['label' => tr($f['label'] ?? $id), 'value' => self::display($f, $raw), 'raw' => $raw, 'field' => $f];
+            $out[$id] = self::answer($f, (string) $id, $answers[$id] ?? null, $reveal);
         }
         return $out;
+    }
+
+    /** One labelled answer; a sensitive one is masked unless $reveal. */
+    private static function answer(array $f, string $id, mixed $raw, bool $reveal): array
+    {
+        $sensitive = SensitiveFields::isSensitive($f);
+        if ($sensitive && !$reveal) {
+            $masked = $raw === null || $raw === '' ? '' : SensitiveFields::MASK;
+            return ['label' => tr($f['label'] ?? $id), 'value' => $masked, 'raw' => null, 'field' => $f, 'sensitive' => true];
+        }
+        return ['label' => tr($f['label'] ?? $id), 'value' => self::display($f, $raw), 'raw' => $raw, 'field' => $f, 'sensitive' => $sensitive];
     }
 
     /** Booking-level fields that describe (not price) a booking, by id. */
@@ -164,17 +175,21 @@ final class BookingFields
     }
 
     /** The other answers of an attendee card, labelled. [id => ['label', 'value', 'raw', 'field']] */
-    public static function attendeeAnswers(array $booking, array $attendee): array
+    public static function attendeeAnswers(array $booking, array $attendee, bool $reveal = false): array
     {
         $form = self::form($booking);
-        $answers = json_decode((string) $attendee['answers_json'], true) ?: [];
+        $stored = json_decode((string) $attendee['answers_json'], true) ?: [];
         if ($form === null) {
-            return array_map(static fn ($v) => ['label' => '', 'value' => is_scalar($v) ? (string) $v : '', 'raw' => $v, 'field' => []], $answers);
+            // Without the form we cannot tell what is sensitive: sealed answers stay masked.
+            return array_map(static fn ($v) => SensitiveFields::isSealed($v)
+                ? ['label' => '', 'value' => SensitiveFields::MASK, 'raw' => null, 'field' => [], 'sensitive' => true]
+                : ['label' => '', 'value' => is_scalar($v) ? (string) $v : '', 'raw' => $v, 'field' => [], 'sensitive' => false], $stored);
         }
+        $answers = SensitiveFields::open($stored);
         $out = [];
         foreach (self::attendeeFields($form) as $id => $f) {
             if (array_key_exists($id, $answers)) {
-                $out[$id] = ['label' => tr($f['label'] ?? $id), 'value' => self::display($f, $answers[$id]), 'raw' => $answers[$id], 'field' => $f];
+                $out[$id] = self::answer($f, (string) $id, $answers[$id], $reveal);
             }
         }
         return $out;
