@@ -50,6 +50,8 @@ the DB, rotated on use).
 - **My bookings**: list with event, dates, status, total, paid, balance; detail view with all
   attendees and answers; download confirmation PDF; (phase 2) tickets with QR.
 - **Profile**: name, phone, language; change password; connect/disconnect Google.
+- Attendee details cannot be edited by buyers in v1; they contact the organiser and staff edit
+  them.
 - **Privacy**: download my data (JSON), request deletion (staff approve, because bookings may need
   to be kept for accounting).
 

@@ -50,7 +50,7 @@ All labels are `{ el, en }` objects; a plain string means "same in every languag
 | `package_select` | Top-level product choice. Exactly one per form. | `options[]` of packages (see §3) |
 | `occupancy_select` | Room / group-size choice that sets **how many attendees** the booking has. | `options[]` with `persons`, `surcharge`, nested `fields` |
 | `option_select` | Any other priced single choice (e.g. flight route, transfer). | `options[]` with `price`, `per` |
-| `addon` | A yes/no or quantity extra. | `price`, `per: person\|booking`, `input: yes_no\|checkbox\|quantity`, `quota`, `required_answer` |
+| `addon` | An extra (perk) the buyer can switch on, **free or paid** (`price: 0` shows "Free"). | `price`, `per: person\|booking`, `input: yes_no\|checkbox\|quantity`, `quota`, `required_answer` |
 | `attendees` | Repeater of attendee cards. Count comes from `occupancy_select`, a `quantity` field, or `min/max`. | `count_from`, `fields[]`, `per_person_blocks[]`, `prefill_first_from_account` |
 
 ### 2.2 Plain fields
@@ -98,6 +98,8 @@ Every field supports: `id`, `label`, `help`, `required`, `visible_if`, `required
 
 Rules:
 
+- Every package stops selling at its own `available_until` (or the event's booking close date,
+  whichever is earlier). Nothing sells after it.
 - `until` dates are inclusive and end at 23:59:59 in the form `timezone`.
 - The tier is chosen by the **moment the booking is submitted** (when the buyer leaves for
   payment), and the total is locked from then on. A booking only counts once its payment
@@ -181,6 +183,10 @@ v1 allows **at most two codes** per booking, and only if both are `stackable`.
 
 ## 6. Capacity (quotas)
 
+Every bookable thing can have availability: the event as a whole (max persons), each package,
+each occupancy option and each add-on. Limits are optional; empty means unlimited (the first
+client uses no limits).
+
 A **quota** is a named counter with a limit, defined per event, e.g. `bootcamp: 30`,
 `rooms_triple: 12`. Options and add-ons declare which quota they consume and how much
 (`per: person` or `per: booking`). Rules:
@@ -244,7 +250,7 @@ include the free T-shirt). Card 1 is prefilled from the signed-in account.
 
 | Add-on | Price | Offered with | Quota |
 |---|---|---|---|
-| 4-hour bootcamp with guest instructor + show | +40 | All packages | `bootcamp` (limited spots) |
+| 4-hour bootcamp with guest instructor + show | +40 | All packages | none for now (client sets no limits) |
 | Full-day boat trip | +90 | Full Pass only (included in 5-Day; impossible with 3-Day dates) | none |
 
 ### Step 5: review

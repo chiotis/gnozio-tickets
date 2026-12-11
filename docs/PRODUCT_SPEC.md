@@ -40,7 +40,7 @@ See [ROADMAP.md](../ROADMAP.md) for milestones. In short:
 | **Booking form** | Per-event JSON/YAML definition of steps, fields, options and price rules. See [BOOKING_FORM.md](BOOKING_FORM.md). |
 | **Package** | A top-level priced choice (e.g. "Full Pass"). Can have date-based price tiers, availability windows, payment rules (full only / deposit allowed). |
 | **Attendee** | A person covered by a booking. A booking has 1..N attendees, each with their own details and per-person add-ons. The account holder is the **booker of record**. |
-| **Add-on** | Optional priced item, per person or per booking, optionally with limited capacity. |
+| **Add-on (extra / perk)** | Optional item the buyer can switch on, free or paid, per person or per booking, optionally with limited availability. |
 | **Discount code** | Code that reduces the price (fixed or %), per booking or per person, with validity windows, usage limits, package restrictions, stacking rules. A code can belong to a **booker** for attribution. |
 | **Booking** | The record created when a buyer submits the form: answers, attendees, line-item price snapshot, payment plan, payments, status, notes, history. |
 | **Payment** | One money movement (deposit, balance, full, manual, refund) linked to a booking and, if online, to a Viva order/transaction. |

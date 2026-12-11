@@ -26,7 +26,7 @@ The platform never charges a balance online (client decision, 2026-12-11).
 |---|---|
 | Environment | `demo` or `live` |
 | Client ID / Client secret | Smart Checkout OAuth2 credentials (for orders and transaction lookup) |
-| Merchant ID / API key | Basic-auth credentials (webhook verification key, refunds via legacy API) |
+| Merchant ID / API key | Basic-auth credentials (webhook verification key, refunds later) |
 | Source code | 4-digit payment source; its Success/Failure URLs must point to `/payments/viva/return` |
 | Brand colour / logo | Optional, configured on the Viva side |
 | Max installments | Optional, default 0 |
@@ -114,11 +114,13 @@ sent after the commit; a mail failure never undoes a payment.
 
 ## 6. Refunds and cancellations
 
-- Staff cancel with "refund via Viva": full or partial refund of an online payment through
-  the Viva cancel/refund transaction endpoint, recorded as a `refund` payment.
-- Manual refunds (bank transfer) are recorded without calling Viva.
-- The client's policy text ("deposit refunded if cancelled by 31 March") is displayed only; v1
-  does not enforce refund rules automatically.
+**Not in v1 (client decision, 2026-12-11).** Buyers cancel by contacting the organiser (phone or
+email); there is no cancel or refund button for buyers. Staff can set a booking to `cancelled`
+(which frees any quota), and any money is returned by the organiser outside the platform. The
+policy text ("deposit refunded if cancelled by 31 March") is display-only.
+
+Later (phase 3): refunds through Viva's cancel-transaction endpoint, recorded as `refund`
+payments, and webhook 1797 (reversal) handling.
 
 ## 7. Gateway interface (for later gateways)
 
@@ -128,7 +130,7 @@ interface PaymentGateway {
     public function verifyReturn(array $query): ?VerifiedPayment;
     public function handleWebhook(Request $r): WebhookResult;
     public function fetchStatus(string $externalId): ?VerifiedPayment;
-    public function refund(Payment $p, int $amountCents): RefundResult;
+    public function refund(Payment $p, int $amountCents): RefundResult;   // phase 3
 }
 ```
 

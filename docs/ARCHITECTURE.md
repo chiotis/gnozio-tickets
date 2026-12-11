@@ -93,7 +93,7 @@ booking_codes    booking_id, code_id, code, booker, amount_cents
 discount_codes   id, event_id NULL, code (unique per event), booker, type, amount, per,
                  valid_from, valid_until, packages_json, max_uses, used_count, stackable, priority, active
 quotas           id, event_id, key, limit, used, held       -- plus quota_holds(booking_id, key, qty, expires_at)
-payments         id, booking_id, kind (deposit|full|balance|manual|refund), method (viva|bank|cash|other),
+payments         id, booking_id, kind (deposit|full|balance|manual|refund[phase 3]), method (viva|bank|cash|other),
                  status (pending|succeeded|failed|refunded), amount_cents, currency,
                  viva_order_code, viva_transaction_id, raw_json, recorded_by, paid_at, created_at
 tags, booking_tags

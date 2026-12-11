@@ -21,7 +21,7 @@ This repository is public, and every installation updates itself from its GitHub
 
 A GitHub Actions workflow on tag push:
 
-1. Runs `php tests/run.php` on PHP 8.2 and 8.3.
+1. Runs `php tests/run.php` on PHP 8.2 (minimum) and 8.5 (first production server).
 2. Builds Tailwind CSS and copies vendored JS.
 3. Builds `gnozio-tickets-vX.Y.Z.zip` containing **only** replaceable paths:
    `public/index.php`, `public/.htaccess`, `public/assets/`, `system/`, `bin/`, `VERSION`,

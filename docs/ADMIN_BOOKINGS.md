@@ -42,7 +42,7 @@ Viva order code and transaction id.
 ### Filters (hidden behind the Filter button, phpFlat pattern)
 
 Event · Status (multi) · Package (multi) · Room/occupancy · Add-on taken (e.g. Bootcamp = yes) ·
-Payment state (unpaid / deposit paid / paid in full / overpaid / refunded) · Balance overdue ·
+Payment state (unpaid / deposit paid / paid in full / overpaid) · Balance overdue ·
 Discount code / booker · Created date range · Price tier · Has notes · Checked in (phase 2).
 
 - Active filters show as removable chips above the table.
@@ -79,7 +79,6 @@ the price difference and either creates a balance or records a credit.
 | `paid` | Paid in full |
 | `conflict` | Paid, but a limited item (e.g. last bootcamp spot) was lost meanwhile; staff resolve by hand |
 | `cancelled` | Cancelled by staff or buyer; quota released |
-| `refunded` / `partially_refunded` | Money returned (Viva refund or manual) |
 | `expired` | Payment never completed within the hold window |
 
 Plus free **tags** (e.g. "VIP", "needs invoice", "roommate pending").
@@ -95,7 +94,8 @@ Plus free **tags** (e.g. "VIP", "needs invoice", "roommate pending").
   closed, since balances are always settled offline with the vendor.
 - Resend confirmation email
 - Download confirmation PDF
-- Cancel booking (with option: refund deposit via Viva / no refund / manual refund)
+- Cancel booking (status only, frees quota; any refund is handled by the organiser outside the
+  platform in v1)
 - Duplicate (for phone bookings) and **Create booking on behalf of a buyer**
 
 ### Bulk actions (on selected rows or "all N matching the filter")
@@ -114,10 +114,15 @@ in a toast (bottom-left, 10 s, phpFlat pattern).
 
 Excel (`.xlsx`, generated without dependencies via a minimal XLSX writer) and CSV.
 
+**The main Excel export is one row per person.** Column 1 is the booking ref, so a booking with
+3 people gives 3 rows with the same ref; then the person's details, then the booking's columns
+(package, room, bed preference, sharing request, add-ons of that person, code and booker,
+total, paid, balance, status). (Client decision, 2026-12-11.)
+
 | Export | Rows | Typical use |
 |---|---|---|
-| Bookings | 1 per booking | Accounting, booker commissions (includes code + booker column) |
-| Attendees | 1 per attendee, with booking columns repeated | Ferry tickets, festival badges |
+| **Attendees (default)** | 1 per person, booking ref first | Ferry tickets, hotel, badges, the organiser's master sheet |
+| Bookings | 1 per booking | Accounting overview |
 | Rooming list | 1 per room, persons listed together, bed preference, sharing requests | Hotel |
 | Add-on list | 1 per attendee who took an add-on | Bootcamp / boat trip operator |
 | Payments | 1 per payment | Reconciliation with Viva |
@@ -125,23 +130,30 @@ Excel (`.xlsx`, generated without dependencies via a minimal XLSX writer) and CS
 Sensitive fields (ID/passport, DOB) are included only when the staff member ticks "include
 sensitive data" and has permission; the export is logged.
 
-## 6. Dashboard
+## 6. Booker and code report
+
+`/admin/events/<slug>/codes` (and an all-events view): one row per discount code and one per
+booker (a booker may own several codes), with bookings count, persons, total value, amount
+collected, outstanding balance, and the discount given. Click a row to open the bookings table
+filtered by that code/booker. Exportable to Excel.
+
+## 7. Dashboard
 
 Per event: bookings and persons by package, revenue (total / collected / outstanding), quota
 usage bars (e.g. Bootcamp 24/30), bookings per day chart, current price tier and next change, and
 the top discount codes / bookers.
 
-## 7. Permissions
+## 8. Permissions
 
 | Role | Bookings |
 |---|---|
 | `superadmin` | Everything, including settings, updates, deleting data |
-| `admin` | Everything on events and bookings, refunds, exports with sensitive data |
+| `admin` | Everything on events and bookings, exports with sensitive data |
 | `staff` | View, edit attendee details, notes, record manual payments, send emails, exports without sensitive data |
 | `checkin` (phase 2) | Scanner and attendee lookup only |
 | `buyer` | Own bookings only (front end) |
 
-## 8. Implementation notes
+## 9. Implementation notes
 
 - Server-rendered table (PHP) with Alpine.js for selection, panel and filter UI. Panel content
   is loaded as an HTML fragment (`GET /admin/bookings/<id>/panel`).

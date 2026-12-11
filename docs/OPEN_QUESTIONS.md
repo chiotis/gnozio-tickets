@@ -4,32 +4,26 @@ Answer inline (or in the linked issue) and move answered items to the bottom wit
 
 ## Launch
 
-- **L3. License** for the public repo: proprietary "source-available", MIT, or AGPL?
-- **L4. Hosting** of the first installation (shared hosting or VPS, PHP version, cron available?).
-
-## First client (Island Dance Festival 2027)
-
-- **Q6.** Are rooms limited per type (e.g. 12 triples), or is only the Bootcamp limited? How many
-  Bootcamp spots?
-- **Q7.** Is the village social party offered as a paid extra for Full Pass / 3-Day? At what price?
-- **Q8.** Excel: one row per person, per booking, or both? (Spec proposes both plus a rooming list.)
-- **Q9.** Bookers: a list of codes the admin creates (code + booker name)? Is a per-booker report
-  needed (bookings, persons, revenue)? Is the −5 € per booking for every booker code?
-- **Q10.** Love Offer: separate "LOVE OFFER" packages pinned on top for 14/2 only (recommended),
-  or a second offer code (e.g. `LOVE`) combined with the booker code? (Engine supports both.)
-- **Q11.** Should the Full Pass also stop selling at a date (others stop 3/6/2027)?
-- **Q12.** Minimum age or minors: is the date of birth used for any rule (e.g. under 18 needs a
-  guardian)?
-- **Q13.** Cancellation by the buyer: only by contacting the organiser, or a "request
-  cancellation" button in My bookings?
-- **Q14.** Invoices/receipts: does the client need Greek tax documents (myDATA) from the platform,
-  or do they issue them elsewhere?
-- **P1.** Should buyers be able to edit attendee details after paying (until a cut-off), or only
-  staff?
-- **P2.** Do we need a waiting list when a quota is full?
+- **L3. License** for the public repo (proposal sent to the owner 2026-12-11).
 
 ## Answered
 
+- 2026-12-11. **L4 Hosting**: first installation on a VPS with PHP 8.5 and cron. Minimum stays
+  PHP 8.2; CI tests 8.2 and 8.5.
+- 2026-12-11. **Q6 Capacity**: no limits for the first client, but every package, room option,
+  add-on and the event itself can have optional availability.
+- 2026-12-11. **Q7 Extras**: no paid social party. Generally, events can have extras/perks that
+  are free or paid.
+- 2026-12-11. **Q8 Excel**: one row per person, booking ref in the first column.
+- 2026-12-11. **Q9 Bookers**: report per booker and per code (bookings, persons, totals).
+- 2026-12-11. **Q10 Love Offer**: offer packages pinned on top for the day; booker code stacks on
+  top of them.
+- 2026-12-11. **Q11 Sales end**: every package stops at the date we set.
+- 2026-12-11. **Q12 DOB**: collected only, no rules.
+- 2026-12-11. **Q13 Cancellation**: by contacting the organiser only; no buttons, no refunds in v1.
+- 2026-12-11. **Q14 Invoices**: not in the platform; the organiser issues receipts manually.
+- 2026-12-11. **P1 Edits**: buyers cannot edit bookings in v1.
+- 2026-12-11. **P2 Waiting list**: not in v1.
 - 2026-12-11. **Q1 (Full Pass)**: a Full Pass booking can include several people (quantity),
   each with their own attendee card and price; no room or ferry.
 - 2026-12-11. **Q1 (rooms)**: the buyer pays only for the people booked. "1 person in a triple"

@@ -14,7 +14,7 @@ installation in `content/templates/emails/`, in Greek and English (buyer's chose
 | `balance_recorded` | Staff mark the balance paid | Receipt, "you are fully paid" |
 | `balance_reminder` | Optional, X days before balance due date (cron) or bulk action | Outstanding amount and the event's balance payment instructions |
 | `booking_changed` | Staff change a booking | What changed, new total/balance |
-| `booking_cancelled` | Cancellation | Refund details if any |
+| `booking_cancelled` | Staff cancel a booking | Cancellation notice; contact the organiser for any refund |
 | `staff_new_booking` | Each confirmed booking (optional, per event) | Short notice to the vendor's inbox |
 | `custom` | Bulk email from the admin | Free text with merge fields |
 

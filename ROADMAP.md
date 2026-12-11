@@ -9,7 +9,7 @@ definition of done; agents must not start a milestone before the previous one is
 - Skeleton per `docs/ARCHITECTURE.md`: front controller, router, config, DB, migrator, CSRF,
   sessions, `t()` with EL/EN, layouts, toasts, off-canvas, Tailwind build.
 - Installer (`/install`), superadmin creation, staff login, settings page with tabs.
-- Zero-dependency test runner, GitHub Actions CI (tests on PHP 8.2/8.3, Tailwind build).
+- Zero-dependency test runner, GitHub Actions CI (tests on PHP 8.2 and 8.5, Tailwind build).
 - Release workflow skeleton producing the zip, checksum and `release.json`.
 - ✅ A fresh zip installs on shared hosting in under 5 minutes; CI green.
 
@@ -47,8 +47,10 @@ definition of done; agents must not start a milestone before the previous one is
 ### M4 Back-office bookings (`v0.5.0`)
 - Bookings data table (search, filters, saved views, column chooser, totals), side panel with
   tabs, inline edits, audit log, notes, tags.
-- Row and bulk actions incl. **Mark balance paid**, manual payments, resend emails, cancel/refund.
-- Exports: bookings, attendees, rooming list, add-on lists, payments (XLSX + CSV), booker column.
+- Row and bulk actions incl. **Mark balance paid**, manual payments, resend emails, cancel (no refunds in v1).
+- Exports: attendees (1 row per person, booking ref first; the default), bookings, rooming list,
+  add-on lists, payments (XLSX + CSV).
+- Booker and code report (bookings, persons, revenue per code and per booker).
 - Event dashboard (revenue, quotas, bookers).
 - ✅ Staff can find any booking in < 5 s, mark 20 balances paid in one bulk action, and export a
   rooming list the hotel accepts.
@@ -78,5 +80,6 @@ update that installation by hand until M5 lands.
 
 ## Phase 3: Later
 
+Refunds via Viva and buyer cancellation requests · buyer self-edit of attendee details ·
 Stripe and bank-transfer gateways · Greek myDATA invoices · waiting lists · Apple/Google
 Wallet passes · staff 2FA · public API and outgoing webhooks · more languages · reporting.
