@@ -191,8 +191,9 @@ v1 allows **at most two codes** per booking, and only if both are `stackable`.
   Each event has a free-text **"Balance payment instructions"** field (textarea, EL/EN), written
   by the vendor, e.g. "Pay the balance on arrival" or "Transfer the balance to IBAN … by 10 days
   before the event". It is shown when the buyer chooses the deposit, on the result page, in My
-  bookings and in the deposit confirmation email. An optional balance due date only drives the
-  "overdue" filter and optional reminder emails.
+  bookings and in the deposit confirmation email. A balance is never treated as overdue: there is no
+  due date, no overdue filter and no automatic reminder (Q16). Staff can still send the balance
+  reminder email by hand from the booking panel.
 - The deposit cancellation policy is an `info` block with `style: notice` (bold, highlighted) shown
   next to the payment choice and repeated in the confirmation email.
 

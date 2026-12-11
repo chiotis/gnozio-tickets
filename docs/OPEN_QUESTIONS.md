@@ -4,13 +4,12 @@ Answer inline (or in the linked issue) and move answered items to the bottom wit
 
 ## Open
 
-- **Q16 Balance due date** (M4): the bookings table can flag overdue balances, but no form or
-  event setting gives a due date yet (`bookings.balance_due_at` stays empty). Should the
-  balance be due a fixed date before the event (e.g. "on arrival" means never overdue), and
-  should the optional balance reminder email go out automatically before it?
+No open questions right now.
 
 ## Answered
 
+- 2026-12-11. **Q16 Balance due date**: a balance is never overdue. No due date, no overdue
+  filter, no automatic reminders; staff may send the balance reminder by hand.
 - 2026-12-11. **P3 PDF confirmation**: not for now. Buyers get the confirmation email and the
   booking page; the PDF comes with the QR tickets (M7), together with the Unicode font it needs.
 - 2026-12-11. **L3 License**: MIT.

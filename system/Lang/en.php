@@ -676,7 +676,6 @@ return [
     'bookings.filter.payment' => 'Payment state',
     'bookings.filter.from' => 'Booked from',
     'bookings.filter.to' => 'Booked until',
-    'bookings.filter.overdue' => 'Balance overdue',
     'bookings.filter.has_notes' => 'Has notes',
     'bookings.pay_state.unpaid' => 'Unpaid',
     'bookings.pay_state.deposit' => 'Deposit paid (balance open)',
