@@ -23,10 +23,13 @@ A GitHub Actions workflow on tag push:
 
 1. Runs `php tests/run.php` on PHP 8.2 (minimum) and 8.5 (first production server).
 2. Builds Tailwind CSS and copies vendored JS.
-3. Builds `gnozio-tickets-vX.Y.Z.zip` containing **only** replaceable paths:
-   `public/index.php`, `public/.htaccess`, `public/assets/`, `system/`, `bin/`, `VERSION`,
-   `CHANGELOG.md`, `install/` (installer), plus `content.dist/` (default templates, copied only on
-   first install).
+3. Builds `gnozio-tickets-vX.Y.Z.zip` (`bin/console release:build`) containing **only**
+   replaceable paths under one top folder `gnozio-tickets/`: `public/index.php`,
+   `public/.htaccess`, `public/assets/`, `system/` (the installer is part of it),
+   `bin/`, the root `.htaccess` (for hosts that cannot point the document root at `public/`),
+   `VERSION`, `CHANGELOG.md`, `LICENSE`, `README.md`, plus `content.dist/` (default content,
+   copied into `content/` only on first install) and empty `storage/` and `content/` folders
+   holding a deny-all `.htaccess`.
 4. Writes `gnozio-tickets-vX.Y.Z.zip.sha256` and a `release.json` manifest:
    ```json
    { "version": "1.4.2", "min_php": "8.2", "min_from": "1.0.0",
@@ -78,5 +81,17 @@ error shown with the log. If the hosting does not allow writes to `system/`, the
 ## 6. Installer
 
 `/install` runs when `storage/config.local.php` does not exist: requirement checks, creates
-`storage/` folders, writes config with a random app key, runs migrations, creates the
-superadmin, optional demo event. It disables itself after success.
+`storage/` folders, copies `content.dist/`, runs migrations, creates the superadmin, saves the
+site settings and finally writes the config with a random app key (written last, so a failed run
+can be retried). Every other page redirects to `/install` until then, and `/install` returns 404
+afterwards. The optional demo event arrives with events in M1. Code:
+`system/Services/Install/Installer.php` and `system/Controllers/Public/InstallController.php`.
+
+## 7. Release checklist (maintainers)
+
+1. Move the `## [Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md`.
+2. Put `X.Y.Z` in `VERSION`.
+3. `php bin/console release:check vX.Y.Z` must pass.
+4. Merge to `main`, then tag: `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow
+   runs the tests, checks the tag, builds the zip, checksum and `release.json`, and publishes the
+   GitHub Release with the CHANGELOG section as its body.

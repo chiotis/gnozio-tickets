@@ -1,0 +1,138 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * GnozioTickets command line.
+ *   php bin/console migrate                       apply pending migrations
+ *   php bin/console migrate:status                list applied and pending migrations
+ *   php bin/console user:create <email> <role> [name]   create a user (password asked)
+ *   php bin/console release:check [tag]           verify VERSION, CHANGELOG and migrations
+ *   php bin/console release:build [--min-from=x.y.z] [--breaking]   build dist/ zip, checksum, release.json
+ *   php bin/console release:notes [version]       print the CHANGELOG section of a version
+ *   php bin/console version                       print the version
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+define('BASE_PATH', dirname(__DIR__));
+require BASE_PATH . '/system/bootstrap.php';
+
+use App\Core\Auth;
+use App\Core\Config;
+use App\Core\Database;
+use App\Core\Migrator;
+use App\Models\User;
+use App\Services\Update\ReleaseBuilder;
+use App\Services\Update\ReleaseCheck;
+
+Config::load(Config::localPath());
+
+$args = array_slice($argv, 1);
+$command = array_shift($args) ?? 'help';
+$options = [];
+$args = array_values(array_filter($args, function (string $arg) use (&$options): bool {
+    if (str_starts_with($arg, '--')) {
+        [$key, $value] = array_pad(explode('=', substr($arg, 2), 2), 2, true);
+        $options[$key] = $value;
+        return false;
+    }
+    return true;
+}));
+
+function out(string $line = ''): void
+{
+    fwrite(STDOUT, $line . PHP_EOL);
+}
+
+function fail(string $line): never
+{
+    fwrite(STDERR, $line . PHP_EOL);
+    exit(1);
+}
+
+function requireInstalled(): void
+{
+    if (!Config::isInstalled()) {
+        fail('Not installed yet: open /install in a browser first.');
+    }
+}
+
+switch ($command) {
+    case 'migrate':
+        requireInstalled();
+        $applied = (new Migrator(Database::pdo(), SYSTEM_PATH . '/Migrations'))->migrate();
+        out($applied ? 'Applied: ' . implode(', ', $applied) : 'Nothing to migrate.');
+        break;
+
+    case 'migrate:status':
+        requireInstalled();
+        $migrator = new Migrator(Database::pdo(), SYSTEM_PATH . '/Migrations');
+        $applied = $migrator->applied();
+        foreach ($migrator->available() as $file) {
+            out((in_array($file, $applied, true) ? '[x] ' : '[ ] ') . $file);
+        }
+        break;
+
+    case 'user:create':
+        requireInstalled();
+        [$email, $role, $name] = array_pad($args, 3, null);
+        if (!$email || !$role || !isset(Auth::ROLES[$role])) {
+            fail('Usage: user:create <email> <' . implode('|', array_keys(Auth::ROLES)) . '> [name]');
+        }
+        fwrite(STDOUT, 'Password (min ' . User::MIN_PASSWORD_LENGTH . ' characters): ');
+        if (DIRECTORY_SEPARATOR === '/') {
+            shell_exec('stty -echo');
+        }
+        $password = trim((string) fgets(STDIN));
+        if (DIRECTORY_SEPARATOR === '/') {
+            shell_exec('stty echo');
+        }
+        out();
+        try {
+            $id = User::create($name ?? $email, $email, $password, $role);
+        } catch (\Throwable $e) {
+            fail('Could not create user: ' . $e->getMessage());
+        }
+        out("Created user #{$id} ({$role}).");
+        break;
+
+    case 'release:check':
+        $problems = (new ReleaseCheck(BASE_PATH))->run($args[0] ?? null);
+        if ($problems) {
+            fail("Release check failed:\n - " . implode("\n - ", $problems));
+        }
+        out('Release check passed for ' . APP_VERSION . '.');
+        break;
+
+    case 'release:build':
+        try {
+            $manifest = (new ReleaseBuilder(BASE_PATH, BASE_PATH . '/dist'))
+                ->build((string) ($options['min-from'] ?? '0.0.0'), isset($options['breaking']));
+        } catch (\Throwable $e) {
+            fail('Build failed: ' . $e->getMessage());
+        }
+        out("Built dist/{$manifest['zip']} (sha256 {$manifest['sha256']})");
+        break;
+
+    case 'release:notes':
+        $version = $args[0] ?? APP_VERSION;
+        $notes = ReleaseCheck::changelogSection((string) file_get_contents(BASE_PATH . '/CHANGELOG.md'), ltrim($version, 'v'));
+        if ($notes === null) {
+            fail("No CHANGELOG section for {$version}");
+        }
+        out($notes);
+        break;
+
+    case 'version':
+        out(APP_VERSION);
+        break;
+
+    default:
+        $help = (string) file_get_contents(__FILE__);
+        preg_match('#/\*(.*?)\*/#s', $help, $m);
+        out(trim(str_replace(' * ', '', $m[1] ?? '')));
+}

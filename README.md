@@ -4,8 +4,32 @@ A lightweight, self-hosted event booking and ticketing platform. One installatio
 vendor (an organiser, agency or venue), who creates events, publishes a page for each, and takes
 bookings through a configurable registration form with live pricing and online payment.
 
-> **Status: planning.** No application code yet. The documents below are the plan we agree on
-> before writing code. See [ROADMAP.md](ROADMAP.md) for what gets built first.
+> **Status: early development (v0.1.0, milestone M0).** The foundation is in place: installer,
+> staff sign-in, settings, tests, CI and releases. Events and bookings come next; see
+> [ROADMAP.md](ROADMAP.md).
+
+## Install (hosting)
+
+1. Download `gnozio-tickets-vX.Y.Z.zip` from the
+   [latest release](https://github.com/chiotis/gnozio-tickets/releases) and upload its contents.
+2. Point the domain's document root at `public/`. If your host does not allow that, upload the
+   whole folder to the web root: the included `.htaccess` forwards requests into `public/` and
+   keeps `system/`, `storage/` and `content/` private.
+3. Make `storage/` and `content/` writable by PHP.
+4. Open the site in a browser. The installer checks the server, then asks for the site name and
+   your administrator account.
+
+Requirements: PHP 8.2+ with `pdo_sqlite`, `curl`, `openssl`, `mbstring`, `json`, `zip`, `gd`
+(or `imagick`); `intl` and `sodium` recommended.
+
+## Development
+
+```bash
+npm ci && npm run build:css        # compile Tailwind (dev only)
+php -S localhost:8000 -t public    # run locally, then open http://localhost:8000/install
+php tests/run.php                  # run the tests
+php bin/console                    # list console commands
+```
 
 ## What it does (target)
 
@@ -25,7 +49,7 @@ bookings through a configurable registration form with live pricing and online p
 - **Updates from GitHub**: every installation can see its version, check for a newer release and
   update itself from this public repository.
 
-## Stack (planned)
+## Stack
 
 PHP 8.2+, no framework, no Composer (phpFlat conventions), SQLite, Tailwind CSS compiled locally,
 vanilla JS with Alpine.js where reactivity helps. Upload-and-run on ordinary PHP hosting.

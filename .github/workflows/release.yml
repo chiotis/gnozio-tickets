@@ -1,0 +1,45 @@
+name: Release
+
+# Push a tag like v0.1.0 (matching VERSION and a CHANGELOG section) to publish a release.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_sqlite, curl, openssl, mbstring, json, zip, gd, intl, sodium
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:css
+      - name: Run tests (PHP 8.2)
+        run: php tests/run.php
+      - name: Check VERSION, CHANGELOG and migrations against the tag
+        run: php bin/console release:check "${GITHUB_REF_NAME}"
+      - name: Build zip, checksum and release.json
+        run: php bin/console release:build
+      - name: Release notes from CHANGELOG
+        run: php bin/console release:notes "${GITHUB_REF_NAME}" > dist/NOTES.md
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "${GITHUB_REF_NAME}" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes-file dist/NOTES.md \
+            $prerelease \
+            dist/gnozio-tickets-*.zip dist/gnozio-tickets-*.zip.sha256 dist/release.json
