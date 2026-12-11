@@ -20,6 +20,25 @@ foreach ($extensions as $ext) {
 $extHtml .= '</ul>';
 ?>
 <?php include __DIR__ . '/_updates.php'; ?>
+<?php
+$cliRun = (string) setting('cron.last_cli_run', '');
+$cronOk = $cliRun !== '' && strtotime($cliRun) > time() - 1200;
+?>
+<section class="mb-6 space-y-3 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-base font-semibold text-gray-900"><?= e(t('settings.cron')) ?></h2>
+        <span class="rounded-full px-2 py-0.5 text-xs font-medium <?= $cronOk ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800' ?>">
+            <?= e($cronOk ? t('settings.cron_ok', ['time' => format_datetime($cliRun, 'd/m H:i')]) : ($cliRun === '' ? t('settings.cron_never') : t('settings.cron_late', ['time' => format_datetime($cliRun, 'd/m H:i')]))) ?>
+        </span>
+    </div>
+    <p class="text-sm text-gray-600"><?= e(t('settings.cron_help')) ?></p>
+    <div>
+        <label for="cron-line" class="mb-1 block text-sm font-medium text-gray-700"><?= e(t('settings.cron_line')) ?></label>
+        <input id="cron-line" type="text" readonly value="<?= e(App\Services\Payments\PaymentService::cronLine()) ?>" data-select-on-focus
+               class="block w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-2 font-mono text-xs text-gray-900">
+    </div>
+    <p class="text-xs text-gray-500"><?= e(t('settings.cron_note')) ?></p>
+</section>
 <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
     <table class="min-w-full divide-y divide-gray-200 text-sm">
         <tbody class="divide-y divide-gray-100">

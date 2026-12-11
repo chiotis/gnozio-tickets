@@ -338,12 +338,25 @@ final class PaymentService
         return $sent;
     }
 
-    /** Everything the cron does for payments. @return array<string,int> */
-    public static function cron(): array
+    /** The crontab line for this installation (every 5 minutes). */
+    public static function cronLine(): string
+    {
+        $php = PHP_SAPI === 'cli' ? PHP_BINARY : PHP_BINDIR . '/php';
+        if (!is_file($php) && PHP_SAPI !== 'cli') {
+            $php = 'php';
+        }
+        return '*/5 * * * * ' . $php . ' ' . BASE_PATH . '/bin/console cron > /dev/null 2>&1';
+    }
+
+    /** Everything the cron does for payments. $source: cli (real cron) | dashboard. @return array<string,int> */
+    public static function cron(string $source = 'cli'): array
     {
         $out = VivaClient::configured() ? self::reconcile() : ['confirmed' => 0, 'conflict' => 0, 'expired' => self::expireBookings(), 'errors' => 0];
         $out['notices'] = self::sendPendingNotices();
         \App\Models\Setting::set('cron.last_run', now_utc());
+        if ($source === 'cli') {
+            \App\Models\Setting::set('cron.last_cli_run', now_utc());
+        }
         return $out;
     }
 }

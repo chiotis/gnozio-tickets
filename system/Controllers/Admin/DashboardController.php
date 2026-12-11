@@ -32,7 +32,7 @@ final class DashboardController
             return;
         }
         try {
-            PaymentService::cron();
+            PaymentService::cron('dashboard');
         } catch (\Throwable $e) {
             Logger::error('Cron from the dashboard failed', ['error' => $e->getMessage()]);
         }
