@@ -1,0 +1,137 @@
+# Architecture
+
+## 1. Principles
+
+- **phpFlat**: framework-free PHP 8.2+, no Composer, SQLite, local Tailwind, vanilla JS +
+  Alpine.js. Upload-and-run on shared hosting or a small VPS.
+- **One installation = one vendor.** No multi-tenancy in the code. Scale by running more
+  installations.
+- **Core code is replaceable, data is not.** An update replaces `system/`, `public/assets/` and
+  `public/index.php`, and never touches `content/` or `storage/`. That is what makes the
+  self-updater safe (see [RELEASES_AND_UPDATES.md](RELEASES_AND_UPDATES.md)).
+- **Pure domain services** (pricing, conditions, validation) with no I/O, so they are easy to test.
+
+## 2. Folder layout
+
+```
+gnozio-tickets/
+├── public/                     # web root (the ONLY public folder)
+│   ├── index.php               # front controller
+│   ├── .htaccess
+│   ├── assets/                 # compiled CSS, JS (alpine, app), icons, fonts; replaced on update
+│   └── media/                  # (virtual) uploads served through MediaController
+├── system/                     # application code; replaced on update
+│   ├── Core/                   # Router, Request, Response, DB, Auth, Session, Csrf, View, Lang, Mailer, Logger, Migrator
+│   ├── Controllers/
+│   │   ├── Public/             # EventPage, Booking, Account, Auth
+│   │   ├── Admin/              # Dashboard, Events, FormBuilder, Bookings, Codes, Settings, Users, Update
+│   │   └── Api/                # VivaWebhook, Quote, BookingStatus
+│   ├── Models/                 # Event, Booking, Attendee, Payment, User, DiscountCode, Quota, EmailLog, AuditLog
+│   ├── Services/
+│   │   ├── Forms/              # FormDefinition, FormValidator, Conditions
+│   │   ├── Pricing/            # PricingEngine, Quote, LineItem, TierResolver
+│   │   ├── Payments/           # GatewayInterface, VivaGateway, PaymentService
+│   │   ├── Auth/               # GoogleOAuth, PasswordAuth
+│   │   ├── Export/             # XlsxWriter, CsvWriter, exports
+│   │   ├── Pdf/                # minimal PDF writer for confirmations (phase 2: tickets)
+│   │   └── Update/             # ReleaseChecker, Updater, Backup
+│   ├── Views/                  # PHP templates per area: public/, account/, admin/, emails/, layouts/
+│   ├── Lang/                   # el.php, en.php
+│   ├── Migrations/             # 0001_init.sql, 0002_...
+│   ├── Vendor/                 # vendored libs (Alpine is in public/assets) + VENDORED.md
+│   ├── routes.php
+│   └── bootstrap.php
+├── content/                    # vendor content; never replaced on update
+│   ├── events/<slug>/event.md  # event settings + page blocks (YAML front matter + Markdown)
+│   ├── events/<slug>/form.yaml # booking form definition
+│   ├── pages/                  # terms.md, privacy.md, ...
+│   └── templates/emails/       # vendor overrides of email templates
+├── storage/                    # runtime data; never replaced on update
+│   ├── config.local.php        # secrets and environment (created by installer)
+│   ├── db/app.sqlite
+│   ├── uploads/
+│   ├── backups/
+│   ├── cache/
+│   └── logs/
+├── bin/console                 # CLI: migrate, release:check, cron, user:create
+├── resources/css/app.css       # Tailwind source (dev only, not in release zip)
+├── tests/                      # zero-dependency test runner + fixtures
+├── VERSION
+├── CHANGELOG.md
+└── docs/
+```
+
+## 3. Request flow
+
+`public/index.php` → `system/bootstrap.php` (config, error handler, session, DB, migrations
+check, maintenance mode check) → `Router` → controller → view or JSON.
+
+Middleware is a simple ordered list on each route: `auth`, `role:staff`, `csrf`, `throttle`.
+
+## 4. Data model (SQLite)
+
+Content files are the source of truth for **events and forms**. The database is the source of
+truth for **transactional data** (users, bookings, payments), which cannot be rebuilt from files;
+see [ADR 0002](adr/0002-sqlite-for-transactional-data.md).
+
+```
+users            id, email (unique), name, phone, password_hash NULL, google_sub NULL,
+                 role (superadmin|admin|staff|checkin|buyer), locale, email_verified_at,
+                 status, created_at, last_login_at
+events_index     id, slug, title, starts_at, ends_at, status, content_hash, updated_at
+                 (cache of content/events for listing and joins; rebuildable)
+booking_drafts   id, user_id, event_id, answers_json, updated_at
+bookings         id, ref (unique), event_id, user_id, status, package_id, occupancy_id,
+                 persons, currency, total_cents, paid_cents, balance_due_at,
+                 payment_mode (full|deposit), form_hash, answers_json, quote_json (line items),
+                 tier_label, locale, consent_at, created_at, updated_at, cancelled_at
+attendees        id, booking_id, position, first_name, last_name, email, phone, birth_date,
+                 id_doc_type, id_doc_number (encrypted), answers_json, checked_in_at
+booking_items    id, booking_id, attendee_id NULL, kind (package|surcharge|addon|discount|code),
+                 ref_id, label, quantity, unit_cents, total_cents        -- snapshot of the quote
+booking_codes    booking_id, code_id, code, booker, amount_cents
+discount_codes   id, event_id NULL, code (unique per event), booker, type, amount, per,
+                 valid_from, valid_until, packages_json, max_uses, used_count, stackable, priority, active
+quotas           id, event_id, key, limit, used, held       -- plus quota_holds(booking_id, key, qty, expires_at)
+payments         id, booking_id, kind (deposit|full|balance|manual|refund), method (viva|bank|cash|other),
+                 status (pending|succeeded|failed|refunded), amount_cents, currency,
+                 viva_order_code, viva_transaction_id, raw_json, recorded_by, paid_at, created_at
+tags, booking_tags
+notes            id, booking_id, user_id, body, created_at
+audit_log        id, user_id, entity, entity_id, action, diff_json, ip, created_at
+webhook_log      id, source, event_type, payload, processed_at, error, created_at
+email_log        id, booking_id NULL, to, subject, template, status, error, created_at
+saved_views      id, user_id NULL (shared if NULL), event_id NULL, name, query_json
+settings         key, value_json
+migrations       id, filename, applied_at
+booking_search   FTS5(booking_id, text)
+```
+
+Sensitive columns (`id_doc_number`) are encrypted at rest with `sodium_crypto_secretbox` using a
+key from `config.local.php`. Everything else is plain for simplicity.
+
+## 5. Background work without a queue
+
+Shared hosting often has only cron. `bin/console cron` runs every 5 minutes (or a "poor man's
+cron" triggered by admin page loads if cron is not available) and:
+
+- expires `pending_payment` bookings past their hold and releases quotas;
+- reconciles pending Viva orders by polling Retrieve Order (safety net for missed webhooks);
+- sends queued emails (bulk sends are queued, not sent inline);
+- checks GitHub for a new release once a day.
+
+## 6. Front-end
+
+- Tailwind compiled in the repo's CI; the release zip ships compiled CSS. Installations never
+  need Node.
+- Alpine.js components: `bookingForm`, `priceSummary`, `dataTable`, `offCanvas`, `toast`,
+  `formBuilder`.
+- The booking form uses the same condition evaluator logic as PHP, ported to a small JS module
+  (`conditions.js`), with shared JSON test cases run in both languages.
+
+## 7. Security baseline (public repo)
+
+CSRF tokens on all POSTs, `SameSite=Lax` secure cookies, password hashing with
+`password_hash` (Argon2id where available), login throttling, prepared statements, output
+escaping, strict upload validation (images only, re-encoded), CSP header, webhook endpoints that
+verify the source, secrets only in `storage/config.local.php`.
