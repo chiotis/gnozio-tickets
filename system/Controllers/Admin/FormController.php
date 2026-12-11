@@ -14,12 +14,14 @@ use App\Core\View;
 use App\Models\AuditLog;
 use App\Models\Event;
 use App\Models\EventForm;
+use App\Services\Forms\FormBuilder;
 use App\Services\Forms\FormDefinition;
 use App\Services\Forms\FormException;
 
 /**
- * The booking form editor: YAML on the left, a live preview on the right (docs/BOOKING_FORM.md).
- * The preview can be shown "as on" another date, to check price tiers and time-limited offers.
+ * The booking form editor (docs/BOOKING_FORM.md): the visual builder by default, or the YAML
+ * itself (?mode=yaml), each next to a live preview that can be shown "as on" another date.
+ * Both save the same YAML file; the builder sends JSON that is turned into YAML (ADR 0013).
  */
 final class FormController
 {
@@ -38,7 +40,12 @@ final class FormController
                 $errors = $e->errors();
             }
         }
-        return self::page($event, $saved ?? EventForm::starter(), $errors, $saved === null);
+        $yaml = $saved ?? EventForm::starter();
+        $data = FormBuilder::data($yaml);
+        if ($request->string('mode') === 'yaml' || $data === null) {
+            return self::page($event, $yaml, $errors, $saved === null);
+        }
+        return self::builder($event, $data, $errors, $saved === null);
     }
 
     public function save(Request $request, string $slug): Response
@@ -47,16 +54,25 @@ final class FormController
         if ($event === null) {
             return App::notFound();
         }
-        $yaml = (string) $request->input('yaml', '');
+        $fromBuilder = $request->input('json') !== null;
+        $data = [];
         try {
+            if ($fromBuilder) {
+                $data = FormBuilder::fromJson((string) $request->input('json'));
+                $yaml = FormBuilder::toYaml($data);
+            } else {
+                $yaml = (string) $request->input('yaml', '');
+            }
             $form = EventForm::save($slug, $yaml);
         } catch (FormException $e) {
             flash('error', t('form.not_saved'));
-            return self::page($event, $yaml, $e->errors(), false, 422);
+            return $fromBuilder
+                ? self::builder($event, $data, $e->errors(), false, 422)
+                : self::page($event, $yaml, $e->errors(), false, 422);
         }
-        AuditLog::record((int) Auth::user()['id'], 'event_form', $slug, 'save', ['hash' => $form->hash], $request->ip());
+        AuditLog::record((int) Auth::user()['id'], 'event_form', $slug, 'save', ['hash' => $form->hash, 'via' => $fromBuilder ? 'builder' : 'yaml'], $request->ip());
         flash('success', t('form.saved'));
-        return Response::redirect('/admin/events/' . $slug . '/form');
+        return Response::redirect('/admin/events/' . $slug . '/form' . ($fromBuilder ? '' : '?mode=yaml'));
     }
 
     /** JSON: errors, or the rendered form for the preview pane. */
@@ -66,9 +82,9 @@ final class FormController
         if ($event === null) {
             return Response::json(['error' => 'not_found'], 404);
         }
-        $yaml = (string) $request->input('yaml', '');
         $at = self::at($request);
         try {
+            $yaml = self::yamlFrom($request);
             $form = FormDefinition::fromYaml($yaml);
         } catch (FormException $e) {
             return Response::json(['ok' => false, 'errors' => $e->errors()]);
@@ -99,6 +115,16 @@ final class FormController
         return Response::json(BookingController::json($quote, $form));
     }
 
+    /** The YAML being edited: sent as is by the YAML editor, or as JSON by the builder. */
+    private static function yamlFrom(Request $request): string
+    {
+        $json = $request->input('json');
+        if ($json !== null) {
+            return FormBuilder::toYaml(FormBuilder::fromJson((string) $json));
+        }
+        return (string) $request->input('yaml', '');
+    }
+
     private static function at(Request $request): \DateTimeImmutable
     {
         $at = $request->string('at');
@@ -117,6 +143,20 @@ final class FormController
             'event' => $event,
             'tab' => 'form',
             'yaml' => $yaml,
+            'formErrors' => $errors,
+            'isStarter' => $isStarter,
+            'errors' => [],
+        ], 'admin', $status);
+    }
+
+    private static function builder(array $event, array $data, array $errors, bool $isStarter, int $status = 200): Response
+    {
+        return Response::view('admin/events/edit', [
+            'pageTitle' => tr($event['title']) ?: $event['slug'],
+            'active' => 'events',
+            'event' => $event,
+            'tab' => 'builder',
+            'formData' => $data,
             'formErrors' => $errors,
             'isStarter' => $isStarter,
             'errors' => [],

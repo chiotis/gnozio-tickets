@@ -12,8 +12,9 @@ test('form admin: a new event shows the starter form, which is valid', function 
     sign_in_admin();
     $page = http('GET', '/admin/events/island-fest/form');
     assert_same(200, $page->status);
-    assert_contains('data-form-editor', $page->body);
+    assert_contains('data-form-builder', $page->body);
     assert_contains('package_select', $page->body);
+    assert_contains('data-form-editor', http('GET', '/admin/events/island-fest/form', [], ['mode' => 'yaml'])->body);
     App\Services\Forms\FormDefinition::fromYaml(EventForm::starter());
 });
 
@@ -23,7 +24,7 @@ test('form admin: saving checks the YAML and keeps the old form on errors', func
     sign_in_admin();
     $good = (string) file_get_contents(BASE_PATH . '/tests/fixtures/forms/island-dance-festival.yaml');
     $res = post('/admin/events/island-fest/form', ['yaml' => $good]);
-    assert_same('/admin/events/island-fest/form', $res->headers['Location']);
+    assert_same('/admin/events/island-fest/form?mode=yaml', $res->headers['Location']);
     assert_same($good, EventForm::yaml('island-fest'));
     $res = post('/admin/events/island-fest/form', ['yaml' => str_replace('price: 36000', 'price: 360.00', $good)]);
     assert_same(422, $res->status);

@@ -136,6 +136,19 @@ final class EventsController
         return Response::redirect('/admin/events/' . $updated['slug'] . '?tab=' . $tab);
     }
 
+    /** Copy an event (page, images, booking form) as a new draft. */
+    public function duplicate(Request $request, string $slug): Response
+    {
+        if (Event::find($slug) === null) {
+            return App::notFound();
+        }
+        $suffix = ['el' => \App\Core\Lang::get('events.copy_suffix', [], 'el'), 'en' => \App\Core\Lang::get('events.copy_suffix', [], 'en')];
+        $new = Event::duplicate($slug, $suffix);
+        AuditLog::record((int) Auth::user()['id'], 'event', $new, 'duplicate', ['from' => $slug], $request->ip());
+        flash('success', t('events.duplicated'));
+        return Response::redirect('/admin/events/' . $new);
+    }
+
     public function destroy(Request $request, string $slug): Response
     {
         $event = Event::find($slug);

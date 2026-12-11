@@ -108,6 +108,7 @@ $router->post('/admin/events/{slug}/images/upload', [EventsController::class, 'u
 $router->post('/admin/events/{slug}/images/delete', [EventsController::class, 'deleteImage'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/images', [EventsController::class, 'saveImages'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/delete', [EventsController::class, 'destroy'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/duplicate', [EventsController::class, 'duplicate'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/{tab}', [EventsController::class, 'update'], ['auth', 'role:admin']);
 $router->get('/admin/codes', [CodesController::class, 'index'], ['auth', 'role:admin']);
 $router->post('/admin/codes', [CodesController::class, 'store'], ['auth', 'role:admin']);
