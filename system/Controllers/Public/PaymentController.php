@@ -91,12 +91,18 @@ final class PaymentController
     /** GET /payments/viva/webhook: Viva asks for the verification key when the webhook is registered. */
     public function webhookKey(Request $request): Response
     {
+        // Logged like the POSTs, so Settings → Payments shows whether Viva reached us and why it failed.
         try {
-            return Response::json(['Key' => VivaClient::webhookKey()]);
+            $key = VivaClient::webhookKey();
+            $error = null;
         } catch (\Throwable $e) {
-            Logger::error('Viva webhook key failed', ['error' => $e->getMessage()]);
-            return Response::json(['error' => 'unavailable'], 503);
+            $key = null;
+            $error = $e->getMessage();
+            Logger::error('Viva webhook key failed', ['error' => $error]);
         }
+        Database::query('INSERT INTO webhook_log (source, event_type, payload, result, processed_at, error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            ['viva', 'verify', '', $key !== null ? 'key_sent' : null, now_utc(), $error, now_utc()]);
+        return $key !== null ? Response::json(['Key' => $key]) : Response::json(['error' => 'unavailable'], 503);
     }
 
     /**
