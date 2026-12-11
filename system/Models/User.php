@@ -110,6 +110,44 @@ final class User
         Database::query('UPDATE users SET last_login_at = ? WHERE id = ?', [now_utc(), $id]);
     }
 
+    /** A staff account without a password yet: the invite email carries a set-password link. */
+    public static function createInvited(string $name, string $email, string $role, string $locale): int
+    {
+        $email = mb_strtolower(trim($email));
+        if (!isset(Auth::ROLES[$role])) {
+            throw new InvalidArgumentException('Unknown role: ' . $role);
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException('Invalid email');
+        }
+        Database::query(
+            'INSERT INTO users (email, name, role, locale, status, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+            [$email, trim($name) ?: $email, $role, $locale, 'active', now_utc()]
+        );
+        return (int) Database::pdo()->lastInsertId();
+    }
+
+    /** What an admin may change on an account (Admin → Users). */
+    public static function updateByAdmin(int $id, string $name, string $phone, string $locale, string $role): void
+    {
+        if (!isset(Auth::ROLES[$role])) {
+            throw new InvalidArgumentException('Unknown role: ' . $role);
+        }
+        Database::query('UPDATE users SET name = ?, phone = ?, locale = ?, role = ? WHERE id = ?', [trim($name), trim($phone) ?: null, $locale, $role, $id]);
+    }
+
+    /** Disable or enable an account. A disabled account cannot sign in and its sign-ins end. */
+    public static function setStatus(int $id, string $status): void
+    {
+        if (!in_array($status, ['active', 'disabled'], true)) {
+            throw new InvalidArgumentException('Unknown status: ' . $status);
+        }
+        Database::query('UPDATE users SET status = ? WHERE id = ?', [$status, $id]);
+        if ($status === 'disabled') {
+            UserToken::deleteForUser($id, 'remember');
+        }
+    }
+
     public static function countStaff(): int
     {
         $row = Database::one("SELECT COUNT(*) AS n FROM users WHERE role <> 'buyer'");

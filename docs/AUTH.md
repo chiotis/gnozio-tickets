@@ -57,7 +57,8 @@ the DB, rotated on use).
 
 ## 6. Staff accounts
 
-Created by an admin (invite email with set-password link). Optional TOTP two-factor for staff
+Created by an admin in Admin → Users (invite email with set-password link, see
+[ADMIN_USERS.md](ADMIN_USERS.md)). Optional TOTP two-factor for staff
 (phase 3). Every staff action that changes a booking is written to `audit_log`.
 
 ## 7. Implementation notes (M1)

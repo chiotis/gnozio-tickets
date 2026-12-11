@@ -10,6 +10,7 @@ $nav = [
     'reports' => ['href' => '/admin/reports/codes', 'label' => t('reports.nav'), 'role' => 'staff'],
     'events' => ['href' => '/admin/events', 'label' => t('events.title'), 'role' => 'admin'],
     'codes' => ['href' => '/admin/codes', 'label' => t('codes.title'), 'role' => 'admin'],
+    'users' => ['href' => '/admin/users', 'label' => t('users.title'), 'role' => 'admin'],
     'settings' => ['href' => '/admin/settings', 'label' => t('settings.title'), 'role' => 'admin'],
 ];
 $navHtml = '';

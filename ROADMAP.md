@@ -95,7 +95,10 @@ The one-click updater (M1.5) keeps that installation current.
   optional QR per attendee for registrations.
   Done in v1.2.0 (ADR 0014): ticket types are a `ticket_select` block in the same booking form;
   own QR encoder and PDF writer; DejaVu Sans subset vendored; tickets issued on confirmation.
-- **M8 Check-in** (`v1.3.0`): scanner PWA, check-in lists per activity, offline mode, live
+- **Admin → Users** (`v1.3.0`, between milestones): list of buyer and
+  staff accounts, account page with bookings, staff invitations, roles, disable/enable
+  (`docs/ADMIN_USERS.md`).
+- **M8 Check-in** (`v1.4.0`): scanner PWA, check-in lists per activity, offline mode, live
   counters.
 
 ## Phase 3: Later
