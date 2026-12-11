@@ -26,7 +26,7 @@ Requirements: PHP 8.2+ with `pdo_sqlite`, `curl`, `openssl`, `mbstring`, `json`,
 
 ```bash
 npm ci && npm run build:css        # compile Tailwind (dev only)
-php -S localhost:8000 -t public    # run locally, then open http://localhost:8000/install
+php -S localhost:8000 -t public public/index.php    # run locally, then open http://localhost:8000/install
 php tests/run.php                  # run the tests
 php bin/console                    # list console commands
 ```

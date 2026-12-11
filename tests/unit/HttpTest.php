@@ -2,22 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Core\App;
 use App\Core\Config;
 use App\Core\Csrf;
-use App\Core\Request;
-use App\Services\Install\Installer;
-
-function http(string $method, string $path, array $post = [], array $query = []): \App\Core\Response
-{
-    return App::handle(new Request($method, $path, $query, $post, ['REMOTE_ADDR' => '127.0.0.1']));
-}
-
-function installed_app(): void
-{
-    (new Installer(STORAGE_PATH, CONTENT_PATH, BASE_PATH))->install(valid_install_input());
-    Config::load(Config::localPath());
-}
 
 test('before install every page redirects to /install', function () {
     $res = http('GET', '/admin');

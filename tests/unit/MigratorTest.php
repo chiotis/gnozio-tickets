@@ -55,3 +55,18 @@ test('duplicate migration numbers are rejected', function () {
     file_put_contents("$dir/0001_b.sql", 'SELECT 1;');
     assert_throws(RuntimeException::class, fn () => (new Migrator(Database::connect(':memory:'), $dir))->available());
 });
+
+test('0002 upgrades a v0.1.0 database with existing users', function () {
+    $dir = temp_dir('mig');
+    copy(SYSTEM_PATH . '/Migrations/0001_init.sql', $dir . '/0001_init.sql');
+    $pdo = App\Core\Database::connect(':memory:');
+    (new App\Core\Migrator($pdo, $dir))->migrate();
+    $pdo->exec("INSERT INTO users (email, name, role, created_at) VALUES ('old@example.com', 'Old', 'superadmin', '2026-12-01T00:00:00Z')");
+    copy(SYSTEM_PATH . '/Migrations/0002_accounts_and_events.sql', $dir . '/0002_accounts_and_events.sql');
+    assert_same(['0002_accounts_and_events.sql'], (new App\Core\Migrator($pdo, $dir))->migrate());
+    $row = $pdo->query("SELECT email, terms_accepted_at FROM users")->fetch();
+    assert_same(['email' => 'old@example.com', 'terms_accepted_at' => null], $row);
+    foreach (['user_tokens', 'events_index', 'email_log'] as $table) {
+        assert_same(0, (int) $pdo->query("SELECT COUNT(*) FROM $table")->fetchColumn(), $table);
+    }
+});

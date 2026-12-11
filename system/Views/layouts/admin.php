@@ -6,6 +6,7 @@ $user = Auth::user();
 $active ??= '';
 $nav = [
     'dashboard' => ['href' => '/admin', 'label' => t('admin.dashboard'), 'role' => 'checkin'],
+    'events' => ['href' => '/admin/events', 'label' => t('events.title'), 'role' => 'admin'],
     'settings' => ['href' => '/admin/settings', 'label' => t('settings.title'), 'role' => 'admin'],
 ];
 $navHtml = '';
@@ -20,7 +21,7 @@ foreach ($nav as $key => $item) {
 <!DOCTYPE html>
 <html lang="<?= e(Lang::locale()) ?>" class="h-full bg-gray-50">
 <head>
-<?= App\Core\View::partial('head', ['pageTitle' => $pageTitle ?? null]) ?>
+<?= App\Core\View::partial('head', ['pageTitle' => $pageTitle ?? null, 'meta' => ['noindex' => true]]) ?>
 </head>
 <body class="h-full text-gray-900 antialiased">
     <aside class="fixed inset-y-0 left-0 hidden w-64 flex-col bg-gray-900 lg:flex">

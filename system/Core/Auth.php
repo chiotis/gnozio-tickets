@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\Models\User;
+use App\Models\UserToken;
 
 /**
  * Session-based sign-in shared by buyers and staff (one users table, one login page).
@@ -16,6 +17,9 @@ final class Auth
 
     private static ?array $user = null;
     private static bool $loaded = false;
+
+    public const REMEMBER_COOKIE = 'gt_remember';
+    public const REMEMBER_DAYS = 30;
 
     public const OK = 'ok';
     public const FAILED = 'failed';
@@ -66,8 +70,36 @@ final class Auth
         self::$loaded = false;
     }
 
+    /** Issue a "remember me" token for the signed-in user; the caller sets it as a cookie. */
+    public static function issueRememberToken(int $userId): string
+    {
+        return UserToken::create($userId, 'remember', UserToken::REMEMBER_TTL);
+    }
+
+    /**
+     * Sign in with a "remember me" token. The token is single use: on success it is replaced
+     * and the new raw token is returned for the cookie; on failure null.
+     */
+    public static function loginWithRememberToken(string $raw): ?string
+    {
+        $token = UserToken::findValid('remember', $raw);
+        if ($token === null || !UserToken::markUsed((int) $token['id'])) {
+            return null;
+        }
+        UserToken::delete((int) $token['id']);
+        $user = User::find((int) $token['user_id']);
+        if (!$user || $user['status'] !== 'active') {
+            return null;
+        }
+        self::login($user);
+        return self::issueRememberToken((int) $user['id']);
+    }
+
     public static function logout(): void
     {
+        if (isset($_SESSION['user_id'])) {
+            UserToken::deleteForUser((int) $_SESSION['user_id'], 'remember');
+        }
         unset($_SESSION['user_id']);
         Session::regenerate();
         self::$user = null;

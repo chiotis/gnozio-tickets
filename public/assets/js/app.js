@@ -2,6 +2,11 @@
  * GnozioTickets UI helpers (vanilla JS, no build step).
  * - Toasts: bottom-left, dismissable, auto-hide after 10 s with a countdown bar.
  * - Off-canvas panels: buttons with data-canvas-open="<id>", close with data-canvas-close or Esc.
+ * - data-toggle="<id>": show/hide an element (filter panels).
+ * - form[data-confirm]: ask before submitting (deletes).
+ * - data-repeater: add/remove rows from a <template> whose names hold __INDEX__.
+ * - data-embed: replace a placeholder with an iframe on click (videos load only on demand).
+ * - data-lightbox: open gallery images in a <dialog id="lightbox">.
  * Inline scripts and onclick attributes are blocked by the Content-Security-Policy; use data attributes.
  */
 (function () {
@@ -95,6 +100,98 @@
                 showToast(f.message, f.type);
             });
         } catch (e) { /* ignore malformed flash data */ }
+    });
+
+    // ---- filter panels and other show/hide toggles
+    document.addEventListener('click', function (event) {
+        var toggle = event.target.closest('[data-toggle]');
+        if (!toggle) return;
+        var target = document.getElementById(toggle.getAttribute('data-toggle'));
+        if (!target) return;
+        var hidden = target.classList.toggle('hidden');
+        toggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+        if (!hidden) {
+            var first = target.querySelector('input, select');
+            if (first) first.focus();
+        }
+    });
+
+    // ---- confirm before submit
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (form.hasAttribute('data-confirm') && !window.confirm(form.getAttribute('data-confirm'))) {
+            event.preventDefault();
+        }
+    });
+
+    document.addEventListener('focusin', function (event) {
+        if (event.target.matches('[data-select-on-focus]')) event.target.select();
+    });
+
+    // ---- repeaters
+    var repeaterCounter = 0;
+    document.addEventListener('click', function (event) {
+        var add = event.target.closest('[data-repeater-add]');
+        if (add) {
+            var repeater = add.closest('[data-repeater]');
+            var template = repeater.querySelector('template[data-repeater-template]');
+            var html = template.innerHTML.replace(/__INDEX__/g, 'n' + Date.now() + (repeaterCounter++));
+            var wrapper = document.createElement('div');
+            wrapper.innerHTML = html.trim();
+            var row = wrapper.firstElementChild;
+            repeater.querySelector('[data-repeater-list]').appendChild(row);
+            var input = row.querySelector('input, textarea');
+            if (input) input.focus();
+            return;
+        }
+        var remove = event.target.closest('[data-repeater-remove]');
+        if (remove) {
+            remove.closest('[data-repeater-row]').remove();
+        }
+    });
+
+    // ---- click-to-load embeds (video)
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-embed]');
+        if (!button) return;
+        var iframe = document.createElement('iframe');
+        iframe.src = button.getAttribute('data-embed');
+        iframe.title = button.getAttribute('data-embed-title') || '';
+        iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+        iframe.allowFullscreen = true;
+        iframe.className = 'h-full w-full';
+        button.replaceWith(iframe);
+    });
+
+    // ---- gallery lightbox
+    var lightboxItems = [];
+    var lightboxIndex = 0;
+    function showLightbox(index) {
+        var dialog = document.getElementById('lightbox');
+        if (!dialog || !lightboxItems.length) return;
+        lightboxIndex = (index + lightboxItems.length) % lightboxItems.length;
+        var item = lightboxItems[lightboxIndex];
+        var img = dialog.querySelector('[data-lightbox-img]');
+        img.src = item.getAttribute('data-lightbox');
+        img.alt = item.getAttribute('data-lightbox-alt') || '';
+        if (!dialog.open) dialog.showModal();
+    }
+    document.addEventListener('click', function (event) {
+        var item = event.target.closest('[data-lightbox]');
+        if (item) {
+            lightboxItems = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox]'));
+            showLightbox(lightboxItems.indexOf(item));
+            return;
+        }
+        if (event.target.closest('[data-lightbox-prev]')) showLightbox(lightboxIndex - 1);
+        if (event.target.closest('[data-lightbox-next]')) showLightbox(lightboxIndex + 1);
+        if (event.target.id === 'lightbox') event.target.close(); // click on the backdrop
+    });
+    document.addEventListener('keydown', function (event) {
+        var dialog = document.getElementById('lightbox');
+        if (!dialog || !dialog.open) return;
+        if (event.key === 'ArrowLeft') showLightbox(lightboxIndex - 1);
+        if (event.key === 'ArrowRight') showLightbox(lightboxIndex + 1);
     });
 
     window.GT = { toast: showToast, openCanvas: openCanvas, closeCanvas: closeCanvas };

@@ -6,9 +6,37 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-11
+
+### Added
+- Buyer accounts: sign-up with email and password (terms consent, common-password check),
+  email verification, password reset by one-time link, "keep me signed in", and a My account
+  page (profile, language, password).
+- Google Sign-In (OpenID Connect with PKCE, ID token signature check), configured in
+  Settings → Sign-in, which shows the redirect URI to paste into Google.
+- Sign-in is required before booking: Book now → sign in or sign up → back to the event's
+  booking page (an empty placeholder until M2). The login page shows which event it is for.
+- Events: create, edit (details, texts, programme and places, images, page layout), publish,
+  archive, and delete drafts. Stored as `content/events/<slug>/event.md`.
+- Image uploads with re-encoding and phone/desktop/social size variants, served from `/media`.
+- Public event pages built from blocks: header image, key facts, about, packages placeholder,
+  programme, gallery with lightbox, video (loads on click), location with map and directions,
+  FAQ, organiser, cancellation policy, extra section. Sticky Book button on phones, booking
+  card on desktop, per-event accent colour, Greek and English content.
+- SEO: canonical links, Open Graph and Twitter tags, `schema.org/Event` JSON-LD, `sitemap.xml`,
+  `robots.txt`; add-to-calendar (`.ics` and Google Calendar).
+- Home page lists published events (upcoming, then past). `/terms` and `/privacy` pages from
+  `content/pages`.
+- Email sending through SMTP with templates in Greek and English, an email log and a test
+  button in Settings → Email.
+- Migration `0002_accounts_and_events`.
+
 ### Changed
 - Releases are published automatically when a `VERSION` change lands on `main` (a tag push
   still works too).
+- Form input is kept after a failed save that redirects, so nothing typed is lost.
+- Local development runs with `php -S localhost:8000 -t public public/index.php` so that URLs
+  with dots (images, `.ics`, `sitemap.xml`) reach the app.
 
 ## [0.1.0] - 2026-12-11
 

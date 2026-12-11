@@ -15,8 +15,14 @@ final class Request
         public readonly array $query = [],
         public readonly array $post = [],
         public readonly array $server = [],
+        public readonly array $cookies = [],
+        public readonly array $files = [],
     ) {
+        self::$current = $this;
     }
+
+    /** The request being handled, for helpers that build absolute URLs. */
+    public static ?self $current = null;
 
     public static function fromGlobals(): self
     {
@@ -32,7 +38,7 @@ final class Request
                 $method = $override;
             }
         }
-        return new self($method, self::normalise($path), $_GET, $_POST, $server);
+        return new self($method, self::normalise($path), $_GET, $_POST, $server, $_COOKIE, $_FILES);
     }
 
     /**
@@ -88,6 +94,18 @@ final class Request
         return ($this->server['HTTPS'] ?? '') === 'on'
             || ($this->server['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'
             || (int) ($this->server['SERVER_PORT'] ?? 0) === 443;
+    }
+
+    /** scheme://host of this request, e.g. https://tickets.example.com */
+    public function origin(): string
+    {
+        return ($this->isSecure() ? 'https' : 'http') . '://' . (string) ($this->server['HTTP_HOST'] ?? 'localhost');
+    }
+
+    public function cookie(string $name): ?string
+    {
+        $value = $this->cookies[$name] ?? null;
+        return is_string($value) ? $value : null;
     }
 
     public function wantsJson(): bool

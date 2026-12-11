@@ -31,7 +31,10 @@ gnozio-tickets/
 │   │   ├── Forms/              # FormDefinition, FormValidator, Conditions
 │   │   ├── Pricing/            # PricingEngine, Quote, LineItem, TierResolver
 │   │   ├── Payments/           # GatewayInterface, VivaGateway, PaymentService
-│   │   ├── Auth/               # GoogleOAuth, PasswordAuth
+│   │   ├── Auth/               # GoogleOAuth, Jwt, PasswordPolicy
+│   │   ├── Content/            # Yaml, FrontMatter, Markdown, Embed (own subsets, ADR 0007)
+│   │   ├── Mail/               # Mailer, SmtpTransport
+│   │   ├── Media/              # ImageService (re-encode + size variants)
 │   │   ├── Export/             # XlsxWriter, CsvWriter, exports
 │   │   ├── Pdf/                # minimal PDF writer for confirmations (phase 2: tickets)
 │   │   └── Update/             # ReleaseChecker, Updater, Backup
@@ -77,7 +80,8 @@ see [ADR 0002](adr/0002-sqlite-for-transactional-data.md).
 ```
 users            id, email (unique), name, phone, password_hash NULL, google_sub NULL,
                  role (superadmin|admin|staff|checkin|buyer), locale, email_verified_at,
-                 status, created_at, last_login_at
+                 status, created_at, last_login_at, terms_accepted_at
+user_tokens      id, user_id, type (verify|reset|remember), token_hash, expires_at, used_at, created_at
 events_index     id, slug, title, starts_at, ends_at, status, content_hash, updated_at
                  (cache of content/events for listing and joins; rebuildable)
 booking_drafts   id, user_id, event_id, answers_json, updated_at

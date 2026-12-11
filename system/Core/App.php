@@ -9,6 +9,9 @@ use App\Models\Setting;
 /** Handles one web request: setup, install check, routing, middleware, errors. */
 final class App
 {
+    /** Old form input as it was when this request started (see run()). */
+    private static mixed $oldBefore = null;
+
     public static function run(): void
     {
         $request = Request::fromGlobals();
@@ -22,7 +25,10 @@ final class App
         }
         self::securityHeaders($response);
         $response->send();
-        unset($_SESSION['_old']);
+        // Old input lives for one more request: the page after a redirect shows it, then it goes.
+        if (($_SESSION['_old'] ?? null) === self::$oldBefore) {
+            unset($_SESSION['_old']);
+        }
     }
 
     public static function handle(Request $request): Response
@@ -37,6 +43,7 @@ final class App
         }
 
         Session::start($request->isSecure());
+        self::$oldBefore = $_SESSION['_old'] ?? null;
         self::setLocale($request, $installed);
 
         if (!$installed && !str_starts_with($request->path, '/install')) {
@@ -46,6 +53,26 @@ final class App
             return self::notFound();
         }
 
+        $remember = $installed ? self::rememberedLogin($request) : null;
+        $response = self::dispatch($request);
+        if ($remember !== null) {
+            $response->withCookie(Auth::REMEMBER_COOKIE, $remember, time() + Auth::REMEMBER_DAYS * 86400);
+        }
+        return $response;
+    }
+
+    /** Sign in from a "remember me" cookie when there is no session; returns the rotated token. */
+    private static function rememberedLogin(Request $request): ?string
+    {
+        $token = $request->cookie(Auth::REMEMBER_COOKIE);
+        if ($token === null || $token === '' || Auth::check()) {
+            return null;
+        }
+        return Auth::loginWithRememberToken($token) ?? '';
+    }
+
+    private static function dispatch(Request $request): Response
+    {
         $router = new Router();
         require SYSTEM_PATH . '/routes.php';
 
@@ -80,7 +107,8 @@ final class App
                     break;
                 case 'guest':
                     if (Auth::check()) {
-                        return Response::redirect(Auth::isStaff(Auth::user()) ? '/admin' : '/');
+                        $next = \App\Controllers\Public\AuthController::safeNext($request->string('next'));
+                        return Response::redirect($next ?: (Auth::isStaff(Auth::user()) ? '/admin' : '/'));
                     }
                     break;
                 case 'auth':
@@ -167,8 +195,7 @@ final class App
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
-            'Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; "
-                . "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+            'Content-Security-Policy' => Csp::header(),
         ];
     }
 }

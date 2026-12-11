@@ -89,3 +89,83 @@ function now_utc(): string
 {
     return gmdate('Y-m-d\TH:i:s\Z');
 }
+
+/** Absolute URL for emails, Open Graph tags and redirects to other sites (app.url, else this request). */
+function absolute_url(string $path = '/'): string
+{
+    $base = rtrim((string) config('app.url', ''), '/');
+    if ($base === '') {
+        $base = (Request::$current?->origin() ?? 'http://localhost') . Request::basePath();
+    }
+    return $base . '/' . ltrim($path, '/');
+}
+
+/**
+ * Pick the current language from a translatable value: a plain string, or a map like
+ * ['el' => '...', 'en' => '...']. Falls back to the other language, then to ''.
+ */
+function tr(mixed $value): string
+{
+    if (is_array($value)) {
+        $locale = Lang::locale();
+        foreach (array_merge([$locale], array_keys(Lang::AVAILABLE)) as $code) {
+            if (isset($value[$code]) && is_scalar($value[$code]) && trim((string) $value[$code]) !== '') {
+                return (string) $value[$code];
+            }
+        }
+        return '';
+    }
+    return is_scalar($value) ? (string) $value : '';
+}
+
+/** Format integer cents as money in the current language, e.g. 9500 EUR → "95 €" / "€95". */
+function money(int $cents, string $currency = 'EUR'): string
+{
+    $amount = $cents / 100;
+    $decimals = $cents % 100 === 0 ? 0 : 2;
+    $symbol = ['EUR' => '€', 'USD' => '$', 'GBP' => '£'][$currency] ?? $currency;
+    if (Lang::locale() === 'el') {
+        return number_format($amount, $decimals, ',', '.') . ' ' . $symbol;
+    }
+    return $symbol . number_format($amount, $decimals, '.', ',');
+}
+
+/** A UTC time as a DateTimeImmutable in the given (or installation) timezone. */
+function local_time(string $utc, ?string $tz = null): DateTimeImmutable
+{
+    $tz = new DateTimeZone($tz ?: (string) config('app.timezone', 'Europe/Athens'));
+    return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone($tz);
+}
+
+/** "20 June 2027" / "20 Ιουνίου 2027" (month names from the language files, no intl needed). */
+function format_day(DateTimeImmutable $date, bool $weekday = false, bool $year = true): string
+{
+    $months = explode(',', t('date.months'));
+    $text = $date->format('j') . ' ' . ($months[(int) $date->format('n') - 1] ?? $date->format('F')) . ($year ? ' ' . $date->format('Y') : '');
+    if ($weekday) {
+        $days = explode(',', t('date.weekdays'));
+        $text = ($days[(int) $date->format('w')] ?? $date->format('l')) . ' ' . $text;
+    }
+    return $text;
+}
+
+/** Human date range of an event: "20–25 June 2027", "28 June – 2 July 2027", "20 June 2027, 18:00". */
+function format_date_range(?string $startUtc, ?string $endUtc, ?string $tz = null): string
+{
+    if (!$startUtc) {
+        return '';
+    }
+    $start = local_time($startUtc, $tz);
+    $end = $endUtc ? local_time($endUtc, $tz) : null;
+    if ($end === null || $start->format('Y-m-d') === $end->format('Y-m-d')) {
+        $time = $start->format('H:i') !== '00:00' ? ', ' . $start->format('H:i') . ($end && $end > $start ? '–' . $end->format('H:i') : '') : '';
+        return format_day($start) . $time;
+    }
+    if ($start->format('Y-m') === $end->format('Y-m')) {
+        return $start->format('j') . '–' . format_day($end);
+    }
+    if ($start->format('Y') === $end->format('Y')) {
+        return format_day($start, false, false) . ' – ' . format_day($end);
+    }
+    return format_day($start) . ' – ' . format_day($end);
+}

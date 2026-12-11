@@ -14,7 +14,7 @@ use App\Models\Setting;
 /** Settings with tabs. Each tab has a view in Views/admin/settings/ and a field list here. */
 final class SettingsController
 {
-    public const TABS = ['general', 'email', 'system'];
+    public const TABS = ['general', 'email', 'signin', 'system'];
 
     /** Editable fields per tab: setting key => input name. */
     private const FIELDS = [
@@ -31,6 +31,10 @@ final class SettingsController
             'mail.smtp_encryption' => 'smtp_encryption',
             'mail.smtp_username' => 'smtp_username',
             'mail.smtp_password' => 'smtp_password',
+        ],
+        'signin' => [
+            'google.client_id' => 'google_client_id',
+            'google.client_secret' => 'google_client_secret',
         ],
     ];
 
@@ -63,6 +67,9 @@ final class SettingsController
         if ($tab === 'email' && $values['mail.smtp_password'] === '') {
             unset($values['mail.smtp_password']);
         }
+        if ($tab === 'signin' && $values['google.client_secret'] === '' && $values['google.client_id'] !== '') {
+            unset($values['google.client_secret']);
+        }
 
         $errors = $this->validate($tab, $values);
         if ($errors) {
@@ -81,6 +88,15 @@ final class SettingsController
         }
         flash('success', t('settings.saved'));
         return Response::redirect('/admin/settings?tab=' . $tab);
+    }
+
+    /** Send a test email to the signed-in admin with the saved SMTP settings. */
+    public function testEmail(Request $request): Response
+    {
+        $user = Auth::user();
+        $ok = \App\Services\Mail\Mailer::send($user['email'], 'test', [], $user['locale']);
+        flash($ok ? 'success' : 'error', $ok ? t('settings.test_sent', ['email' => $user['email']]) : t('settings.test_failed'));
+        return Response::redirect('/admin/settings?tab=email');
     }
 
     /** @return array<string,string> input name => translation key */
@@ -108,6 +124,9 @@ final class SettingsController
             if (!in_array($v['mail.smtp_encryption'], ['', 'tls', 'ssl'], true)) {
                 $errors['smtp_encryption'] = 'validation.required';
             }
+        }
+        if ($tab === 'signin' && $v['google.client_id'] !== '' && !str_ends_with($v['google.client_id'], '.apps.googleusercontent.com')) {
+            $errors['google_client_id'] = 'settings.google_client_id_invalid';
         }
         return $errors;
     }

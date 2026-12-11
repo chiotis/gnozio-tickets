@@ -59,3 +59,21 @@ the DB, rotated on use).
 
 Created by an admin (invite email with set-password link). Optional TOTP two-factor for staff
 (phase 3). Every staff action that changes a booking is written to `audit_log`.
+
+## 7. Implementation notes (M1)
+
+- Routes: `/login`, `/register`, `/verify-email/<token>`, `/forgot-password`,
+  `/reset-password/<token>`, `/auth/google`, `/auth/google/callback`, `/account`.
+- Tokens (`user_tokens`): only the SHA-256 is stored. Verify links last 24 h; reset links 1 h and
+  single use; "remember me" cookies (`gt_remember`) 30 days, rotated on use, all removed on
+  sign-out and on a password reset. At most 3 verify or reset emails per account per hour.
+- A password reset also confirms the email address (the link proved it).
+- The forgot-password form answers the same whether or not the email has an account.
+- Google: matched by `google_sub`; otherwise linked to the account with the same email only when
+  Google says `email_verified`; an unverified existing account loses its password when linked
+  (ADR 0007). A signed-in buyer can connect Google from My account. Disconnecting Google comes
+  later.
+- Settings → Sign-in shows the redirect URI (`<app.url>/auth/google/callback`) to paste into
+  Google Cloud Console; the button appears only when Client ID and secret are saved.
+- Sign-up stores `terms_accepted_at`. Booking routes use the `auth` middleware, which sends the
+  buyer to `/login?next=<path>`; after password, Google or sign-up they land back on `next`.
