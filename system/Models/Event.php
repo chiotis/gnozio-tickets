@@ -351,6 +351,54 @@ final class Event
         return null;
     }
 
+    /**
+     * Copy an event as a new draft: its page, images and current booking form (not its form
+     * history, bookings or codes). Returns the new slug: "<slug>-copy", "<slug>-copy-2", ...
+     */
+    public static function duplicate(string $slug, array $titleSuffix): string
+    {
+        $event = self::find($slug);
+        if ($event === null) {
+            throw new \InvalidArgumentException('Unknown event');
+        }
+        $base = substr($slug, 0, 70) . '-copy';
+        $new = $base;
+        for ($n = 2; is_dir(self::dir($new)); $n++) {
+            $new = $base . '-' . $n;
+        }
+        $event['slug'] = $new;
+        $event['status'] = 'draft';
+        foreach (['el', 'en'] as $lang) {
+            if (trim((string) ($event['title'][$lang] ?? '')) !== '') {
+                $event['title'][$lang] .= ' ' . ($titleSuffix[$lang] ?? '');
+            }
+        }
+        if (is_dir(self::uploadsDir($slug))) {
+            self::copyDir(self::uploadsDir($slug), self::uploadsDir($new));
+        }
+        self::save($event);
+        $form = EventForm::yaml($slug);
+        if ($form !== null) {
+            try {
+                EventForm::save($new, $form);
+            } catch (\App\Services\Forms\FormException) {
+                // a broken form is copied as is, to be fixed in the copy
+                file_put_contents(EventForm::path($new), $form, LOCK_EX);
+            }
+        }
+        return $new;
+    }
+
+    private static function copyDir(string $from, string $to): void
+    {
+        is_dir($to) || mkdir($to, 0775, true);
+        $items = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($from, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST);
+        foreach ($items as $item) {
+            $target = $to . '/' . substr($item->getPathname(), strlen($from) + 1);
+            $item->isDir() ? (is_dir($target) || mkdir($target, 0775, true)) : copy($item->getPathname(), $target);
+        }
+    }
+
     private static function removeDir(string $dir): void
     {
         $items = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);

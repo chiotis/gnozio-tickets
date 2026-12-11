@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
+### Added
+- Visual booking form builder (Events → Booking form): steps and blocks you can drag into
+  order, and a side panel to edit packages and their date prices, deposits, sale windows and
+  offers, room types with extra charges, free or paid extras, attendee fields, conditions
+  ("show only when…") and availability limits, with the live preview next to it. Prices are
+  typed in euros. The YAML editor stays available as "YAML (advanced)".
+- Form templates: Simple registration, Conference, Festival with accommodation.
+- Duplicate an event (with its images and booking form) as a new draft.
+
 ## [1.0.2] - 2026-12-11
 
 ### Added

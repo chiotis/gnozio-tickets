@@ -3,6 +3,7 @@
 App\Core\View::share('meta', ['scripts' => ['conditions.js', 'booking.js', 'form-editor.js'], 'accent' => $event['accent']]);
 $now = local_time(now_utc(), $event['timezone'])->format('Y-m-d\TH:i');
 ?>
+<?php include __DIR__ . "/_form-modes.php"; ?>
 <div class="grid gap-6 xl:grid-cols-2" data-form-editor data-preview-url="<?= e(url('/admin/events/' . $event['slug'] . '/form/preview')) ?>">
     <form method="post" action="<?= e(url('/admin/events/' . $event['slug'] . '/form')) ?>" class="space-y-4" data-form-source>
         <?= csrf_field() ?>

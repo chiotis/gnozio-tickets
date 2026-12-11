@@ -1,0 +1,105 @@
+# Template: conference. Ticket types with an early-bird price, paid workshop, free dinner.
+# Prices are in cents (12000 = 120.00). Full reference: docs/BOOKING_FORM.md
+version: 1
+currency: EUR
+timezone: Europe/Athens
+settings: { autosave_draft: true, hold_minutes: 30 }
+quotas: { workshop: 40 }
+steps:
+  - id: ticket
+    title: { el: "Εισιτήριο", en: "Ticket" }
+    blocks:
+      - type: package_select
+        id: package
+        label: { el: "Τύπος εισιτηρίου", en: "Ticket type" }
+        options:
+          - id: standard
+            label: { el: "Κανονικό", en: "Standard" }
+            includes:
+              - { el: "Όλες οι ομιλίες", en: "All talks" }
+              - { el: "Καφές και γεύμα", en: "Coffee and lunch" }
+            price_per: person
+            tiers:
+              - { label: "Early Bird", price: 12000, until: "2027-03-31" }
+              - { price: 15000 }
+            payment: { full: true }
+          - id: student
+            label: { el: "Φοιτητικό", en: "Student" }
+            includes:
+              - { el: "Όλες οι ομιλίες", en: "All talks" }
+            price_per: person
+            tiers:
+              - { price: 6000 }
+            payment: { full: true }
+          - id: vip
+            label: { el: "VIP", en: "VIP" }
+            badge: { el: "Περιορισμένα", en: "Limited" }
+            includes:
+              - { el: "Όλες οι ομιλίες", en: "All talks" }
+              - { el: "Θέση στις πρώτες σειρές", en: "Front-row seat" }
+              - { el: "Δείπνο με τους ομιλητές", en: "Dinner with the speakers" }
+            price_per: person
+            tiers:
+              - { price: 30000 }
+            payment: { full: true }
+      - type: number
+        id: quantity
+        label: { el: "Αριθμός ατόμων", en: "Number of people" }
+        required: true
+        default: 1
+        validation: { min: 1, max: 10 }
+
+  - id: people
+    title: { el: "Συμμετέχοντες", en: "Attendees" }
+    blocks:
+      - type: attendees
+        id: attendees
+        count_from: [quantity]
+        prefill_first_from_account: true
+        fields:
+          - { type: text, id: full_name, label: { el: "Ονοματεπώνυμο", en: "Full name" }, required: true }
+          - { type: email, id: email, label: "Email", required: true }
+          - { type: text, id: company, label: { el: "Εταιρεία / φορέας", en: "Company / organisation" } }
+          - { type: text, id: job_title, label: { el: "Θέση", en: "Job title" } }
+          - type: select
+            id: diet
+            label: { el: "Διατροφή", en: "Dietary needs" }
+            options:
+              - { id: none, label: { el: "Καμία προτίμηση", en: "No preference" } }
+              - { id: vegetarian, label: { el: "Χορτοφαγική", en: "Vegetarian" } }
+              - { id: vegan, label: { el: "Vegan", en: "Vegan" } }
+              - { id: gluten_free, label: { el: "Χωρίς γλουτένη", en: "Gluten-free" } }
+
+  - id: extras
+    title: { el: "Επιπλέον", en: "Extras" }
+    blocks:
+      - type: addon
+        id: workshop
+        label: { el: "Workshop την προηγούμενη μέρα", en: "Workshop the day before" }
+        price: 4500
+        per: person
+        input: yes_no
+        required: true
+        quota: workshop
+      - type: addon
+        id: dinner
+        label: { el: "Δείπνο γνωριμίας", en: "Networking dinner" }
+        price: 0
+        per: person
+        input: yes_no
+        required: true
+
+  - id: review
+    title: { el: "Ολοκλήρωση", en: "Review" }
+    blocks:
+      - type: discount_code
+        id: code
+        label: { el: "Κωδικός έκπτωσης", en: "Discount code" }
+      - type: payment_option
+        id: payment_option
+      - type: summary
+        id: summary
+      - type: terms
+        id: terms
+        label: { el: "Αποδέχομαι τους όρους συμμετοχής", en: "I accept the booking terms" }
+        required: true

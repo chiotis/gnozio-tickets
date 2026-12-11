@@ -11,7 +11,8 @@ definition drives three things:
 
 The definition is stored as YAML in `content/events/<slug>/form.yaml` (human-readable, diffable,
 versioned with the event) and edited in the admin (Events → Booking form) as YAML with a live
-preview that can be shown "as on" any date; the visual builder (M6) will write the same YAML.
+preview that can be shown "as on" any date. Since v1.1.0 the default editor is the **visual
+builder** (§9), which writes the same YAML; the YAML editor stays as the advanced view.
 Every saved version is also kept as `forms/<hash>.yaml`, and every booking stores the **form
 version hash** it was made with, so later edits never change old bookings.
 
@@ -291,3 +292,38 @@ Booker / discount code (−5 per booking, stackable with the Love Offer), paymen
 | 3-Day Love Offer, 14/2/27, code ANNA | 2×375 − 50 − 5 | 695 | 300 or 695 |
 | 5-Day, quad, booked 5/5/27, 2 of 4 take bootcamp, full | 4×595 + 2×40 | 2,460 | 2,460 |
 | Love Offer package on 15/2/27 | Not shown; server rejects | n/a | n/a |
+
+## 9. Visual builder (M6, ADR 0013)
+
+Events → Booking form opens the visual builder; "YAML (advanced)" switches to the text editor.
+Both save `form.yaml` through the same validation, and both have the live preview "as on" a date.
+
+- **Outline**: the steps as cards, each with its blocks. Steps and blocks are reordered by
+  dragging (desktop) or with ↑ ↓ (phone); blocks can be dragged into another step. A block
+  with problems is highlighted, and the server's messages (with their paths) are listed on top.
+- **Panel** (off-canvas): edits one step, block or the form settings in place. Controls:
+  - packages: id, label, badge, price per person/booking, date tiers (or the same tiers as
+    another package), includes/excludes, full payment and fixed deposit, sale window, pin on
+    top, availability limit, nights, fixed offer discount, allowed choices (`restrict`);
+  - rooms (`occupancy_select`): persons, extra charge (per booking/person/night/person-night),
+    availability limit and how it counts, extra questions shown with the choice;
+  - priced choices and extras: price (0 = free), per person/booking, Yes/No, checkbox or
+    quantity, required, availability limit;
+  - attendees: which fields set the number of cards, min/max, prefill, the card's fields;
+  - plain fields: type, label, help, required, sensitive, choices, min/max, minimum age, Excel
+    column name;
+  - every block and step: "when to show it" (always, one of, not one of, answered, or a JSON
+    condition for `all`/`any`/`not`);
+  - form settings: currency, timezone, event capacity (`max_persons`), hold minutes, autosave,
+    named availability limits (`quotas`; renaming or removing one updates what uses it).
+- **Money** is typed in euros (`95` or `95,50`) and stored as cents. Labels have EL and EN
+  inputs; equal values on a field that had one plain string stay one plain string.
+- **Templates** (`system/Services/Forms/templates/`): Simple registration, Conference,
+  Festival with accommodation. "Use template" replaces the form in the builder; nothing is
+  saved until Save.
+- Saving from the builder rewrites the YAML in a canonical layout (small maps on one line);
+  comments are not kept. Keys the builder has no control for are carried through unchanged.
+
+**Duplicate event** (event page header): copies the event page, its images and its current
+booking form as a new draft `<slug>-copy` (then `-copy-2`, ...), with "(copy)" added to the
+title. Bookings, form history and discount codes are not copied.

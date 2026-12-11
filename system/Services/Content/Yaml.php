@@ -359,12 +359,17 @@ final class Yaml
 
     // ---------------------------------------------------------------- dump
 
-    public static function dump(mixed $value): string
+    /**
+     * Write YAML. With $compact, small maps and lists (scalars, or one level of nesting, that fit on
+     * one line) are written in flow style, e.g. "{ price: 9500, until: \"2026-12-31\" }", so a
+     * generated form reads like a hand-written one.
+     */
+    public static function dump(mixed $value, bool $compact = false): string
     {
-        return self::dumpNode($value, 0);
+        return self::dumpNode($value, 0, $compact);
     }
 
-    private static function dumpNode(mixed $value, int $indent): string
+    private static function dumpNode(mixed $value, int $indent, bool $compact = false): string
     {
         $pad = str_repeat(' ', $indent);
         if (!is_array($value)) {
@@ -376,12 +381,14 @@ final class Yaml
         $out = '';
         if (array_is_list($value)) {
             foreach ($value as $item) {
-                if (is_array($item) && $item !== [] && !array_is_list($item)) {
+                if ($compact && ($flow = self::flow1($item, $indent + 2)) !== null) {
+                    $out .= $pad . '- ' . $flow . "\n";
+                } elseif (is_array($item) && $item !== [] && !array_is_list($item)) {
                     // "- first: x" then the other keys aligned under "first"
-                    $body = self::dumpNode($item, $indent + 2);
+                    $body = self::dumpNode($item, $indent + 2, $compact);
                     $out .= $pad . '- ' . substr($body, $indent + 2);
                 } elseif (is_array($item) && $item !== []) {
-                    $out .= $pad . "-\n" . self::dumpNode($item, $indent + 2);
+                    $out .= $pad . "-\n" . self::dumpNode($item, $indent + 2, $compact);
                 } else {
                     $out .= $pad . '- ' . self::inline($item, $indent + 2) . "\n";
                 }
@@ -390,13 +397,54 @@ final class Yaml
         }
         foreach ($value as $key => $item) {
             $k = self::dumpKey((string) $key);
-            if (is_array($item) && $item !== []) {
-                $out .= $pad . $k . ":\n" . self::dumpNode($item, $indent + 2);
+            if ($compact && is_array($item) && ($flow = self::flow1($item, $indent + strlen($k) + 2)) !== null) {
+                $out .= $pad . $k . ': ' . $flow . "\n";
+            } elseif (is_array($item) && $item !== []) {
+                $out .= $pad . $k . ":\n" . self::dumpNode($item, $indent + 2, $compact);
             } else {
                 $out .= $pad . $k . ': ' . self::inline($item, $indent + 2) . "\n";
             }
         }
         return $out;
+    }
+
+    /** Flow style for a small non-empty array, or null when it does not fit on one line. */
+    private static function flow1(mixed $value, int $column): ?string
+    {
+        if (!is_array($value) || $value === []) {
+            return null;
+        }
+        $text = self::flowNode($value, 0);
+        return $text !== null && $column + mb_strlen($text) <= 110 ? $text : null;
+    }
+
+    private static function flowNode(mixed $value, int $depth): ?string
+    {
+        if (!is_array($value)) {
+            if (is_string($value)) {
+                if (str_contains($value, "\n") || str_contains($value, "\r")) {
+                    return null;
+                }
+                return preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $value) && self::plain($value) === $value
+                    && !preg_match('/^(yes|no|on|off|y|n)$/i', $value) ? $value : self::doubleQuote($value);
+            }
+            return self::dumpScalar($value, 0);
+        }
+        if ($value === []) {
+            return '[]';
+        }
+        if ($depth >= 2) {
+            return null;
+        }
+        $parts = [];
+        foreach ($value as $key => $item) {
+            $text = self::flowNode($item, $depth + 1);
+            if ($text === null) {
+                return null;
+            }
+            $parts[] = array_is_list($value) ? $text : self::dumpKey((string) $key) . ': ' . $text;
+        }
+        return array_is_list($value) ? '[' . implode(', ', $parts) . ']' : '{ ' . implode(', ', $parts) . ' }';
     }
 
     private static function inline(mixed $value, int $indent): string

@@ -1,0 +1,131 @@
+# Template: festival with accommodation. A pass without a room, a pass with nights and a room
+# choice, a deposit option, per-person extras. Prices are in cents (9500 = 95.00).
+# Full reference: docs/BOOKING_FORM.md
+version: 1
+currency: EUR
+timezone: Europe/Athens
+settings: { autosave_draft: true, hold_minutes: 30 }
+steps:
+  - id: package
+    title: { el: "Πακέτο", en: "Package" }
+    blocks:
+      - type: package_select
+        id: package
+        label: { el: "Διάλεξε πακέτο", en: "Choose your package" }
+        options:
+          - id: pass
+            label: { el: "Festival Pass", en: "Festival Pass" }
+            includes:
+              - { el: "Workshops, παραστάσεις και πάρτι", en: "Workshops, shows and parties" }
+            price_per: person
+            tiers:
+              - { label: "Early Bird", price: 9500, until: "2027-03-31" }
+              - { price: 12000 }
+            payment: { full: true }
+          - id: stay
+            label: { el: "Pass + διαμονή", en: "Pass + accommodation" }
+            badge: { el: "Δημοφιλές", en: "Popular" }
+            includes:
+              - { el: "Festival Pass", en: "Festival Pass" }
+              - { el: "3 νύχτες με πρωινό", en: "3 nights with breakfast" }
+            nights: 3
+            price_per: person
+            tiers:
+              - { label: "Early Bird", price: 36000, until: "2027-03-31" }
+              - { price: 39500 }
+            payment: { full: true, deposit: { amount: 15000, per: person } }
+      - type: number
+        id: quantity
+        label: { el: "Αριθμός ατόμων", en: "Number of people" }
+        visible_if: { field: package, eq: pass }
+        required: true
+        default: 1
+        validation: { min: 1, max: 10 }
+
+  - id: room
+    title: { el: "Δωμάτιο", en: "Room" }
+    visible_if: { field: package, eq: stay }
+    blocks:
+      - type: occupancy_select
+        id: occupancy
+        label: { el: "Τύπος δωματίου", en: "Room type" }
+        required: true
+        options:
+          - id: single
+            label: { el: "Μονόκλινο", en: "Single room" }
+            persons: 1
+            surcharge: { amount: 2500, per: person_night }
+          - id: shared_one
+            label: { el: "1 άτομο σε κοινόχρηστο δωμάτιο", en: "1 person in a shared room" }
+            persons: 1
+            fields:
+              - type: text
+                id: roommate
+                label: { el: "Με ποιον θα ήθελες να μείνεις;", en: "Who would you like to share with?" }
+          - id: double
+            label: { el: "2 άτομα σε δίκλινο", en: "2 people in a double" }
+            persons: 2
+            fields:
+              - type: radio
+                id: bed
+                label: { el: "Προτίμηση κρεβατιού", en: "Bed preference" }
+                required: true
+                options:
+                  - { id: double_bed, label: { el: "Διπλό κρεβάτι", en: "Double bed" } }
+                  - { id: twins, label: { el: "Δύο μονά", en: "Two singles" } }
+                  - { id: any, label: { el: "Αδιάφορο", en: "No preference" } }
+          - id: triple
+            label: { el: "3 άτομα σε τρίκλινο", en: "3 people in a triple" }
+            persons: 3
+
+  - id: people
+    title: { el: "Συμμετέχοντες", en: "Attendees" }
+    blocks:
+      - type: attendees
+        id: attendees
+        count_from: [occupancy, quantity]
+        prefill_first_from_account: true
+        fields:
+          - { type: text, id: full_name, label: { el: "Ονοματεπώνυμο", en: "Full name" }, required: true }
+          - { type: id_document, id: id_document, label: { el: "Αρ. ταυτότητας ή διαβατηρίου", en: "ID card or passport number" }, required: true, sensitive: true }
+          - { type: date, id: birth_date, label: { el: "Ημερομηνία γέννησης", en: "Date of birth" }, required: true }
+          - { type: email, id: email, label: "Email", required: true }
+          - { type: phone, id: phone, label: { el: "Κινητό", en: "Mobile" }, required: true }
+
+  - id: extras
+    title: { el: "Επιπλέον", en: "Extras" }
+    blocks:
+      - type: addon
+        id: bootcamp
+        label: { el: "Bootcamp με guest δάσκαλο", en: "Bootcamp with a guest instructor" }
+        price: 4000
+        per: person
+        input: yes_no
+        required: true
+      - type: addon
+        id: welcome_drink
+        label: { el: "Welcome drink", en: "Welcome drink" }
+        price: 0
+        per: person
+        input: yes_no
+        required: true
+
+  - id: review
+    title: { el: "Ολοκλήρωση", en: "Review" }
+    blocks:
+      - type: discount_code
+        id: code
+        label: { el: "Κωδικός έκπτωσης", en: "Discount code" }
+      - type: payment_option
+        id: payment_option
+      - type: info
+        id: deposit_notice
+        style: notice
+        visible_if: { field: payment_option, eq: deposit }
+        text: { el: "Αν ακυρώσεις έως τις 31 Μαρτίου, η προκαταβολή επιστρέφεται.", en: "If you cancel by 31 March, the deposit is refunded." }
+      - type: summary
+        id: summary
+      - type: terms
+        id: terms
+        label: { el: "Αποδέχομαι τους όρους συμμετοχής", en: "I accept the booking terms" }
+        required: true

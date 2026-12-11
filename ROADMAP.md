@@ -78,6 +78,10 @@ Brought forward so test installations follow development with one click (ADR 000
 ### M6 Visual form builder (`v1.1.0`)
 - Drag-and-drop builder over the same YAML; templates ("Festival with accommodation",
   "Conference", "Simple registration"); duplicate event with its form.
+- ✅ A vendor builds the first client's form (packages with date tiers, rooms with surcharges,
+  free and paid extras, deposits, attendee fields, availability limits) without touching YAML.
+- Done in v1.1.0 (ADR 0013): the builder edits the parsed YAML as JSON and the server writes it
+  back; keys it has no control for are kept; the YAML editor stays as the advanced view.
 
 ### Fast track for the first client
 If bookings must open before M5 (see OPEN_QUESTIONS L1): ship M0–M3 with a minimal M4 (table,
