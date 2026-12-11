@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\Admin\EventsController;
 use App\Core\Database;
 use App\Models\Event;
+use App\Models\EventForm;
 use App\Models\User;
 use App\Services\Media\ImageException;
 use App\Services\Media\ImageService;
@@ -238,4 +239,24 @@ test('admin: image roles and deletion', function () {
     assert_same(null, $event['hero']['image']);
     assert_same(1, count($event['images']));
     assert_false(is_file(Event::uploadsDir('island-fest') . '/' . $b));
+});
+
+test('events: booking issues tell staff every reason bookings are not open', function () {
+    installed_app();
+    $e = sample_event(['status' => 'draft', 'booking_opens_at' => '2099-01-01T00:00:00Z']);
+    $keys = array_column(Event::bookingIssues($e), 'key');
+    assert_same(['events.issue.draft', 'events.issue.no_form', 'events.issue.not_yet'], $keys);
+
+    $e['status'] = 'published';
+    $e['booking_opens_at'] = null;
+    assert_same(['events.issue.no_form'], array_column(Event::bookingIssues($e), 'key'));
+
+    EventForm::save('island-fest', EventForm::starter());
+    assert_same([], Event::bookingIssues($e));
+    file_put_contents(EventForm::path('island-fest'), "version: 1\nsteps: nope\n");
+    assert_same(['events.issue.broken_form'], array_column(Event::bookingIssues($e), 'key'));
+
+    $e['booking_closes_at'] = '2000-01-01T00:00:00Z';
+    EventForm::save('island-fest', EventForm::starter());
+    assert_same(['events.issue.closed'], array_column(Event::bookingIssues($e), 'key'));
 });

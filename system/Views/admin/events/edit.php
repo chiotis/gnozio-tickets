@@ -7,6 +7,19 @@ $tabs = App\Controllers\Admin\EventsController::TABS;
         <?= View::render('admin/events/_badge', ['status' => $event['status']]) ?>
         <a href="<?= e(url('/e/' . $event['slug'])) ?>" target="_blank" class="text-sm font-medium text-gray-600 underline hover:text-gray-900"><?= e($event['status'] === 'draft' ? t('events.preview') : t('events.view_page')) ?> ↗</a>
     </div>
+    <?php $issues = App\Models\Event::bookingIssues($event); ?>
+    <?php if ($issues): ?>
+        <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+            <p class="font-semibold"><?= e(t('events.issue.heading')) ?></p>
+            <ul class="mt-1 list-disc space-y-0.5 pl-5">
+                <?php foreach ($issues as $issue): ?>
+                    <li><?= e(t($issue['key'], $issue['params'])) ?></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php else: ?>
+        <div class="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm text-green-900" role="status"><?= e(t('events.issue.none')) ?></div>
+    <?php endif; ?>
     <div class="mb-6 overflow-x-auto border-b border-gray-200">
         <nav class="-mb-px flex gap-6">
             <?php foreach ($tabs as $name): ?>

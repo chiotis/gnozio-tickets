@@ -262,6 +262,39 @@ final class Event
     }
 
     /**
+     * Every reason a buyer cannot book right now, for the admin banner: status, a missing or
+     * broken booking form, and the booking window. Empty when bookings are open.
+     * @return list<array{key: string, params: array<string,string>}>
+     */
+    public static function bookingIssues(array $event, ?string $now = null): array
+    {
+        $issues = [];
+        if ($event['status'] !== 'published') {
+            $issues[] = ['key' => 'events.issue.' . ($event['status'] === 'archived' ? 'archived' : 'draft'), 'params' => []];
+        }
+        if (EventForm::yaml($event['slug']) === null) {
+            $issues[] = ['key' => 'events.issue.no_form', 'params' => []];
+        } elseif (EventForm::tryLoad($event['slug']) === null) {
+            $issues[] = ['key' => 'events.issue.broken_form', 'params' => []];
+        }
+        $state = self::bookingState(['status' => 'published'] + $event, $now);
+        if ($state === 'not_yet') {
+            $date = local_time((string) $event['booking_opens_at'], $event['timezone']);
+            $issues[] = ['key' => 'events.issue.not_yet', 'params' => ['date' => format_day($date) . ' ' . $date->format('H:i')]];
+        } elseif ($state === 'closed') {
+            $issues[] = ['key' => 'events.issue.closed', 'params' => []];
+        }
+        return $issues;
+    }
+
+    /** bookingState() for the public page: 'not_ready' when the dates allow booking but there is no usable form. */
+    public static function publicBookingState(array $event): string
+    {
+        $state = self::bookingState($event);
+        return $state === 'open' && EventForm::tryLoad($event['slug']) === null ? 'not_ready' : $state;
+    }
+
+    /**
      * The About text in the current language. The body may hold one section per language,
      * each starting with a "<!-- lang:el -->" / "<!-- lang:en -->" line; without markers
      * the whole body is used for every language.
