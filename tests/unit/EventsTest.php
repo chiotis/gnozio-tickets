@@ -178,6 +178,16 @@ test('admin: create, edit details, programme and blocks', function () {
     assert_same(['Arrival', 'Party'], array_map(fn ($i) => $i['title']['en'], $event['schedule']));
     assert_same('Where?', $event['faq'][0]['q']['en']);
 
+    // Rows moved up/down in the browser keep their names, so they are posted out of key order.
+    post('/admin/events/winter-fest/program', ['faq' => [
+        '1' => ['q' => ['el' => 'Β', 'en' => 'Second'], 'a' => ['el' => '', 'en' => 'b']],
+        'n17' => ['q' => ['el' => 'Γ', 'en' => 'New'], 'a' => ['el' => '', 'en' => 'c']],
+        '0' => ['q' => ['el' => 'Α', 'en' => 'First'], 'a' => ['el' => '', 'en' => 'a']],
+    ]]);
+    assert_same(['Second', 'New', 'First'], array_map(fn ($i) => $i['q']['en'], Event::find('winter-fest')['faq']), 'the posted order is kept');
+    $page = http('GET', '/admin/events/winter-fest', [], ['tab' => 'program']);
+    assert_contains('data-repeater-move="up"', $page->body, 'FAQ rows can be moved');
+
     $order = array_combine(Event::BLOCKS, range(1, count(Event::BLOCKS)));
     $order['faq'] = 0;
     post('/admin/events/winter-fest/blocks', ['order' => $order, 'enabled' => ['faq' => '1', 'about' => '1']]);

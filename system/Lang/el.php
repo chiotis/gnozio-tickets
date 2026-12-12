@@ -97,6 +97,8 @@ return [
 
     'app.add' => 'Προσθήκη',
     'app.remove' => 'Αφαίρεση',
+    'app.move_up' => 'Μετακίνηση πάνω',
+    'app.move_down' => 'Μετακίνηση κάτω',
     'app.edit' => 'Επεξεργασία',
     'app.cancel' => 'Ακύρωση',
     'app.filter' => 'Φίλτρα',
@@ -193,6 +195,7 @@ return [
     'event.price' => 'Τιμή',
     'event.from_price' => 'από :price',
     'event.add_calendar' => 'Προσθήκη στο ημερολόγιο',
+    'event.book_package' => 'Κράτηση με αυτό το πακέτο',
     'event.book_now' => 'Κράτηση',
     'event.opens_on' => 'Οι κρατήσεις ανοίγουν στις :date',
     'event.closes_on' => 'Οι κρατήσεις κλείνουν στις :date',
