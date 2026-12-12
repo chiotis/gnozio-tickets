@@ -5,7 +5,7 @@
  * - data-toggle="<id>": show/hide an element (filter panels).
  * - form[data-confirm]: ask before submitting (deletes).
  * - form[data-busy="<text>"]: after submit, disable its buttons and show <text> (long actions).
- * - data-repeater: add/remove rows from a <template> whose names hold __INDEX__.
+ * - data-repeater: add/remove/move rows; new rows come from a <template> whose names hold __INDEX__.
  * - data-embed: replace a placeholder with an iframe on click (videos load only on demand).
  * - data-lightbox: open gallery images in a <dialog id="lightbox">.
  * - data-poll-status="<url>": while a payment is being confirmed, ask <url> every few seconds and
@@ -157,6 +157,17 @@
         var remove = event.target.closest('[data-repeater-remove]');
         if (remove) {
             remove.closest('[data-repeater-row]').remove();
+            return;
+        }
+        // Moving rows is enough: PHP keeps the posted order and the server re-indexes the rows.
+        var move = event.target.closest('[data-repeater-move]');
+        if (move) {
+            var current = move.closest('[data-repeater-row]');
+            var up = move.getAttribute('data-repeater-move') === 'up';
+            var other = up ? current.previousElementSibling : current.nextElementSibling;
+            if (!other) return;
+            current.parentNode.insertBefore(current, up ? other : other.nextElementSibling);
+            move.focus();
         }
     });
 

@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-12
+
+### Added
+- Event page: while booking is open, each package card opens the booking form with that
+  package already chosen (`/e/<slug>/book?package=<id>`), next to the existing Book now button.
+- Events → Programme: FAQ and location rows can be moved up and down (the schedule stays
+  sorted by date and time).
+
 ## [1.4.0] - 2026-12-12
 
 ### Added

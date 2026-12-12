@@ -130,3 +130,23 @@ test('language: a new installation starts in English', function () {
     assert_contains('<html lang="en"', $page->body);
     assert_contains('<option value="en" selected', $page->body);
 });
+
+test('event page: a package card opens the booking form with that package chosen', function () {
+    guest_setup();
+    $page = http('GET', '/e/island-fest', [], ['lang' => 'en']);
+    assert_contains('href="/e/island-fest/book?package=five_day"', $page->body);
+    assert_contains('Book this package', $page->body);
+    $form = http('GET', '/e/island-fest/book', [], ['package' => 'five_day']);
+    assert_true((bool) preg_match('/<input[^>]*value="five_day"[^>]*checked|<input[^>]*checked[^>]*value="five_day"/', $form->body), 'the package is chosen');
+    $love = http('GET', '/e/island-fest/book', [], ['package' => 'five_day_love']);
+    assert_false((bool) preg_match('/value="five_day_love"[^>]*checked/', $love->body), 'a package not on sale today is ignored');
+});
+
+test('event page: package cards are not links while booking is closed', function () {
+    guest_setup();
+    $event = App\Models\Event::find('island-fest');
+    App\Models\Event::save(['booking_closes_at' => '2020-01-01T00:00:00Z'] + $event);
+    $page = http('GET', '/e/island-fest', [], ['lang' => 'en']);
+    assert_contains('5-Day Pass', $page->body);
+    assert_false(str_contains($page->body, 'data-package-link'));
+});

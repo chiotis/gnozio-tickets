@@ -52,6 +52,7 @@ final class BookingController
         $draft = self::draft($user, $eventId);
         $answers = $draft['answers'] ?? [];
         $answers = $user !== null ? self::prefill($form, $answers, $user) : $answers;
+        $answers = self::choosePackage($form, $answers, $request->string('package'));
         $ticketBlock = $form->ticketBlock();
         if ($ticketBlock !== null && $request->string('access') !== '') {
             $answers[$ticketBlock['id'] . '_code'] = substr($request->string('access'), 0, 40);
@@ -69,7 +70,7 @@ final class BookingController
             'errors' => $errors,
             'at' => $at,
             'display' => self::present($quote, $form),
-            'step' => $draft['step'] ?? null,
+            'step' => $request->string('package') !== '' ? null : ($draft['step'] ?? null), // a chosen package starts at step 1
             'remaining' => Booking::remaining($eventId, $form),
         ], 'public');
     }
@@ -206,6 +207,17 @@ final class BookingController
             return [$event, Response::redirect('/e/' . $slug)];
         }
         return [$event, null];
+    }
+
+    /** ?package= from a package card on the event page chooses that package, if it is on sale now. */
+    private static function choosePackage(FormDefinition $form, array $answers, string $package): array
+    {
+        $block = $form->blockOfType('package_select');
+        if ($package === '' || $block === null || !array_key_exists($package, $form->availablePackages(Clock::now()))) {
+            return $answers;
+        }
+        $answers[$block['id']] = $package;
+        return $answers;
     }
 
     /** A guest on a form that requires an account goes to sign in first. */

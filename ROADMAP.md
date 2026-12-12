@@ -100,7 +100,8 @@ The one-click updater (M1.5) keeps that installation current.
   (`docs/ADMIN_USERS.md`).
 - **Guest booking** (`v1.4.0`, between milestones, first client's feedback): book without
   signing in, silent account from the first attendee (ADR 0015); English as default language.
-- **M8 Check-in** (`v1.5.0`): scanner PWA, check-in lists per activity, offline mode, live
+  v1.5.0: package cards open the booking form with the package chosen; FAQ/location reordering.
+- **M8 Check-in** (`v1.6.0`): scanner PWA, check-in lists per activity, offline mode, live
   counters.
 
 ## Phase 3: Later

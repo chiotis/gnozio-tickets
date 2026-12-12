@@ -32,13 +32,13 @@ without design work.
 | **Hero** | Header image (cropped variants generated on upload), optional logo, overlay on/off, title, subtitle |
 | **Key facts** | Auto from event data: dates, venue, "from" price, add to calendar (`.ics`, Google) |
 | **About** | Rich text (Markdown) |
-| **Packages** | Auto from the booking form: cards with includes/excludes, current tier price, crossed-out next price hint, badges ("Free T-shirt", "Limited spots") |
+| **Packages** | Auto from the booking form: cards with includes/excludes, current tier price, crossed-out next price hint, badges ("Free T-shirt", "Limited spots"). While booking is open, a card links to `/e/<slug>/book?package=<id>`, which opens the form with that package chosen |
 | **Price timeline** | Optional: shows all tiers with the current one highlighted (good for early-bird urgency). Arrives with the pricing engine in M2. |
 | **Schedule** | Days → items (time, title, description, location) |
 | **Gallery** | Images, lightbox |
 | **Video** | YouTube/Vimeo URL (loaded only on click, privacy-friendly) |
 | **Location** | Venue name, address, map. Default: OpenStreetMap embed (no API key, no script; ADR 0007) plus a "Get directions" link. Multiple locations allowed (e.g. workshops venue, party venue, port); the first is the main venue. |
-| **FAQ** | Question/answer accordion |
+| **FAQ** | Question/answer accordion, in the order set in the admin (rows move up/down) |
 | **Organiser** | Logo, name, short text, contact email/phone, social links |
 | **Policies** | Cancellation and refund text, shown again in the form and the confirmation email |
 | **Custom section** | Escape hatch, admin only: title + Markdown (raw HTML is escaped, ADR 0007) |

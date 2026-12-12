@@ -97,6 +97,8 @@ return [
 
     'app.add' => 'Add',
     'app.remove' => 'Remove',
+    'app.move_up' => 'Move up',
+    'app.move_down' => 'Move down',
     'app.edit' => 'Edit',
     'app.cancel' => 'Cancel',
     'app.filter' => 'Filter',
@@ -193,6 +195,7 @@ return [
     'event.price' => 'Price',
     'event.from_price' => 'from :price',
     'event.add_calendar' => 'Add to calendar',
+    'event.book_package' => 'Book this package',
     'event.book_now' => 'Book now',
     'event.opens_on' => 'Bookings open on :date',
     'event.closes_on' => 'Bookings close on :date',

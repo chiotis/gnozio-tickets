@@ -1,5 +1,5 @@
 <?php
-/** Locations, schedule and FAQ: lists of rows that can be added and removed (vanilla JS repeater). @var array $event @var array $errors */
+/** Locations, schedule and FAQ: lists of rows that can be added, removed and reordered (vanilla JS repeater). @var array $event @var array $errors */
 include __DIR__ . '/_form.php';
 $input = 'block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-200';
 $langs = array_keys(App\Core\Lang::AVAILABLE);
@@ -16,8 +16,12 @@ $tr = static function (string $name, string $label, mixed $value, bool $textarea
 };
 $plain = static fn (string $name, string $label, mixed $value, string $type = 'text', string $extra = '') => '<label class="block"><span class="mb-1 block text-xs font-medium text-gray-600">' . e($label) . '</span>'
     . '<input type="' . $type . '" name="' . e($name) . '" value="' . e((string) $value) . '" ' . $extra . ' class="' . $input . '"></label>';
-$row = static fn (string $inner): string => '<div data-repeater-row class="relative space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4 pr-12">' . $inner
-    . '<button type="button" data-repeater-remove class="absolute right-2 top-2 rounded p-1.5 text-gray-500 hover:bg-white hover:text-red-600" aria-label="' . e(t('app.remove')) . '" title="' . e(t('app.remove')) . '">✕</button></div>';
+$row = static fn (string $inner, bool $movable = true): string => '<div data-repeater-row class="relative space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4 pr-12">' . $inner
+    . '<div class="absolute right-2 top-2 flex flex-col items-center gap-1">'
+    . '<button type="button" data-repeater-remove class="rounded p-1.5 text-gray-500 hover:bg-white hover:text-red-600" aria-label="' . e(t('app.remove')) . '" title="' . e(t('app.remove')) . '">✕</button>'
+    . (!$movable ? '' : '<button type="button" data-repeater-move="up" class="rounded p-1.5 text-gray-500 hover:bg-white hover:text-gray-900" aria-label="' . e(t('app.move_up')) . '" title="' . e(t('app.move_up')) . '">↑</button>'
+    . '<button type="button" data-repeater-move="down" class="rounded p-1.5 text-gray-500 hover:bg-white hover:text-gray-900" aria-label="' . e(t('app.move_down')) . '" title="' . e(t('app.move_down')) . '">↓</button>')
+    . '</div></div>';
 
 $rows = [
     'locations' => static fn (string $i, array $v) => $row(
@@ -31,7 +35,8 @@ $rows = [
         . $plain("schedule[$i][time]", t('events.field.time'), $v['time'] ?? '', 'time') . '</div>'
         . $tr("schedule[$i][title]", t('events.field.title'), $v['title'] ?? [])
         . $tr("schedule[$i][location]", t('events.field.place_name'), $v['location'] ?? [])
-        . $tr("schedule[$i][description]", t('events.field.description'), $v['description'] ?? [], true)
+        . $tr("schedule[$i][description]", t('events.field.description'), $v['description'] ?? [], true),
+        false // the schedule is sorted by date and time
     ),
     'faq' => static fn (string $i, array $v) => $row(
         $tr("faq[$i][q]", t('events.field.question'), $v['q'] ?? [])
