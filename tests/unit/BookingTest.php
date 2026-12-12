@@ -40,7 +40,7 @@ test('booking: the form page lists packages with today\'s price and the next one
     assert_contains('data-booking', $page->body);
     assert_contains('5-Day Pass', $page->body);
     assert_contains('€575', $page->body);
-    assert_contains('Price rises to €580 on 1 March 2027', $page->body);
+    assert_contains('Price increases to €580 on 1 March 2027', $page->body);
     assert_false(str_contains($page->body, 'Love Offer'), 'the love offer is only on 14/2');
     assert_contains('value="Maria Buyer"', $page->body, 'card 1 is prefilled from the account');
     Clock::freeze(new DateTimeImmutable('2027-02-14 10:00', new DateTimeZone('Europe/Athens')));
@@ -174,5 +174,5 @@ test('booking: the event page lists the form\'s packages with today\'s prices', 
     $page = http('GET', '/e/island-fest', [], ['lang' => 'en']);
     assert_contains('3-Day Pass', $page->body);
     assert_contains('€375', $page->body);
-    assert_contains('Price rises to €380 on 1 March 2027', $page->body);
+    assert_contains('Price increases to €380 on 1 March 2027', $page->body);
 });

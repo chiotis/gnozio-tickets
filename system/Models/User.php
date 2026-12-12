@@ -23,7 +23,7 @@ final class User
     }
 
     /** Create a user with a password. Returns the new id. */
-    public static function create(string $name, string $email, string $password, string $role, string $locale = 'el'): int
+    public static function create(string $name, string $email, string $password, string $role, string $locale = 'en'): int
     {
         $email = mb_strtolower(trim($email));
         if (!isset(Auth::ROLES[$role])) {

@@ -52,8 +52,7 @@ final class TicketController
     public function confirmation(Request $request, string $ref): Response
     {
         $booking = Booking::findByRef($ref);
-        $user = Auth::user();
-        if ($booking === null || ((int) $booking['user_id'] !== (int) $user['id'] && !Auth::isStaff($user))
+        if ($booking === null || !Booking::canView($booking, Auth::user())
             || !in_array($booking['status'], array_merge(Booking::CONSUMING, ['conflict', 'cancelled']), true)) {
             return App::notFound();
         }

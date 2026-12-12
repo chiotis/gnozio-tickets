@@ -814,6 +814,7 @@
         var out = [grid([text(f, 'currency', t('currency'), { keepEmpty: true, placeholder: 'EUR' }), text(f, 'timezone', t('timezone'), { keepEmpty: true, placeholder: 'Europe/Athens' })]),
             grid([intInput(f.settings, 'max_persons', t('max_persons'), { min: 1, help: t('max_persons_help') }),
                 intInput(f.settings, 'hold_minutes', t('hold_minutes'), { min: 1, help: t('hold_minutes_help') })]),
+            check(f.settings, 'require_login', t('require_login'), { help: t('require_login_help') }),
             check(f.settings, 'autosave_draft', t('autosave'), { dflt: true, keep: true }),
             check(f.settings, 'issue_tickets', t('issue_tickets'), { help: t('issue_tickets_help') })];
         var names = Object.keys(f.quotas);

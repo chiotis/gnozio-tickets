@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-12
+
+### Added
+- Guest booking (ADR 0015): buyers book without signing in. The booking is linked to the
+  account with the first attendee's email, or to a new account created silently from that
+  attendee (no password, no email). The guest is not signed in; the browser that booked can
+  see and pay the booking. `settings.require_login: true` (or the builder checkbox) keeps
+  sign-in before the form.
+
+### Changed
+- English is the default language of new installations and the fallback when none is set.
+  Settings → General → Language still changes it.
+- "Price rises to …" now reads "Price increases to …".
+
 ## [1.3.0] - 2026-12-11
 
 ### Added

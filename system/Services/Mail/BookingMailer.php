@@ -155,7 +155,7 @@ final class BookingMailer
         $ok = true;
         foreach ($recipients as $email) {
             try {
-                $ok = Mailer::send((string) $email, 'staff_payment_problem', $data, (string) setting('site.locale', 'el'), (int) $data['booking']['id']) && $ok;
+                $ok = Mailer::send((string) $email, 'staff_payment_problem', $data, (string) setting('site.locale', 'en'), (int) $data['booking']['id']) && $ok;
             } catch (\Throwable $e) {
                 Logger::error('Staff email failed', ['error' => $e->getMessage()]);
                 $ok = false;

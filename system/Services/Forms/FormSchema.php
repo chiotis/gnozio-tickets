@@ -69,8 +69,10 @@ final class FormSchema
             $e[] = 'steps: the form needs exactly one package_select block, or one ticket_select block for a ticket sale (found '
                 . count($packageBlocks) . ' package_select and ' . count($ticketBlocks) . ' ticket_select)';
         }
-        if (isset($d['settings']['issue_tickets']) && !is_bool($d['settings']['issue_tickets'])) {
-            $e[] = 'settings.issue_tickets: use true or false';
+        foreach (['issue_tickets', 'require_login'] as $flag) {
+            if (isset($d['settings'][$flag]) && !is_bool($d['settings'][$flag])) {
+                $e[] = 'settings.' . $flag . ': use true or false';
+            }
         }
         if (count($form->blocksOfType('attendees')) > 1) {
             $e[] = 'steps: only one attendees block is allowed';

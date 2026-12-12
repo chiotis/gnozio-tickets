@@ -13,7 +13,7 @@ final class Lang
     public const AVAILABLE = ['el' => 'Ελληνικά', 'en' => 'English'];
     private const FALLBACK = 'en';
 
-    private static string $locale = 'el';
+    private static string $locale = 'en';
     /** @var array<string, array<string,string>> */
     private static array $lines = [];
 
