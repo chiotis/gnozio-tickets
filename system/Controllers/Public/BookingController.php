@@ -16,6 +16,7 @@ use App\Models\Booking;
 use App\Models\DiscountCode;
 use App\Models\Event;
 use App\Models\EventForm;
+use App\Services\Bookings\GuestAccount;
 use App\Services\Forms\FormDefinition;
 use App\Services\Forms\FormValidator;
 use App\Services\Mail\BookingMailer;
@@ -43,11 +44,14 @@ final class BookingController
         if ($form === null) {
             return Response::view('booking/unavailable', ['pageTitle' => tr($event['title']), 'event' => $event], 'public');
         }
-        $user = (array) Auth::user();
+        if (($login = self::needsLogin($form, $request)) !== null) {
+            return $login;
+        }
+        $user = Auth::user();
         $eventId = Event::id($slug);
-        $draft = Booking::draft((int) $user['id'], $eventId);
+        $draft = self::draft($user, $eventId);
         $answers = $draft['answers'] ?? [];
-        $answers = self::prefill($form, $answers, $user);
+        $answers = $user !== null ? self::prefill($form, $answers, $user) : $answers;
         $ticketBlock = $form->ticketBlock();
         if ($ticketBlock !== null && $request->string('access') !== '') {
             $answers[$ticketBlock['id'] . '_code'] = substr($request->string('access'), 0, 40);
@@ -84,11 +88,14 @@ final class BookingController
         if ($form === null) {
             return Response::json(['error' => 'no_form'], 404);
         }
+        if (!Auth::check() && !GuestAccount::allowed($form)) {
+            return Response::json(['error' => 'login'], 401);
+        }
         $raw = is_array($request->input('answers')) ? $request->input('answers') : [];
         $eventId = Event::id($slug);
         [$quote] = self::quoteFor($form, $raw, $eventId);
         if ($form->setting('autosave_draft') !== false) {
-            Booking::saveDraft($form, (int) Auth::user()['id'], $eventId, $raw, substr($request->string('step'), 0, 40) ?: null);
+            self::saveDraft($form, Auth::user(), $eventId, $raw, substr($request->string('step'), 0, 40) ?: null);
         }
         return Response::json(self::json($quote, $form));
     }
@@ -103,7 +110,10 @@ final class BookingController
         if ($form === null) {
             return Response::redirect('/e/' . $slug . '/book');
         }
-        $user = (array) Auth::user();
+        if (($login = self::needsLogin($form, $request, '/e/' . $slug . '/book')) !== null) {
+            return $login;
+        }
+        $user = Auth::user();
         $eventId = Event::id($slug);
         $raw = is_array($request->input('answers')) ? $request->input('answers') : [];
         $pdo = Database::pdo();
@@ -117,16 +127,23 @@ final class BookingController
             if ($errors === [] && !$quote->ok()) {
                 $errors['package'] = 'validation.required';
             }
+            $userId = $user !== null ? (int) $user['id'] : null;
+            if ($errors === [] && $userId === null) {
+                $userId = GuestAccount::resolve($form, $clean, $request->ip());
+                if ($userId === null) {
+                    $errors[($form->blockOfType('attendees')['id'] ?? 'attendees') . '.0.' . GuestAccount::emailField($form)] = 'validation.email';
+                }
+            }
             if ($errors !== []) {
                 $pdo->exec('ROLLBACK');
                 $open = false;
-                Booking::saveDraft($form, (int) $user['id'], $eventId, $raw, self::firstErrorStep($form, $errors));
+                self::saveDraft($form, $user, $eventId, $raw, self::firstErrorStep($form, $errors));
                 $_SESSION['_booking_errors'] = $errors;
                 flash('error', t('book.fix_errors'));
                 return Response::redirect('/e/' . $slug . '/book');
             }
-            $booking = Booking::create($eventId, (int) $user['id'], $form, $clean, $quote);
-            Booking::deleteDraft((int) $user['id'], $eventId);
+            $booking = Booking::create($eventId, $userId, $form, $clean, $quote);
+            self::deleteDraft($user, $eventId);
             $pdo->exec('COMMIT');
             $open = false;
         } catch (\Throwable $e) {
@@ -135,7 +152,10 @@ final class BookingController
             }
             throw $e;
         }
-        AuditLog::record((int) $user['id'], 'booking', $booking['ref'], 'create', ['total_cents' => $quote->totalCents, 'due_now_cents' => $quote->dueNowCents], $request->ip());
+        if ($user === null) {
+            Booking::rememberGuest($booking['ref']);
+        }
+        AuditLog::record($userId, 'booking', $booking['ref'], 'create', ['total_cents' => $quote->totalCents, 'due_now_cents' => $quote->dueNowCents], $request->ip());
         if ((int) $booking['due_now_cents'] <= 0) {
             PaymentService::confirmFree($booking);
             return Response::redirect('/bookings/' . $booking['ref']);
@@ -147,9 +167,11 @@ final class BookingController
     public function result(Request $request, string $ref): Response
     {
         $booking = Booking::findByRef($ref);
-        $user = Auth::user();
-        if ($booking === null || ((int) $booking['user_id'] !== (int) $user['id'] && !Auth::isStaff($user))) {
+        if ($booking === null) {
             return App::notFound();
+        }
+        if (!Booking::canView($booking, Auth::user())) {
+            return Auth::check() ? App::notFound() : Response::redirect('/login?next=' . rawurlencode($request->path));
         }
         $event = Database::one('SELECT slug FROM events_index WHERE id = ?', [$booking['event_id']]);
         $event = $event ? Event::find($event['slug']) : null;
@@ -184,6 +206,38 @@ final class BookingController
             return [$event, Response::redirect('/e/' . $slug)];
         }
         return [$event, null];
+    }
+
+    /** A guest on a form that requires an account goes to sign in first. */
+    private static function needsLogin(FormDefinition $form, Request $request, ?string $next = null): ?Response
+    {
+        if (Auth::check() || GuestAccount::allowed($form)) {
+            return null;
+        }
+        return Response::redirect('/login?next=' . rawurlencode($next ?? $request->path));
+    }
+
+    /** Drafts of signed-in buyers live in the database, a guest's in the session. */
+    private static function draft(?array $user, int $eventId): ?array
+    {
+        return $user !== null ? Booking::draft((int) $user['id'], $eventId) : ($_SESSION['_guest_drafts'][$eventId] ?? null);
+    }
+
+    private static function saveDraft(FormDefinition $form, ?array $user, int $eventId, array $answers, ?string $step): void
+    {
+        if ($user !== null) {
+            Booking::saveDraft($form, (int) $user['id'], $eventId, $answers, $step);
+            return;
+        }
+        $_SESSION['_guest_drafts'][$eventId] = ['answers' => Booking::draftable($form, $answers), 'step' => $step];
+    }
+
+    private static function deleteDraft(?array $user, int $eventId): void
+    {
+        if ($user !== null) {
+            Booking::deleteDraft((int) $user['id'], $eventId);
+        }
+        unset($_SESSION['_guest_drafts'][$eventId]);
     }
 
     /** @return array{0: Quote, 1: array, 2: array} quote, clean answers, validation errors */

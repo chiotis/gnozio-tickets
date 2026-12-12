@@ -30,7 +30,7 @@ final class PaymentController
     {
         $booking = self::own($ref);
         if ($booking === null) {
-            return App::notFound();
+            return Auth::check() ? App::notFound() : Response::redirect('/login?next=' . rawurlencode('/bookings/' . $ref));
         }
         return self::goPay($booking);
     }
@@ -149,15 +149,13 @@ final class PaymentController
             return null;
         }
         $booking = Booking::find((int) $payment['booking_id']);
-        $user = Auth::user();
-        return $booking !== null && (int) $booking['user_id'] === (int) $user['id'] ? $payment : null;
+        return $booking !== null && Booking::canView($booking, Auth::user()) ? $payment : null;
     }
 
-    /** A booking of the signed-in buyer (staff may see any). */
+    /** A booking of the signed-in buyer or of this guest session (staff may see any). */
     private static function own(string $ref): ?array
     {
         $booking = Booking::findByRef($ref);
-        $user = Auth::user();
-        return $booking !== null && ((int) $booking['user_id'] === (int) $user['id'] || Auth::isStaff($user)) ? $booking : null;
+        return $booking !== null && Booking::canView($booking, Auth::user()) ? $booking : null;
     }
 }

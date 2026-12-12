@@ -2,8 +2,13 @@
 
 ## 1. Who signs in
 
-- **Buyers** sign in on the public site. Signing in is **required before the booking form
-  starts**, so every booking belongs to an account and appears in "My bookings".
+- **Buyers** may book **as guests** (ADR 0015). Every booking still belongs to an account: on
+  submit, the account with the first attendee's email is used, or a buyer account is created
+  silently from that attendee (name, email, phone; no password, unverified, no email sent).
+  The guest is **not** signed in by it; the booking page, payment and PDF stay reachable from the
+  same browser session only. The owner of the address takes the account over with "Forgot
+  password" and then sees all their bookings in "My bookings". A form with
+  `settings.require_login: true` keeps the old flow: sign in before the form starts.
 - **Staff** (superadmin, admin, staff, checkin) sign in on the same login, and land in `/admin`.
   One `users` table with a `role` column.
 
@@ -32,7 +37,8 @@
 
 ```
 /e/<slug>            → [Book now]
-/e/<slug>/book       → not signed in → /login?next=/e/<slug>/book
+/e/<slug>/book       → guest: the form, with an "Already booked with us? Sign in" link
+                     → only with settings.require_login: not signed in → /login?next=/e/<slug>/book
 /login               → Google or email/password, or "Create account"
                      → back to /e/<slug>/book (only same-site `next` values are accepted)
 ```

@@ -23,7 +23,7 @@ version: 1
 currency: EUR
 timezone: Europe/Athens          # all date rules are evaluated in this timezone
 settings:
-  require_login: true            # always true in v1, kept explicit
+  require_login: false           # true = sign in before the form; false (default) = guests book, ADR 0015
   autosave_draft: true
   hold_minutes: 30               # capacity held while payment is pending
 steps:
@@ -121,7 +121,7 @@ Rules:
   (full or deposit) is verified; if payment fails or expires, a new attempt is re-quoted at the
   tier current at that time. Recording the balance later never re-prices the booking.
   (Confirmed by the client, 2026-12-11.)
-- The event page and the form show the current price and "Price rises to X on DATE".
+- The event page and the form show the current price and "Price increases to X on DATE".
 - A package with an availability window (`available_from` / `available_until`) is shown only
   inside that window. Optional `sort: top` pins it above the others (used for flash offers).
 - `restrict` limits what can be combined, for example `restrict: { occupancy: [double_two], bed: [double] }`.

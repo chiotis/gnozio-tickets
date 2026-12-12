@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Core\Auth;
 use App\Core\Crypto;
 use App\Services\Privacy\SensitiveFields;
 use App\Core\Database;
@@ -184,6 +185,27 @@ final class Booking
         ];
     }
 
+    // ---------------------------------------------------------------- who may see a booking
+
+    private const GUEST_REFS_KEPT = 20;
+
+    /** A guest's booking stays visible in the browser session that made it (docs/AUTH.md §3). */
+    public static function rememberGuest(string $ref): void
+    {
+        $refs = array_values(array_diff((array) ($_SESSION['_guest_bookings'] ?? []), [$ref]));
+        $refs[] = $ref;
+        $_SESSION['_guest_bookings'] = array_slice($refs, -self::GUEST_REFS_KEPT);
+    }
+
+    /** Its buyer, staff, or the guest session that made it. */
+    public static function canView(array $booking, ?array $user): bool
+    {
+        if ($user !== null && ((int) $booking['user_id'] === (int) $user['id'] || Auth::isStaff($user))) {
+            return true;
+        }
+        return in_array($booking['ref'], (array) ($_SESSION['_guest_bookings'] ?? []), true);
+    }
+
     // ---------------------------------------------------------------- drafts
 
     public static function draft(int $userId, int $eventId): ?array
@@ -197,7 +219,16 @@ final class Booking
 
     public static function saveDraft(FormDefinition $form, int $userId, int $eventId, array $answers, ?string $step): void
     {
-        // Never keep ID numbers or other sensitive answers in drafts; the buyer types them again.
+        Database::query(
+            'INSERT INTO booking_drafts (user_id, event_id, answers_json, step, updated_at) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT (user_id, event_id) DO UPDATE SET answers_json = excluded.answers_json, step = excluded.step, updated_at = excluded.updated_at',
+            [$userId, $eventId, json_encode(self::draftable($form, $answers), JSON_UNESCAPED_UNICODE), $step, now_utc()]
+        );
+    }
+
+    /** Never keep ID numbers or other sensitive answers in drafts; the buyer types them again. */
+    public static function draftable(FormDefinition $form, array $answers): array
+    {
         $attendees = $form->blockOfType('attendees');
         foreach ($form->fields() as $key => $f) {
             if (($f['type'] ?? '') === 'id_document' || ($f['sensitive'] ?? false) === true) {
@@ -210,11 +241,7 @@ final class Booking
                 }
             }
         }
-        Database::query(
-            'INSERT INTO booking_drafts (user_id, event_id, answers_json, step, updated_at) VALUES (?, ?, ?, ?, ?)
-             ON CONFLICT (user_id, event_id) DO UPDATE SET answers_json = excluded.answers_json, step = excluded.step, updated_at = excluded.updated_at',
-            [$userId, $eventId, json_encode($answers, JSON_UNESCAPED_UNICODE), $step, now_utc()]
-        );
+        return $answers;
     }
 
     public static function deleteDraft(int $userId, int $eventId): void

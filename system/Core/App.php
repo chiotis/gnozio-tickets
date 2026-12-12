@@ -135,7 +135,7 @@ final class App
         if (is_string($requested) && Lang::isAvailable($requested)) {
             $_SESSION['locale'] = $requested;
         }
-        $default = $installed ? (string) Setting::get('site.locale', Config::get('app.locale', 'el')) : 'el';
+        $default = $installed ? (string) Setting::get('site.locale', Config::get('app.locale', 'en')) : 'en';
         Lang::setLocale((string) ($_SESSION['locale'] ?? $default));
     }
 

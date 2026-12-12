@@ -36,19 +36,19 @@ $router->post('/install', [InstallController::class, 'store']);
 // Public site
 $router->get('/', [HomeController::class, 'index']);
 $router->get('/e/{slug}', [EventController::class, 'show']);
-$router->get('/e/{slug}/book', [BookingController::class, 'show'], ['auth']);
-$router->post('/e/{slug}/book/quote', [BookingController::class, 'quote'], ['auth']);
-$router->post('/e/{slug}/book', [BookingController::class, 'submit'], ['auth']);
-$router->get('/bookings/{ref}', [BookingController::class, 'result'], ['auth']);
-$router->get('/bookings/{ref}/status', [PaymentController::class, 'status'], ['auth']);
-$router->post('/bookings/{ref}/pay', [PaymentController::class, 'pay'], ['auth']);
-$router->get('/bookings/{ref}/pdf', [TicketController::class, 'confirmation'], ['auth']);
+$router->get('/e/{slug}/book', [BookingController::class, 'show']);
+$router->post('/e/{slug}/book/quote', [BookingController::class, 'quote']);
+$router->post('/e/{slug}/book', [BookingController::class, 'submit']);
+$router->get('/bookings/{ref}', [BookingController::class, 'result']);
+$router->get('/bookings/{ref}/status', [PaymentController::class, 'status']);
+$router->post('/bookings/{ref}/pay', [PaymentController::class, 'pay']);
+$router->get('/bookings/{ref}/pdf', [TicketController::class, 'confirmation']);
 $router->get('/t/{code}', [TicketController::class, 'show']);
 $router->get('/t/{code}/pdf', [TicketController::class, 'pdf']);
 
 // Viva Smart Checkout: return pages and the webhook (no CSRF: Viva calls it, and it trusts nothing it is sent)
-$router->get('/payments/viva/success', [PaymentController::class, 'success'], ['auth']);
-$router->get('/payments/viva/failure', [PaymentController::class, 'failure'], ['auth']);
+$router->get('/payments/viva/success', [PaymentController::class, 'success']);
+$router->get('/payments/viva/failure', [PaymentController::class, 'failure']);
 $router->get('/payments/viva/webhook', [PaymentController::class, 'webhookKey']);
 $router->add('POST', '/payments/viva/webhook', [PaymentController::class, 'webhook']);
 $router->get('/e/{slug}/calendar.ics', [EventController::class, 'calendar']);

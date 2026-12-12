@@ -163,11 +163,10 @@ test('account page: profile and password changes', function () {
     assert_same(Auth::OK, Auth::attempt('eleni@example.com', 'another long password', '8.8.8.8'));
 });
 
-test('booking needs sign-in and returns to the booking page after login', function () {
+test('sign-in from the booking page returns to the booking page', function () {
     installed_app();
     sample_event();
-    $res = http('GET', '/e/island-fest/book');
-    assert_same('/login?next=%2Fe%2Fisland-fest%2Fbook', $res->headers['Location']);
+    assert_same(200, http('GET', '/e/island-fest/book')->status, 'guests may open the booking page (ADR 0015)');
 
     $login = http('GET', '/login', [], ['next' => '/e/island-fest/book']);
     assert_contains('Φεστιβάλ Νησιού', $login->body, 'the login page shows the event');

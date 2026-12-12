@@ -11,7 +11,7 @@ return [
         'url' => '',                    // e.g. https://tickets.example.com (no trailing slash)
         'key' => '',                    // random secret, base64; written by the installer
         'timezone' => 'Europe/Athens',  // display timezone; storage is always UTC
-        'locale' => 'el',               // default language: el | en
+        'locale' => 'en',               // default language: en | el (Settings → General changes it)
         'debug' => false,
     ],
     'db' => [
