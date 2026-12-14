@@ -2,6 +2,7 @@
  * GnozioTickets UI helpers (vanilla JS, no build step).
  * - Toasts: bottom-left, dismissable, auto-hide after 10 s with a countdown bar.
  * - Off-canvas panels: buttons with data-canvas-open="<id>", close with data-canvas-close or Esc.
+ * - data-email-preview="<url>" (admin): show a sent email in the #email-preview panel.
  * - data-toggle="<id>": show/hide an element (filter panels).
  * - form[data-confirm]: ask before submitting (deletes).
  * - form[data-busy="<text>"]: after submit, disable its buttons and show <text> (long actions).
@@ -71,10 +72,24 @@
         canvas.querySelector('[data-canvas-panel]').classList.replace('translate-x-0', 'translate-x-full');
         setTimeout(function () {
             canvas.classList.add('hidden');
-            document.body.classList.remove('overflow-hidden');
+            if (!document.querySelector('[data-canvas]:not(.hidden)')) document.body.classList.remove('overflow-hidden');
             if (lastOpener) lastOpener.focus();
         }, 300);
     }
+
+    // Email preview (admin): load the stored copy into the panel's sandboxed iframe.
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-email-preview]');
+        if (!button) return;
+        event.preventDefault();
+        event.stopPropagation();
+        var canvas = document.getElementById('email-preview');
+        if (!canvas) return;
+        canvas.querySelector('[data-email-preview-frame]').src = button.getAttribute('data-email-preview');
+        var subject = button.getAttribute('data-email-subject');
+        if (subject) canvas.querySelector('#email-preview-title').textContent = subject;
+        openCanvas('email-preview', button);
+    });
 
     document.addEventListener('click', function (event) {
         var opener = event.target.closest('[data-canvas-open]');
@@ -91,7 +106,9 @@
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
-            document.querySelectorAll('[data-canvas]:not(.hidden)').forEach(closeCanvas);
+            // Only the top panel (the email preview opens over a booking's panel).
+            var open = document.querySelectorAll('[data-canvas]:not(.hidden)');
+            if (open.length) closeCanvas(open[open.length - 1]);
         }
     });
 

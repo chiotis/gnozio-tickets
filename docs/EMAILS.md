@@ -21,6 +21,10 @@ installation in `content/templates/emails/`, in Greek and English (buyer's chose
 | `staff_new_booking` | Each confirmed booking (optional, per event) | Short notice to the vendor's inbox |
 | `custom` | Bulk email from the admin | Free text with merge fields |
 
+**Preview.** Each log row keeps the HTML that was sent (`email_log.html`, since v1.6.0), shown
+in a side panel from Settings → Email and from a booking's Emails tab. One-time sign-in links are
+removed from the stored copy, and erasing a person drops the copies that name them. See ADR 0016.
+
 Merge fields: `{{buyer.name}}`, `{{booking.ref}}`, `{{booking.total}}`, `{{booking.balance}}`,
 `{{event.title}}`, `{{event.dates}}`, `{{attendees}}`, `{{event.balance_instructions}}`, etc.
 

@@ -16,6 +16,9 @@ use App\Core\View;
  */
 final class Mailer
 {
+    /** Templates whose `link` signs the recipient in: the stored copy never keeps it. */
+    public const SECRET_LINK_TEMPLATES = ['account_verify', 'password_reset', 'user_invite'];
+
     /** @var list<array{to:string, subject:string, template:string, html:string, text:string, attachments:list<array>}>|null */
     private static ?array $fake = null;
 
@@ -65,10 +68,20 @@ final class Mailer
             }
         }
         Database::query(
-            'INSERT INTO email_log (booking_id, "to", subject, template, status, error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [$bookingId, $to, $subject, $template, $error === null ? 'sent' : 'failed', $error, now_utc()]
+            'INSERT INTO email_log (booking_id, "to", subject, template, status, error, html, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [$bookingId, $to, $subject, $template, $error === null ? 'sent' : 'failed', $error, self::storedCopy($template, $html, $data), now_utc()]
         );
         return $error === null;
+    }
+
+    /** The HTML kept in email_log for previews, without one-time sign-in links. */
+    public static function storedCopy(string $template, string $html, array $data): string
+    {
+        $link = $data['link'] ?? null;
+        if (in_array($template, self::SECRET_LINK_TEMPLATES, true) && is_string($link) && $link !== '') {
+            $html = str_replace([e($link), $link], '#link-removed', $html);
+        }
+        return $html;
     }
 
     /** @return array{0:string, 1:string} subject and full HTML */

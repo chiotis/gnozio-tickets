@@ -111,7 +111,7 @@ booking_tags     booking_id, tag (free text, case-insensitive)
 booking_notes    id, booking_id, user_id, body, created_at
 audit_log        id, user_id, entity, entity_id, action, diff_json, ip, created_at
 webhook_log      id, source, event_type, payload, result, processed_at, error, created_at
-email_log        id, booking_id NULL, to, subject, template, status, error, created_at
+email_log        id, booking_id NULL, to, subject, template, status, error, html NULL, created_at
 saved_views      id, user_id, event_id NULL, name, query (URL query string), shared, created_at
 user_preferences user_id, key, value_json   -- e.g. bookings.columns.<event id|all>
 settings         key, value_json

@@ -57,6 +57,13 @@ foreach ($nav as $key => $item) {
         'title' => t('app.menu'),
         'body' => '<nav class="space-y-1 rounded-lg bg-gray-900 p-3" aria-label="' . e(t('admin.nav_menu')) . '">' . $navHtml . '</nav>',
     ]) ?>
+    <?= App\Core\View::partial('offcanvas', [
+        'id' => 'email-preview',
+        'title' => t('emails.preview'),
+        'width' => 'max-w-2xl',
+        'bodyClass' => 'flex-1 bg-gray-100',
+        'body' => '<iframe class="h-full w-full border-0" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="' . e(t('emails.preview')) . '" data-email-preview-frame></iframe>',
+    ]) ?>
     <?= App\Core\View::partial('toasts') ?>
 </body>
 </html>

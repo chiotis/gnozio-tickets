@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
+### Added
+- Email preview: Settings → Email (Recent emails) and a booking's Emails tab have a Preview
+  button that shows the email exactly as it was sent, in a side panel. Works for emails sent
+  from this version on; one-time sign-in links are not kept in the stored copy, and erasing a
+  person also erases the copies of their emails.
+
 ## [1.5.1] - 2026-12-14
 
 ### Changed

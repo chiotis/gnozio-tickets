@@ -409,7 +409,8 @@ final class BookingActions
 
     public static function emails(int $bookingId): array
     {
-        return Database::all('SELECT * FROM email_log WHERE booking_id = ? ORDER BY id DESC', [$bookingId]);
+        return Database::all('SELECT id, booking_id, "to", subject, template, status, error, created_at, html IS NOT NULL AS has_html
+            FROM email_log WHERE booking_id = ? ORDER BY id DESC', [$bookingId]);
     }
 
     /** The booking's audit trail, newest first, with the staff member's name. */
