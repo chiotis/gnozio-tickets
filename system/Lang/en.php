@@ -447,6 +447,8 @@ return [
     'settings.test_button' => 'Send test email',
     'settings.test_sent' => 'Test email sent to :email.',
     'settings.test_failed' => 'The test email failed. See the error in the list below.',
+    'emails.preview' => 'Preview',
+    'emails.preview_missing' => 'This email was sent before previews were kept, or its copy was erased for privacy.',
     'settings.email_log' => 'Recent emails',
     'settings.email_log_empty' => 'No emails sent yet.',
     'settings.email_when' => 'When',

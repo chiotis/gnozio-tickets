@@ -276,7 +276,13 @@ $control = static function (string $name, array $field, mixed $raw) use ($input,
                             <div><p class="font-medium text-gray-900"><?= e($m['subject']) ?></p>
                                 <p class="text-xs text-gray-500"><?= e(format_datetime($m['created_at'])) ?> · <?= e($m['to']) ?> · <span class="font-mono"><?= e($m['template']) ?></span></p>
                                 <?php if ($m['error']): ?><p class="mt-1 text-xs text-red-700"><?= e($m['error']) ?></p><?php endif; ?></div>
-                            <span class="shrink-0 rounded px-2 py-0.5 text-xs <?= $m['status'] === 'sent' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' ?>"><?= e(t('bookings.email_status.' . $m['status'])) ?></span>
+                            <div class="flex shrink-0 flex-col items-end gap-1.5">
+                                <span class="rounded px-2 py-0.5 text-xs <?= $m['status'] === 'sent' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800' ?>"><?= e(t('bookings.email_status.' . $m['status'])) ?></span>
+                                <?php if ($m['has_html']): ?>
+                                    <button type="button" class="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                                        data-email-preview="<?= e(url('/admin/emails/' . (int) $m['id'] . '/preview')) ?>" data-email-subject="<?= e($m['subject']) ?>"><?= e(t('emails.preview')) ?></button>
+                                <?php endif; ?>
+                            </div>
                         </li>
                     <?php endforeach; ?>
                 </ul>

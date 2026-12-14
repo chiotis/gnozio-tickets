@@ -39,7 +39,7 @@ $field = fn (array $args) => View::partial('field', $args + ['errors' => $errors
     <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
         <table class="min-w-full divide-y divide-gray-200 text-sm">
             <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
-                <tr><th class="px-4 py-2"><?= e(t('settings.email_when')) ?></th><th class="px-4 py-2"><?= e(t('settings.email_to')) ?></th><th class="px-4 py-2"><?= e(t('settings.email_subject')) ?></th><th class="px-4 py-2"><?= e(t('admin.status')) ?></th></tr>
+                <tr><th class="px-4 py-2"><?= e(t('settings.email_when')) ?></th><th class="px-4 py-2"><?= e(t('settings.email_to')) ?></th><th class="px-4 py-2"><?= e(t('settings.email_subject')) ?></th><th class="px-4 py-2"><?= e(t('admin.status')) ?></th><th class="px-4 py-2"><span class="sr-only"><?= e(t('emails.preview')) ?></span></th></tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
                 <?php foreach ($log as $row): ?>
@@ -53,6 +53,12 @@ $field = fn (array $args) => View::partial('field', $args + ['errors' => $errors
                             <?php else: ?>
                                 <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800" title="<?= e((string) $row['error']) ?>"><?= e(t('settings.email_failed')) ?></span>
                                 <p class="mt-1 max-w-xs truncate text-xs text-red-700" title="<?= e((string) $row['error']) ?>"><?= e((string) $row['error']) ?></p>
+                            <?php endif; ?>
+                        </td>
+                        <td class="px-4 py-2 text-right">
+                            <?php if ($row['has_html']): ?>
+                                <button type="button" class="whitespace-nowrap rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                                    data-email-preview="<?= e(url('/admin/emails/' . (int) $row['id'] . '/preview')) ?>" data-email-subject="<?= e($row['subject']) ?>"><?= e(t('emails.preview')) ?></button>
                             <?php endif; ?>
                         </td>
                     </tr>

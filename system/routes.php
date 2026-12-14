@@ -12,6 +12,7 @@ declare(strict_types=1);
 use App\Controllers\Admin\BookingsController;
 use App\Controllers\Admin\CodesController;
 use App\Controllers\Admin\DashboardController;
+use App\Controllers\Admin\EmailsController;
 use App\Controllers\Admin\EventsController;
 use App\Controllers\Admin\FormController;
 use App\Controllers\Admin\PrivacyController;
@@ -130,6 +131,7 @@ $router->post('/admin/users/{id}', [UsersController::class, 'update'], ['auth', 
 $router->post('/admin/users/{id}/status', [UsersController::class, 'status'], ['auth', 'role:admin']);
 $router->post('/admin/users/{id}/password-link', [UsersController::class, 'sendLink'], ['auth', 'role:admin']);
 $router->get('/admin/settings', [SettingsController::class, 'index'], ['auth', 'role:admin']);
+$router->get('/admin/emails/{id}/preview', [EmailsController::class, 'preview'], ['auth', 'role:staff']);
 $router->post('/admin/settings/email/test', [SettingsController::class, 'testEmail'], ['auth', 'role:admin']);
 $router->post('/admin/settings/payments/test', [SettingsController::class, 'testViva'], ['auth', 'role:admin']);
 $router->post('/admin/settings/updates/check', [UpdatesController::class, 'check'], ['auth', 'role:admin']);

@@ -7,7 +7,8 @@ namespace App\Core;
 /**
  * Content-Security-Policy for every HTML response. Scripts only from our own origin; the one
  * inline <style> we need (an event's accent colour) carries a per-request nonce.
- * Maps and videos are embedded from the hosts listed in FRAMES, and only on event pages.
+ * Maps and videos are embedded from the hosts listed in FRAMES, and only on event pages; our own
+ * frames are the admin's email previews (EmailsController sends those with their own policy).
  */
 final class Csp
 {
@@ -26,7 +27,7 @@ final class Csp
     public static function header(): string
     {
         return "default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self' 'nonce-" . self::nonce() . "'; "
-            . 'frame-src ' . implode(' ', self::FRAMES) . "; frame-ancestors 'none'; base-uri 'self'; form-action 'self' " . implode(' ', self::FORM_TARGETS) . self::fakeViva();
+            . "frame-src 'self' " . implode(' ', self::FRAMES) . "; frame-ancestors 'none'; base-uri 'self'; form-action 'self' " . implode(' ', self::FORM_TARGETS) . self::fakeViva();
     }
 
     /** The fake Viva of local development, when configured. */

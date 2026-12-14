@@ -50,7 +50,7 @@ final class Anonymiser
                 [$keep((string) $b['answers_json'], 'booking'), $now, $now, $b['id']]);
             Database::query('DELETE FROM booking_notes WHERE booking_id = ?', [$b['id']]);
             Database::query('UPDATE tickets SET holder_name = NULL WHERE booking_id = ?', [$b['id']]);
-            Database::query("UPDATE email_log SET \"to\" = '' WHERE booking_id = ?", [$b['id']]);
+            Database::query("UPDATE email_log SET \"to\" = '', html = NULL WHERE booking_id = ?", [$b['id']]);
             Database::query('UPDATE payments SET raw_json = NULL, note = NULL WHERE booking_id = ?', [$b['id']]);
             // Edits of attendee details kept the old values in the audit trail.
             Database::query("UPDATE audit_log SET diff_json = NULL WHERE entity = 'booking' AND entity_id = ? AND action IN ('attendee_updated', 'answers_updated', 'email_sent')",
@@ -83,7 +83,7 @@ final class Anonymiser
                 Database::query("DELETE FROM {$table} WHERE user_id = ?", [$user['id']]);
             }
             Database::query('DELETE FROM login_attempts WHERE email = ?', [$user['email']]);
-            Database::query("UPDATE email_log SET \"to\" = '' WHERE \"to\" = ?", [$user['email']]);
+            Database::query("UPDATE email_log SET \"to\" = '', html = NULL WHERE \"to\" = ?", [$user['email']]);
             Database::query("UPDATE audit_log SET diff_json = NULL WHERE entity = 'user' AND entity_id = ?", [(string) $user['id']]);
         });
         foreach (Database::all('SELECT id FROM bookings WHERE user_id = ?', [$userId]) as $row) {
@@ -115,8 +115,11 @@ final class Anonymiser
             Database::query('UPDATE attendees SET name = NULL, email = NULL, phone = NULL, birth_date = NULL, id_doc_number = NULL, answers_json = ? WHERE id = ?',
                 [json_encode($kept ?: new \stdClass(), JSON_UNESCAPED_UNICODE), $a['id']]);
             Database::query('UPDATE tickets SET holder_name = NULL WHERE attendee_id = ?', [$a['id']]);
+            // The stored copies of that booking's emails name this person.
+            Database::query('UPDATE email_log SET html = NULL WHERE booking_id = ?', [$a['booking_id']]);
             BookingSearch::refresh((int) $a['booking_id']);
         }
+        Database::query('UPDATE email_log SET html = NULL WHERE "to" = ? COLLATE NOCASE', [$email]);
         return count($rows);
     }
 

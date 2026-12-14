@@ -447,6 +447,8 @@ return [
     'settings.test_button' => 'Αποστολή δοκιμαστικού',
     'settings.test_sent' => 'Το δοκιμαστικό email στάλθηκε στο :email.',
     'settings.test_failed' => 'Το δοκιμαστικό email απέτυχε. Δείτε το σφάλμα στη λίστα παρακάτω.',
+    'emails.preview' => 'Προεπισκόπηση',
+    'emails.preview_missing' => 'Αυτό το email στάλθηκε πριν αρχίσει η αποθήκευση αντιγράφων ή το αντίγραφό του διαγράφηκε για λόγους προστασίας δεδομένων.',
     'settings.email_log' => 'Πρόσφατα email',
     'settings.email_log_empty' => 'Δεν έχουν σταλεί email ακόμη.',
     'settings.email_when' => 'Πότε',
