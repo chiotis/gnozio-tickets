@@ -41,11 +41,11 @@ test('booking: the form page lists packages with today\'s price and the next one
     assert_contains('5-Day Pass', $page->body);
     assert_contains('€575', $page->body);
     assert_contains('Price increases to €580 on 1 March 2027', $page->body);
-    assert_false(str_contains($page->body, 'Love Offer'), 'the love offer is only on 14/2');
+    assert_false(str_contains($page->body, 'LOVE OFFER'), 'the love offer is only on 14/2');
     assert_contains('value="Maria Buyer"', $page->body, 'card 1 is prefilled from the account');
     Clock::freeze(new DateTimeImmutable('2027-02-14 10:00', new DateTimeZone('Europe/Athens')));
     $page = http('GET', '/e/island-fest/book');
-    assert_true(strpos($page->body, '5-Day Love Offer') < strpos($page->body, 'value="full"'), 'offers are pinned on top');
+    assert_true(strpos($page->body, '5-Day Pass LOVE OFFER') < strpos($page->body, 'value="full"'), 'offers are pinned on top');
 });
 
 test('booking: the quote endpoint prices the answers and autosaves the draft without ID numbers', function () {
@@ -86,7 +86,7 @@ test('booking: continue to payment creates a pending booking with the price snap
     assert_true(str_starts_with($res->headers['Location'] ?? '', '/bookings/GT-'), 'redirects to the booking');
     $b = Database::one('SELECT * FROM bookings');
     assert_same('pending_payment', $b['status']);
-    assert_same(110500, (int) $b['total_cents'], '2×575 − 80 − 5 + 40');
+    assert_same(113500, (int) $b['total_cents'], '2×575 − 50 − 5 + 40');
     assert_same(30000, (int) $b['due_now_cents']);
     assert_same('deposit', $b['payment_mode']);
     assert_same(EventForm::load('island-fest')->hash, $b['form_hash']);

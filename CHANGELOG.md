@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-14
+
+### Changed
+- A discount code limited to a package (e.g. `five_day`) now also applies to the offer package
+  that reuses its tiers with `tiers_from` (e.g. `five_day_love`), so booker codes stack on
+  LOVE OFFER packages even when the code names specific packages.
+- Reference festival form: the offers are now "3-Day Pass LOVE OFFER" and "5-Day Pass LOVE
+  OFFER", both −50 per booking (the 5-Day was −80).
+
 ## [1.5.0] - 2026-12-12
 
 ### Added
