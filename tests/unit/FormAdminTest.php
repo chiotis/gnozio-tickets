@@ -39,7 +39,7 @@ test('form admin: preview renders the form as on a chosen date, and quotes witho
     $yaml = (string) file_get_contents(BASE_PATH . '/tests/fixtures/forms/island-dance-festival.yaml');
     $data = json_decode(post('/admin/events/island-fest/form/preview', ['yaml' => $yaml, 'at' => '2027-02-14T12:00'])->body, true);
     assert_true($data['ok']);
-    assert_contains('5-Day Love Offer', $data['html']);
+    assert_contains('5-Day Pass LOVE OFFER', $data['html']);
     $data = json_decode(post('/admin/events/island-fest/form/preview', ['yaml' => "steps: nope\n"])->body, true);
     assert_false($data['ok']);
     assert_true(count($data['errors']) > 0);

@@ -518,7 +518,7 @@ return [
     'codes.valid_from' => 'Valid from',
     'codes.valid_until' => 'Valid until',
     'codes.packages' => 'Only for packages',
-    'codes.packages_help' => 'Package ids separated by commas. Empty = every package.',
+    'codes.packages_help' => 'Package ids separated by commas. Empty = every package. A package also covers its offer packages (e.g. five_day covers five_day_love).',
     'codes.max_uses' => 'Maximum uses',
     'codes.priority' => 'Priority',
     'codes.stackable' => 'Can be combined with another code',

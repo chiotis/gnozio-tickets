@@ -96,7 +96,7 @@ test('form builder: preview takes JSON and the preview form quotes from it', fun
     $json = json_encode(FormBuilder::data(fixture_form()));
     $data = json_decode(post('/admin/events/island-fest/form/preview', ['json' => $json, 'at' => '2027-02-14T12:00'])->body, true);
     assert_true($data['ok']);
-    assert_contains('5-Day Love Offer', $data['html']);
+    assert_contains('5-Day Pass LOVE OFFER', $data['html']);
     $data = json_decode(post('/admin/events/island-fest/form/preview', ['json' => '{"steps": []}'])->body, true);
     assert_false($data['ok']);
     assert_contains('steps: add at least one step', implode("\n", $data['errors']));

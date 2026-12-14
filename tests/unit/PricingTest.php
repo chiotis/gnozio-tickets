@@ -78,15 +78,16 @@ test('pricing: 5-Day two in a double on 10/2/27 with ANNA and deposit = 1,145, 5
     assert_same(500, $q->codes[0]['amount_cents']);
 });
 
-test('pricing: 5-Day Love Offer on 14/2/27 with ANNA and deposit = 1,065, 300 now', function () {
+test('pricing: 5-Day Pass LOVE OFFER on 14/2/27 with ANNA and deposit = 1,095, 300 now', function () {
     [$q, $errors] = priced(['package' => 'five_day_love', 'occupancy' => 'double_two', 'bed' => 'double', 'attendees' => [person(), person()], 'code' => 'ANNA', 'payment_option' => 'deposit'], '2027-02-14 09:00', anna_code());
     assert_same([], $errors);
-    assert_same(106500, $q->totalCents);
+    assert_same(109500, $q->totalCents, '2 x 575 - 50 - 5');
     assert_same(30000, $q->dueNowCents);
     assert_same(['package', 'discount', 'code'], array_column($q->lines, 'kind'));
+    assert_same([-5000, -500], [$q->lines[1]['total_cents'] ?? null, $q->lines[2]['total_cents'] ?? null]);
 });
 
-test('pricing: 3-Day Love Offer on 14/2/27 with ANNA = 695, deposit 300 or full', function () {
+test('pricing: 3-Day Pass LOVE OFFER on 14/2/27 with ANNA = 695, deposit 300 or full', function () {
     $answers = ['package' => 'three_day_love', 'occupancy' => 'double_two', 'bed' => 'double', 'attendees' => [person(), person()], 'code' => 'ANNA'];
     [$q] = priced($answers + ['payment_option' => 'full'], '2027-02-14 23:30', anna_code());
     assert_same(69500, $q->totalCents);
@@ -129,6 +130,18 @@ test('pricing: tiers change at midnight Athens time, and the next price is known
 test('pricing: love offers are pinned on top while they run', function () {
     $ids = array_keys(festival_form()->availablePackages(athens('2027-02-14 12:00')));
     assert_same(['three_day_love', 'five_day_love', 'full', 'three_day', 'five_day'], $ids);
+});
+
+test('pricing: a code limited to a package also applies to its offer package (tiers_from)', function () {
+    $answers = ['package' => 'five_day_love', 'occupancy' => 'double_two', 'bed' => 'double', 'attendees' => [person(), person()], 'code' => 'ANNA', 'payment_option' => 'full'];
+    [$q, $errors] = priced($answers, '2027-02-14 12:00', anna_code(['packages' => ['five_day']]));
+    assert_same([], $errors);
+    assert_same([], $q->errors);
+    assert_same(109500, $q->totalCents);
+    [$q] = priced($answers, '2027-02-14 12:00', anna_code(['packages' => ['three_day']]));
+    assert_same('book.error.code_not_for_package', $q->errors[0]['key'] ?? null);
+    [$q] = priced($answers, '2027-02-14 12:00', anna_code(['packages' => ['five_day_love']]));
+    assert_same([], $q->errors, 'naming the offer package itself still works');
 });
 
 test('pricing: love offer locks the room to a double with a double bed', function () {

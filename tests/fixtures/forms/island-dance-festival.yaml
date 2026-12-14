@@ -16,7 +16,7 @@ steps:
         label: { el: "Διάλεξε πακέτο", en: "Choose your package" }
         options:
           - id: three_day_love
-            label: { el: "3-Day Love Offer", en: "3-Day Love Offer" }
+            label: { el: "3-Day Pass LOVE OFFER", en: "3-Day Pass LOVE OFFER" }
             badge: { el: "Μόνο σήμερα", en: "Today only" }
             sort: top
             available_from: "2027-02-14T00:00:00"
@@ -29,14 +29,14 @@ steps:
               full: true
               deposit: { amount: 15000, per: person }
           - id: five_day_love
-            label: { el: "5-Day Love Offer", en: "5-Day Love Offer" }
+            label: { el: "5-Day Pass LOVE OFFER", en: "5-Day Pass LOVE OFFER" }
             badge: { el: "Μόνο σήμερα", en: "Today only" }
             sort: top
             available_from: "2027-02-14T00:00:00"
             available_until: "2027-02-14T23:59:59"
             tiers_from: five_day
             nights: 4
-            discount: { label: "Love Offer", amount: 8000, per: booking }
+            discount: { label: "Love Offer", amount: 5000, per: booking }
             restrict: { occupancy: [double_two], bed: [double] }
             payment:
               full: true

@@ -126,7 +126,9 @@ Rules:
   inside that window. Optional `sort: top` pins it above the others (used for flash offers).
 - `restrict` limits what can be combined, for example `restrict: { occupancy: [double_two], bed: [double] }`.
   The browser disables the other choices; the server rejects them.
-- `tiers_from: <package id>` reuses another package's tiers (used by the Love Offer packages).
+- `tiers_from: <package id>` reuses another package's tiers (used by the LOVE OFFER packages).
+  A discount code limited to that package (`packages: [five_day]`) also applies to the offer
+  package that reuses its tiers (`five_day_love`), so booker codes keep working on offers.
 - `discount: { label, amount, per: booking|person }` is the package's fixed offer (line 4 below).
 
 ## 3a. Ticket types (`ticket_select`, M7)
@@ -195,7 +197,7 @@ The engine is pure (no DB access, no clock), so it is easy to test. It produces 
 | 1 | Package × persons, at the active tier | 2 × 5-Day Pass @ 575,00 |
 | 2 | Occupancy surcharge (`amount × nights × persons` when `per: person_night`) | Single room 25,00 × 4 nights |
 | 3 | Options and add-ons, per person or per booking | Bootcamp × 1 @ 40,00 |
-| 4 | Package-level fixed discounts (offers) | Love Offer −80,00 |
+| 4 | Package-level fixed discounts (offers) | Love Offer −50,00 |
 | 5 | Discount codes, in priority order, respecting `stackable` | Booker code ANNA −5,00 |
 | 6 | Total (never below 0) | |
 | 7 | Payment plan: due now (full or deposit), balance, balance due date | Deposit 2 × 150,00 = 300,00 |
@@ -214,7 +216,7 @@ type: fixed                   # fixed | percent
 amount: 500                   # cents
 per: booking                  # booking | person
 valid_from / valid_until
-packages: [full, three_day, five_day]   # empty = all
+packages: [full, three_day, five_day]   # empty = all; also covers offers with tiers_from
 max_uses: null
 stackable: true               # can be combined with other stackable codes
 priority: 10
@@ -280,8 +282,8 @@ test fixture (`tests/unit/PricingTest.php`).
 | Full Pass | Workshops, shows, parties | 31/12/26 → 95 · 31/1 → 100 · 28/2 → 110 · 31/3 → 115 · 30/4 → 120 · festival → 130 | Full only |
 | 3-Day Pass | Full Pass + ferry (11/6–13/6) + 2 nights B&B + half board + free T-shirt | 360 · 365 · 375 · 380 · 385 · 395 (until 3/6/27) | Full or deposit 150/person |
 | 5-Day Pass | 3-Day + boat trip (10/6) + village social party (9/6) + 4 nights (9/6–13/6), half board Fri–Sat | 560 · 565 · 575 · 580 · 585 · 595 (until 3/6/27) | Full or deposit 250/person |
-| 3-Day Love Offer | Same as 3-Day, only on 14/2/27 00:00–23:59, pinned on top | 3-Day tier price, −50 per booking | Deposit 150/person or full |
-| 5-Day Love Offer | Same as 5-Day, only on 14/2/27, pinned on top | 5-Day tier price, −80 per booking | Deposit 150/person (own deposit setting) or full |
+| 3-Day Pass LOVE OFFER | Same as 3-Day, only on 14/2/27 00:00–23:59 Athens, pinned on top | 3-Day tier price, −50 per booking (−25/person) | Deposit 150/person or full |
+| 5-Day Pass LOVE OFFER | Same as 5-Day, only on 14/2/27 00:00–23:59 Athens, pinned on top | 5-Day tier price, −50 per booking (−25/person) | Deposit 150/person (own deposit setting) or full |
 
 ### Step 2: room (3-Day and 5-Day only)
 
@@ -293,7 +295,9 @@ test fixture (`tests/unit/PricingTest.php`).
 | 3 people in a triple | 3 | none | none |
 | 4 people in a quad | 4 | none | none |
 
-Love Offer packages lock this step to "2 people in a double" with bed = double bed.
+LOVE OFFER packages lock this step to "2 people in a double" with bed = double bed (no single,
+shared, triple or quad rooms, no twin beds). On 14/2 the list shows, top to bottom: 3-Day Pass
+LOVE OFFER, 5-Day Pass LOVE OFFER, Full Pass, 3-Day Pass, 5-Day Pass.
 
 The buyer pays only for the people in the booking: "1 person in a shared triple" means one
 attendee form and one person's price; the vendor places them with others offline. "3 people in
@@ -318,7 +322,7 @@ include the free T-shirt). Card 1 is prefilled from the signed-in account.
 
 ### Step 5: review
 
-Booker / discount code (−5 per booking, stackable with the Love Offer), payment option, summary,
+Booker / discount code (−5 per booking, stacks with the LOVE OFFER discount), payment option, summary,
 **bold notice: "If you cancel by 31 March, the deposit is refunded."**, terms.
 
 ### Worked examples (all must be unit tests)
@@ -329,8 +333,8 @@ Booker / discount code (−5 per booking, stackable with the Love Offer), paymen
 | Full Pass ×3, booked 10/3/27, 1 of 3 takes boat trip | 3×115 + 90 | 435 | 435 (full only) |
 | 3-Day, single room, booked 10/1/27, deposit | 365 + 25×2 | 415 | 150 |
 | 5-Day, 2 in double, booked 10/2/27, code ANNA, deposit | 2×575 − 5 | 1,145 | 500 |
-| 5-Day Love Offer, 14/2/27, code ANNA, deposit | 2×575 − 80 − 5 | 1,065 | 300 |
-| 3-Day Love Offer, 14/2/27, code ANNA | 2×375 − 50 − 5 | 695 | 300 or 695 |
+| 5-Day Pass LOVE OFFER, 14/2/27, code ANNA, deposit | 2×575 − 50 − 5 | 1,095 | 300 |
+| 3-Day Pass LOVE OFFER, 14/2/27, code ANNA | 2×375 − 50 − 5 | 695 | 300 or 695 |
 | 5-Day, quad, booked 5/5/27, 2 of 4 take bootcamp, full | 4×595 + 2×40 | 2,460 | 2,460 |
 | Love Offer package on 15/2/27 | Not shown; server rejects | n/a | n/a |
 

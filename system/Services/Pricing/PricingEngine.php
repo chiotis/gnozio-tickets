@@ -64,8 +64,10 @@ final class PricingEngine
             $q->line('discount', $packageId, $d['label'] ?? 'Offer', $qty, -(int) $d['amount']);
         }
 
-        // 5. Discount codes.
-        self::applyCodes($q, $form, $answers, $at, $codes, [$packageId], $persons);
+        // 5. Discount codes. A code limited to a package also covers the offer packages that
+        // reuse its tiers (tiers_from), e.g. a code for five_day works on five_day_love.
+        $products = array_values(array_unique(array_filter([$packageId, (string) ($package['tiers_from'] ?? '')])));
+        self::applyCodes($q, $form, $answers, $at, $codes, $products, $persons);
 
         // 6. Total.
         $q->totalCents = max(0, $q->sum());

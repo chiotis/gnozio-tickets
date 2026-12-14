@@ -23,7 +23,9 @@ No open questions right now.
 - 2026-12-11. **Q8 Excel**: one row per person, booking ref in the first column.
 - 2026-12-11. **Q9 Bookers**: report per booker and per code (bookings, persons, totals).
 - 2026-12-11. **Q10 Love Offer**: offer packages pinned on top for the day; booker code stacks on
-  top of them.
+  top of them. 2026-12-14: the client approved "3-Day Pass LOVE OFFER" and "5-Day Pass LOVE OFFER",
+  only 14/2/27 00:00–23:59, only 2 people in a double room with a double bed, −50 per booking
+  (−25/person) on **both** (the 5-Day was −80 before), booker code −5 on top.
 - 2026-12-11. **Q11 Sales end**: every package stops at the date we set.
 - 2026-12-11. **Q12 DOB**: collected only, no rules.
 - 2026-12-11. **Q13 Cancellation**: by contacting the organiser only; no buttons, no refunds in v1.
