@@ -57,7 +57,7 @@ All labels are `{ el, en }` objects; a plain string means "same in every languag
 | `package_select` | Top-level product choice. A form has one `package_select` **or** one `ticket_select`. | `options[]` of packages (see §3) |
 | `ticket_select` | Ticket sale (M7): a quantity per ticket type instead of one package (see §3a). | `options[]` of ticket types |
 | `occupancy_select` | Room / group-size choice that sets **how many attendees** the booking has. | `options[]` with `persons`, `surcharge`, nested `fields` |
-| `option_select` | Any other priced single choice (e.g. flight route, transfer). | `options[]` with `price`, `per` |
+| `option_select` | Any other priced single choice (e.g. flight route, transfer, room upgrade). | `options[]` with `price`, `per: booking\|person\|night\|person_night` |
 | `addon` | An extra (perk) the buyer can switch on, **free or paid** (`price: 0` shows "Free"). | `price`, `per: person\|booking`, `input: yes_no\|checkbox\|quantity`, `quota`, `required_answer` |
 | `attendees` | Repeater of attendee cards. Count comes from `occupancy_select`, a `quantity` field, or `min/max`. | `count_from`, `fields[]`, `per_person_blocks[]`, `prefill_first_from_account` |
 
@@ -81,6 +81,10 @@ Implementation notes (M2):
   shown in the add-on's own step with one Yes/No row per attendee.
 - Fields nested under an `occupancy_select`/`option_select` option (`fields:`) are shown only
   while that option is chosen.
+- An `option_select` option with `per: night` or `per: person_night` is multiplied by the chosen
+  package's `nights` (and by the attendees for `person_night`), like an occupancy surcharge. A room
+  upgrade that a single room cannot take is an `option_select` with
+  `visible_if: { field: occupancy, not_in: [single] }`: when hidden, its answer is dropped and never priced.
 - Ids are lowercase `a-z0-9_`. Answers are posted as `answers[<id>]`.
 
 ### 2.3 Special blocks

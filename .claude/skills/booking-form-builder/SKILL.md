@@ -89,7 +89,7 @@ name fields that exist; a quota named anywhere must be listed under `quotas`.
 | `package_select` | The product. | `options[]` packages (below) |
 | `ticket_select` | Ticket sale instead of packages (docs §3a). | `options[]` with `price` or `tiers`, `quantity`, `min`, `max`, `available_from/until`, `access_code` |
 | `occupancy_select` | Room type; sets how many attendees. | `options[]`: `persons` (≥1), `surcharge: { amount, per: booking\|person\|night\|person_night }`, `fields` (shown with that option), `quota`, `help` |
-| `option_select` | Any other priced single choice (upgrade, transfer, route). | `options[]`: `price`, `per: person\|booking` (`night\|person_night` from 1.7.0), `help` |
+| `option_select` | Any other priced single choice (upgrade, transfer, route). | `options[]`: `price`, `per: person\|booking` (`night\|person_night` since 1.7.0), `help` |
 | `addon` | An extra, free or paid. | `price`, `per: person\|booking`, `input: yes_no\|checkbox\|quantity`, `required`, `quota` |
 | `attendees` | One card per person. | `count_from: [occupancy, quantity]`, `min`, `max`, `prefill_first_from_account`, `fields[]` |
 | `discount_code` | Booker / discount code box (codes live in the admin, not in YAML). | `label` |

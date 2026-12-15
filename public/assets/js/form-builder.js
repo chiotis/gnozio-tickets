@@ -747,7 +747,7 @@
             title: function (o) { return (trText(o.label) || o.id) + ' · ' + (o.price ? '+' + money(o.price) : t('free')); },
             render: function (o) {
                 return [grid([idInput(o), moneyInput(o, 'price', t('price'), { help: t('free_help') })]), tr(o, 'label', t('label')),
-                    grid([choose(o, 'per', t('per'), [['booking', t('per.booking')], ['person', t('per.person')]], { dflt: 'booking' }), quotaSelect(o)])];
+                    grid([choose(o, 'per', t('per'), [['booking', t('per.booking')], ['person', t('per.person')], ['night', t('per.night')], ['person_night', t('per.person_night')]], { dflt: 'booking' }), quotaSelect(o)])];
             },
             make: function () { return { id: uniqueId('option', list.map(function (o) { return o.id; })), label: { el: '', en: '' }, price: 0 }; },
             addLabel: t('add_choice')

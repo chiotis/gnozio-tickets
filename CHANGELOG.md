@@ -6,12 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-15
+
 ### Added
 - `php bin/console form:check <form.yaml>` checks a booking form without an installation, lists
   each package's price and deposit on a date (`--at=`) and prints the full quote for sample
   answers (`--answers=answers.json`), so a form can be verified before it is pasted into the admin.
 - A booking form skill for AI agents (`.claude/skills/booking-form-builder/SKILL.md`, linked
   from AGENTS.md): how to write, change and check a form.yaml.
+
+## [1.7.0] - 2026-12-15
+
+### Added
+- Priced choices (`option_select`) can now be charged per night or per person per night, using the
+  package's nights, e.g. a suite upgrade at +25 € per person per night. The booking form, the price
+  summary and the form builder show it. Hide the choice for single rooms with
+  `visible_if: { field: occupancy, not_in: [single] }`.
 
 ## [1.6.6] - 2026-12-15
 
