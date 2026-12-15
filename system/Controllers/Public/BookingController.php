@@ -329,7 +329,7 @@ final class BookingController
             $unit = $l['unit_cents'] === 0 ? t('book.free') : money(abs($l['unit_cents']), $cur);
             $detail = match ($l['kind']) {
                 'package' => trim(($l['quantity'] > 1 ? $l['quantity'] . ' × ' . $unit : '') . ($l['detail'] ? ' · ' . tr($l['detail']) : ''), ' ·'),
-                'surcharge' => is_array($l['detail'])
+                'surcharge', 'option' => is_array($l['detail'])
                     ? t($l['detail']['per'] === 'night' ? 'book.detail_nights' : 'book.detail_person_nights', ['price' => $unit, 'nights' => $l['detail']['nights'], 'persons' => $l['detail']['persons']])
                     : ($l['quantity'] > 1 ? $l['quantity'] . ' × ' . $unit : ''),
                 'code' => $l['detail'] ? t('book.booker', ['name' => (string) $l['detail']]) : '',

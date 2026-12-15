@@ -308,7 +308,7 @@ final class FormSchema
         foreach ((array) $options as $i => $o) {
             if (is_array($o)) {
                 self::cents($o['price'] ?? 0, "{$p}.options[{$i}].price", $e);
-                self::per($o['per'] ?? 'booking', ['person', 'booking'], "{$p}.options[{$i}].per", $e);
+                self::per($o['per'] ?? 'booking', ['person', 'booking', 'night', 'person_night'], "{$p}.options[{$i}].per", $e);
             }
         }
     }

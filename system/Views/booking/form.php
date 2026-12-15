@@ -290,7 +290,8 @@ $renderBlock = static function (array $block) use ($form, $field, $cards, $avail
                     }
                     $attrs = ' data-persons="' . (int) ($o['persons'] ?? 1) . '"';
                 } else {
-                    $extra = (int) ($o['price'] ?? 0) > 0 ? '+' . money((int) $o['price'], $currency) . (($o['per'] ?? 'booking') === 'person' ? ' ' . t('book.per_person') : '') : '';
+                    $per = $o['per'] ?? 'booking';
+                    $extra = (int) ($o['price'] ?? 0) > 0 ? '+' . money((int) $o['price'], $currency) . ($per !== 'booking' ? ' ' . t('book.surcharge_per.' . $per) : '') : '';
                     $attrs = '';
                 }
                 $body = '<span class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="font-medium text-gray-900">' . e(tr($o['label'] ?? $o['id'])) . '</span>'
