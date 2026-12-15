@@ -88,6 +88,7 @@ return [
     'settings.smtp_password_help' => 'Leave empty to keep the current password.',
     'settings.email_help' => 'Emails (account confirmations, password resets and later booking confirmations) are sent through your SMTP server.',
     'settings.version' => 'Version',
+    'settings.app_url_mismatch' => 'This site is set to the address :url, but you opened it on another domain. Email links, payment returns, Google sign-in and updates use :url. If the site moved, change url under app in storage/config.local.php.',
     'settings.php_version' => 'PHP version',
     'settings.database' => 'Database',
     'settings.timezone' => 'Timezone',

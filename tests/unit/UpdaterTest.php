@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Config;
 use App\Core\Database;
 use App\Core\Migrator;
 use App\Services\Http\HttpClient;
@@ -536,4 +537,19 @@ test('a release passed over for PHP or min_from is reported instead of "up to da
     $ok = (new ReleaseChecker(STORAGE_PATH, '0.2.0'))->check(true);
     assert_same('0.3.0', $ok['latest']['version']);
     assert_same(null, $ok['blocked']);
+});
+
+test('System and the dashboard warn when app.url points to another domain (site moved)', function () {
+    installed_app();
+    sign_in_admin();
+    $app = (array) Config::get('app', []);
+    Config::set(['app' => ['url' => 'https://tickets.test'] + $app]);
+    assert_false(str_contains(http('GET', '/admin/settings', [], ['tab' => 'system'])->body, 'storage/config.local.php'));
+    Config::set(['app' => ['url' => 'https://old.example.org'] + $app]);
+    foreach (['/admin/settings' => ['tab' => 'system'], '/admin' => []] as $path => $query) {
+        $res = http('GET', $path, [], $query);
+        assert_same(200, $res->status);
+        assert_contains('https://old.example.org', $res->body);
+        assert_contains('storage/config.local.php', $res->body);
+    }
 });

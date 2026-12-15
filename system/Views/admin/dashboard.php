@@ -1,5 +1,10 @@
 <?php $user = App\Core\Auth::user(); $events ??= []; ?>
 <div class="max-w-3xl space-y-6">
+<?php if (($wrongUrl = app_url_mismatch()) !== null): ?>
+    <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+        <?= e(t('settings.app_url_mismatch', ['url' => $wrongUrl])) ?>
+    </div>
+<?php endif; ?>
     <?php if (!empty($update)): ?>
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
             <span><?= e(t('updates.banner', ['version' => $update['version'], 'current' => APP_VERSION])) ?></span>

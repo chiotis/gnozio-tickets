@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-15
+
+### Added
+- The dashboard and Settings → System warn when the site's configured address (`app.url` in
+  `storage/config.local.php`) is not the domain the page was opened on, as happens after moving
+  a site to a new domain. Email links, payment returns, Google sign-in and the update health
+  check all use that address.
+
 ## [1.6.2] - 2026-12-15
 
 ### Fixed
