@@ -69,6 +69,18 @@ test('pricing: 3-Day single room on 10/1/27 with deposit = 415, 150 now', functi
     assert_same(2, $q->lines[1]['quantity'], '25 × 2 nights × 1 person');
 });
 
+test('pricing: the deposit is the same in every price tier; only the total and balance rise', function () {
+    $answers = ['package' => 'five_day', 'occupancy' => 'double_two', 'bed' => 'any', 'attendees' => [person(), person()], 'payment_option' => 'deposit'];
+    $seen = [];
+    foreach (['2026-12-20' => 112000, '2027-03-10' => 116000, '2027-05-20' => 119000] as $day => $total) {
+        [$q, $errors] = priced($answers, $day . ' 12:00');
+        assert_same([], $errors);
+        assert_same($total, $q->totalCents, "total on $day");
+        assert_same(50000, $q->dueNowCents, "deposit on $day is 2 × 250");
+        assert_same($total - 50000, $q->balanceCents, "balance on $day");
+    }
+});
+
 test('pricing: 5-Day two in a double on 10/2/27 with ANNA and deposit = 1,145, 500 now', function () {
     [$q, $errors] = priced(['package' => 'five_day', 'occupancy' => 'double_two', 'bed' => 'twins', 'attendees' => [person(), person()], 'code' => 'anna', 'payment_option' => 'deposit'], '2027-02-10 12:00', anna_code());
     assert_same([], $errors);
