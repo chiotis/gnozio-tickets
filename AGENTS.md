@@ -39,6 +39,9 @@ on anything that touches money, personal data or the database schema.
 - The app must run under `open_basedir` limited to the installation folder (Plesk's default).
   Never call `is_file()`, `file_exists()` and the like on paths outside it: every PHP warning
   becomes an exception, so the page fails with a 500.
+- Hosts often list `set_time_limit`, `ignore_user_abort`, `chmod`, `exec` and similar in
+  `disable_functions`. Calling a disabled function is a fatal error that `@` does not hide, so
+  guard optional calls with `function_exists()`.
 - Only `public/` is web-accessible. `system/`, `content/`, `storage/` must never be served.
 
 ## Code conventions

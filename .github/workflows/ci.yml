@@ -34,6 +34,8 @@ jobs:
         run: find public system bin tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null && php -l bin/console > /dev/null
       - name: Run tests
         run: php tests/run.php
+      - name: Run tests with functions that shared hosts often disable
+        run: php -d disable_functions=set_time_limit,ignore_user_abort,chmod,exec,proc_open,popen,putenv tests/run.php Updater
       - name: Run JS tests (conditions shared with PHP)
         run: node tests/js/conditions.test.js
       - name: Release build smoke test

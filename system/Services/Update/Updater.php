@@ -94,8 +94,8 @@ final class Updater
      */
     public function run(array $release): array
     {
-        @set_time_limit(0);
-        ignore_user_abort(true);
+        function_exists('set_time_limit') && @set_time_limit(0);
+        function_exists('ignore_user_abort') && ignore_user_abort(true);
         $this->log = [];
         $version = (string) $release['version'];
 
@@ -220,8 +220,8 @@ final class Updater
      */
     public function restore(string $name, bool $withDatabase): array
     {
-        @set_time_limit(0);
-        ignore_user_abort(true);
+        function_exists('set_time_limit') && @set_time_limit(0);
+        function_exists('ignore_user_abort') && ignore_user_abort(true);
         $this->log = [];
         $lock = $this->lock();
         $plan = $this->restorePlan($name);

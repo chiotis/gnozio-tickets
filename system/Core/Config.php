@@ -58,7 +58,7 @@ final class Config
             . var_export($config, true) . ";\n";
         $tmp = $file . '.tmp';
         file_put_contents($tmp, $php, LOCK_EX);
-        @chmod($tmp, 0600);
+        function_exists('chmod') && @chmod($tmp, 0600);
         rename($tmp, $file);
     }
 }
