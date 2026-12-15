@@ -344,13 +344,25 @@ final class PaymentService
     }
 
     /** The crontab line for this installation (every 5 minutes). */
-    public static function cronLine(): string
+    public static function cronLine(string $sapi = PHP_SAPI): string
     {
-        $php = PHP_SAPI === 'cli' ? PHP_BINARY : PHP_BINDIR . '/php';
-        if (!is_file($php) && PHP_SAPI !== 'cli') {
-            $php = 'php';
+        return '*/5 * * * * ' . self::phpBinary($sapi) . ' ' . BASE_PATH . '/bin/console cron > /dev/null 2>&1';
+    }
+
+    /**
+     * The PHP binary for the cron line. Under open_basedir (Plesk's default) the binary is outside the
+     * allowed paths: checking it would raise a warning, so keep the path of the running PHP version.
+     */
+    private static function phpBinary(string $sapi): string
+    {
+        if ($sapi === 'cli') {
+            return PHP_BINARY;
         }
-        return '*/5 * * * * ' . $php . ' ' . BASE_PATH . '/bin/console cron > /dev/null 2>&1';
+        $php = PHP_BINDIR . '/php';
+        if ((string) ini_get('open_basedir') !== '') {
+            return $php;
+        }
+        return is_file($php) ? $php : 'php';
     }
 
     /** Everything the cron does for payments. $source: cli (real cron) | dashboard. @return array<string,int> */
