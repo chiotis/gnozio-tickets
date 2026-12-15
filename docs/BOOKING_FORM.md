@@ -13,6 +13,10 @@ The definition is stored as YAML in `content/events/<slug>/form.yaml` (human-rea
 versioned with the event) and edited in the admin (Events → Booking form) as YAML with a live
 preview that can be shown "as on" any date. Since v1.1.0 the default editor is the **visual
 builder** (§9), which writes the same YAML; the YAML editor stays as the advanced view.
+A form file can be checked from the command line before it is pasted in:
+`php bin/console form:check form.yaml [--at=DATE] [--answers=answers.json]` runs the same
+checks, lists the price of each package on that date and, with sample answers, prints the quote.
+Agents writing forms follow `.claude/skills/booking-form-builder/SKILL.md`.
 Every saved version is also kept as `forms/<hash>.yaml`, and every booking stores the **form
 version hash** it was made with, so later edits never change old bookings.
 

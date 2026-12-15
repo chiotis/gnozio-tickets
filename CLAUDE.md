@@ -27,6 +27,7 @@
 php -S localhost:8000 -t public public/index.php          # run locally
 php tests/run.php                         # run tests
 php bin/console migrate                   # apply pending migrations
+php bin/console form:check form.yaml [--at=2027-02-14] [--answers=a.json]   # check a booking form, print a quote
 php bin/console release:check             # verify VERSION, CHANGELOG and build before tagging
 npm ci && npm run build:css                # dev-only Tailwind v4 build into public/assets/css/app.css
 php bin/console release:build             # build dist/ zip, .sha256 and release.json
