@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.6] - 2026-12-15
+
+### Changed
+- Package cards on the event page and in the booking form now say plainly that the deposit stays
+  the same whenever you book and that price increases only change the balance. The event page
+  also shows the package's deposit, which it did not before.
+
 ## [1.6.5] - 2026-12-15
 
 ### Changed

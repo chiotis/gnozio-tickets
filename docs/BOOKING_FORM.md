@@ -113,6 +113,8 @@ Implementation notes (M2):
 
 Rules:
 
+- Package cards show the deposit and, while a price rise is announced, that the deposit stays
+  the same and only the balance rises.
 - Every package stops selling at its own `available_until` (or the event's booking close date,
   whichever is earlier). Nothing sells after it.
 - `until` dates are inclusive and end at 23:59:59 in the form `timezone`.

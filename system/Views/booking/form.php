@@ -268,6 +268,9 @@ $renderBlock = static function (array $block) use ($form, $field, $cards, $avail
                 if (isset($p['payment']['deposit'])) {
                     $d = $p['payment']['deposit'];
                     $body .= '<span class="mt-1 block text-xs text-gray-500">' . e(t(($d['per'] ?? 'person') === 'person' ? 'book.deposit_from_pp' : 'book.deposit_from', ['amount' => money((int) $d['amount'], $currency)])) . '</span>';
+                    if (!empty($tier['next'])) {
+                        $body .= '<span class="mt-1 block text-xs text-gray-500" data-deposit-fixed>' . e(t('book.deposit_fixed')) . '</span>';
+                    }
                 }
                 if (!empty($p['available_until']) && ($p['sort'] ?? '') === 'top') {
                     $body .= '<span class="mt-1 block text-xs font-medium text-red-700">' . e(t('book.offer_until', ['date' => $form->date((string) $p['available_until'], true)->format('d/m H:i')])) . '</span>';
