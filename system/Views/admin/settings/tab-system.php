@@ -19,6 +19,11 @@ foreach ($extensions as $ext) {
 }
 $extHtml .= '</ul>';
 ?>
+<?php if (($wrongUrl = app_url_mismatch()) !== null): ?>
+    <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+        <?= e(t('settings.app_url_mismatch', ['url' => $wrongUrl])) ?>
+    </div>
+<?php endif; ?>
 <?php include __DIR__ . '/_updates.php'; ?>
 <?php include __DIR__ . '/_backups.php'; ?>
 <?php

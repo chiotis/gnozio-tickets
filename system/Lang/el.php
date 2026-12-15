@@ -88,6 +88,7 @@ return [
     'settings.smtp_password_help' => 'Αφήστε το κενό για να κρατήσετε τον τρέχοντα κωδικό.',
     'settings.email_help' => 'Τα email (επιβεβαίωση λογαριασμού, νέος κωδικός και αργότερα επιβεβαιώσεις κρατήσεων) στέλνονται μέσω του SMTP διακομιστή σας.',
     'settings.version' => 'Έκδοση',
+    'settings.app_url_mismatch' => 'Η διεύθυνση του site είναι ρυθμισμένη σε :url, αλλά το ανοίξατε από άλλο domain. Τα links στα emails, η επιστροφή από την πληρωμή, η σύνδεση με Google και οι ενημερώσεις χρησιμοποιούν το :url. Αν το site μεταφέρθηκε, αλλάξτε το url στο τμήμα app του storage/config.local.php.',
     'settings.php_version' => 'Έκδοση PHP',
     'settings.database' => 'Βάση δεδομένων',
     'settings.timezone' => 'Ζώνη ώρας',

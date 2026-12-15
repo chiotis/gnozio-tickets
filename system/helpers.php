@@ -101,6 +101,24 @@ function absolute_url(string $path = '/'): string
 }
 
 /**
+ * The configured app.url when its host is not the one this page was opened on (e.g. after the
+ * site moved to a new domain); null when they match or app.url is empty. Links in emails,
+ * payment returns, sign-in callbacks and the update health check all use app.url.
+ */
+function app_url_mismatch(): ?string
+{
+    $url = rtrim((string) config('app.url', ''), '/');
+    $host = strtolower((string) (Request::$current?->server['HTTP_HOST'] ?? ''));
+    if ($url === '' || $host === '') {
+        return null;
+    }
+    $configured = strtolower((string) parse_url($url, PHP_URL_HOST));
+    $port = parse_url($url, PHP_URL_PORT);
+    $configured .= $port ? ':' . $port : '';
+    return $configured === $host || $configured === preg_replace('/:(80|443)$/', '', $host) ? null : $url;
+}
+
+/**
  * Pick the current language from a translatable value: a plain string, or a map like
  * ['el' => '...', 'en' => '...']. Falls back to the other language, then to ''.
  */
