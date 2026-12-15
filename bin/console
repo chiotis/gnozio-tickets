@@ -13,6 +13,8 @@ declare(strict_types=1);
  *   php bin/console release:notes [version]       print the CHANGELOG section of a version
  *   php bin/console update:check                  look for a newer release on GitHub
  *   php bin/console update [--yes]                download and install the newest release
+ *   php bin/console form:check <form.yaml> [--at=2027-02-14] [--answers=answers.json]
+ *                                                 check a booking form; with answers, print the quote
  *   php bin/console cron                          every 5 min: Viva reconcile, holds, notices; daily: update check, retention
  *   php bin/console version                       print the version
  */
@@ -174,6 +176,22 @@ switch ($command) {
             fail($e->rolledBack ? 'Update failed; the previous version was restored.' : 'Update failed: ' . $e->getMessage());
         }
         break;
+
+    case 'form:check':
+        $file = $args[0] ?? null;
+        if ($file === null || !is_file($file)) {
+            fail('Usage: form:check <form.yaml> [--at=YYYY-MM-DD[THH:MM]] [--answers=answers.json]');
+        }
+        $answers = null;
+        if (isset($options['answers'])) {
+            $answers = json_decode((string) @file_get_contents((string) $options['answers']), true);
+            if (!is_array($answers)) {
+                fail('--answers must name a JSON file with an object of answers');
+            }
+        }
+        $result = \App\Services\Forms\FormCheck::run((string) file_get_contents($file), isset($options['at']) ? (string) $options['at'] : null, $answers);
+        out(implode(PHP_EOL, $result['lines']));
+        exit($result['ok'] ? 0 : 1);
 
     case 'cron':
         requireInstalled();

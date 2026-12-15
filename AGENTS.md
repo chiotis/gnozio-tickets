@@ -19,6 +19,11 @@ releases of this public repo.
 3. The spec for the area you touch (`docs/BOOKING_FORM.md`, `docs/ADMIN_BOOKINGS.md`, ...).
 4. [docs/adr/](docs/adr/): decisions already made. Do not reopen them silently; write a new ADR.
 
+Writing or changing an event's **booking form** (form.yaml) for a vendor, rather than the code
+behind it? Follow [.claude/skills/booking-form-builder/SKILL.md](.claude/skills/booking-form-builder/SKILL.md)
+(any agent can read it; Claude Code loads it as a skill) and check the result with
+`php bin/console form:check <form.yaml>`.
+
 If the spec and the code disagree, the spec wins unless an ADR says otherwise. If the spec is
 silent or ambiguous, stop and add the question to `docs/OPEN_QUESTIONS.md` rather than guessing
 on anything that touches money, personal data or the database schema.
