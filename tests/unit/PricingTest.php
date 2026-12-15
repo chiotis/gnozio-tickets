@@ -173,6 +173,64 @@ test('pricing: hidden answers are dropped and never priced', function () {
     assert_same(41500, $q->totalCents);
 });
 
+test('pricing: a room upgrade priced per person per night, not offered for a single room', function () {
+    $yaml = <<<YAML
+version: 1
+currency: EUR
+steps:
+  - id: a
+    blocks:
+      - type: package_select
+        id: package
+        options:
+          - { id: three_day, nights: 2, price_per: person, tiers: [{ price: 38500, until: "2027-06-03" }] }
+          - { id: five_day, nights: 4, price_per: person, tiers: [{ price: 58000, until: "2027-06-03" }] }
+      - type: occupancy_select
+        id: occupancy
+        required: true
+        options:
+          - { id: single, persons: 1, surcharge: { amount: 3000, per: person_night } }
+          - { id: double_two, persons: 2 }
+      - type: option_select
+        id: upgrade
+        visible_if: { field: occupancy, not_in: [single] }
+        options:
+          - { id: standard, label: "Standard room" }
+          - { id: junior_suite, label: "Junior suite", price: 2500, per: person_night }
+          - { id: pool_suite, label: "Private pool suite", price: 4500, per: night }
+      - type: attendees
+        id: attendees
+        count_from: [occupancy]
+        fields:
+          - { type: text, id: full_name, required: true }
+YAML;
+    $form = FormDefinition::fromYaml($yaml);
+    $at = athens('2027-01-10 12:00');
+    $two = [['full_name' => 'A'], ['full_name' => 'B']];
+    $quote = function (array $answers) use ($form, $at) {
+        [$clean, $errors] = FormValidator::validate($form, $answers, $at);
+        assert_same([], $errors);
+        return [PricingEngine::quote($form, $clean, $at), $clean];
+    };
+    // 3-Day, two in a double, junior suite: 2 × 385 + 25 × 2 nights × 2 people = 870.
+    [$q] = $quote(['package' => 'three_day', 'occupancy' => 'double_two', 'upgrade' => 'junior_suite', 'attendees' => $two]);
+    assert_same(87000, $q->totalCents);
+    assert_same(4, $q->lines[1]['quantity'], '2 nights × 2 people');
+    assert_same(['nights' => 2, 'persons' => 2, 'per' => 'person_night'], $q->lines[1]['detail']);
+    // 5-Day, pool suite priced per night (per room): 2 × 580 + 45 × 4 = 1,340.
+    [$q] = $quote(['package' => 'five_day', 'occupancy' => 'double_two', 'upgrade' => 'pool_suite', 'attendees' => $two]);
+    assert_same(134000, $q->totalCents);
+    assert_same(4, $q->lines[1]['quantity']);
+    // The standard room costs nothing extra.
+    [$q] = $quote(['package' => 'three_day', 'occupancy' => 'double_two', 'upgrade' => 'standard', 'attendees' => $two]);
+    assert_same(77000, $q->totalCents);
+    // A single room cannot be upgraded: the answer is dropped, only the single surcharge is priced.
+    [$q, $clean] = $quote(['package' => 'three_day', 'occupancy' => 'single', 'upgrade' => 'pool_suite', 'attendees' => [['full_name' => 'A']]]);
+    assert_false(isset($clean['upgrade']));
+    assert_same(38500 + 6000, $q->totalCents);
+    assert_same(['package', 'surcharge'], array_column($q->lines, 'kind'));
+});
+
 test('pricing: attendee count follows the room or the quantity', function () {
     [, $errors, $clean] = priced(['package' => 'three_day', 'occupancy' => 'triple', 'attendees' => [person(), person(), person(), person()]], '2027-01-10 12:00');
     assert_same(3, count($clean['attendees']), 'extra cards are dropped');

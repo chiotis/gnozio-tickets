@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-15
+
+### Added
+- Priced choices (`option_select`) can now be charged per night or per person per night, using the
+  package's nights, e.g. a suite upgrade at +25 € per person per night. The booking form, the price
+  summary and the form builder show it. Hide the choice for single rooms with
+  `visible_if: { field: occupancy, not_in: [single] }`.
+
 ## [1.6.6] - 2026-12-15
 
 ### Changed

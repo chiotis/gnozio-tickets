@@ -145,12 +145,7 @@ final class PricingEngine
             $s = $option['surcharge'] ?? null;
             if (is_array($s) && (int) ($s['amount'] ?? 0) > 0) {
                 $per = $s['per'] ?? 'booking';
-                $qty = match ($per) {
-                    'person_night' => $persons * $nights,
-                    'night' => $nights,
-                    'person' => $persons,
-                    default => 1,
-                };
+                $qty = self::perQuantity($per, $persons, $nights);
                 if ($qty > 0) {
                     $q->line('surcharge', $block['id'] . '.' . $option['id'], $option['label'] ?? $option['id'], $qty, (int) $s['amount'], null,
                         in_array($per, ['person_night', 'night'], true) ? ['nights' => $nights, 'persons' => $persons, 'per' => $per] : null);
@@ -164,10 +159,12 @@ final class PricingEngine
             if ($option === null) {
                 continue;
             }
-            $qty = ($option['per'] ?? 'booking') === 'person' ? $persons : 1;
-            $demand($q, $option['quota'] ?? null, $qty);
-            if ((int) ($option['price'] ?? 0) > 0) {
-                $q->line('option', $block['id'] . '.' . $option['id'], $option['label'] ?? $option['id'], $qty, (int) $option['price']);
+            $per = $option['per'] ?? 'booking';
+            $demand($q, $option['quota'] ?? null, in_array($per, ['person', 'person_night'], true) ? $persons : 1);
+            $qty = self::perQuantity($per, $persons, $nights);
+            if ((int) ($option['price'] ?? 0) > 0 && $qty > 0) {
+                $q->line('option', $block['id'] . '.' . $option['id'], $option['label'] ?? $option['id'], $qty, (int) $option['price'], null,
+                    in_array($per, ['person_night', 'night'], true) ? ['nights' => $nights, 'persons' => $persons, 'per' => $per] : null);
             }
         }
 
@@ -195,6 +192,17 @@ final class PricingEngine
                 $demand($q, $addon['quota'] ?? null, $qty);
             }
         }
+    }
+
+    /** How many units a price 'per' booking, person, night or person_night stands for. */
+    private static function perQuantity(string $per, int $persons, int $nights): int
+    {
+        return match ($per) {
+            'person_night' => $persons * $nights,
+            'night' => $nights,
+            'person' => $persons,
+            default => 1,
+        };
     }
 
     /** Places left versus what the booking needs: errors when short, a warning when nearly full. */
