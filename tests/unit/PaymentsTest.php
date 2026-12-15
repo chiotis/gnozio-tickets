@@ -456,3 +456,13 @@ test('cron: the console command and the dashboard run the payment housekeeping',
     PaymentService::cron('cli');
     assert_contains('Running, last', http('GET', '/admin/settings', [], ['tab' => 'system'])->body);
 });
+
+test('The cron line works under open_basedir (Plesk) without touching paths outside it', function () {
+    $script = 'define("BASE_PATH", ' . var_export(BASE_PATH, true) . '); require BASE_PATH . "/system/bootstrap.php";'
+        . 'set_error_handler(function ($s, $m) { throw new ErrorException($m); });'
+        . 'echo App\Services\Payments\PaymentService::cronLine("fpm-fcgi");';
+    $cmd = escapeshellarg(PHP_BINARY) . ' -d open_basedir=' . escapeshellarg(BASE_PATH . PATH_SEPARATOR . sys_get_temp_dir())
+        . ' -r ' . escapeshellarg($script) . ' 2>&1';
+    $out = (string) shell_exec($cmd);
+    assert_contains(PHP_BINDIR . '/php ' . BASE_PATH . '/bin/console cron', $out);
+});

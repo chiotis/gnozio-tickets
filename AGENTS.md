@@ -36,6 +36,9 @@ on anything that touches money, personal data or the database schema.
   data table. No React/Vue/build-heavy frameworks.
 - **Upload-and-run**: the app must install on shared hosting with only PHP extensions `pdo_sqlite`,
   `curl`, `openssl`, `mbstring`, `json`, `zip`, `gd` (or `imagick`), `intl` (optional).
+- The app must run under `open_basedir` limited to the installation folder (Plesk's default).
+  Never call `is_file()`, `file_exists()` and the like on paths outside it: every PHP warning
+  becomes an exception, so the page fails with a 500.
 - Only `public/` is web-accessible. `system/`, `content/`, `storage/` must never be served.
 
 ## Code conventions

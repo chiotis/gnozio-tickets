@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-15
+
+### Fixed
+- Settings → System no longer fails with an error (500) on hosts that restrict PHP to the
+  site's own folder with `open_basedir`, as Plesk does by default. The cron line now shows the
+  path of the running PHP version without checking a file outside the site.
+
 ## [1.6.0] - 2026-12-14
 
 ### Added
