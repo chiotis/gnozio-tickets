@@ -33,6 +33,10 @@ ob_start(); ?>
                 <?php if (!empty($tier['next']) && !empty($tier['until'])): ?>
                     <p class="mt-3 text-xs text-gray-500"><?= e(t('book.price_rises', ['price' => money((int) $tier['next']['price'], $form->currency()), 'date' => format_day($form->date((string) $tier['until'], true)->modify('+1 second'))])) ?></p>
                 <?php endif; ?>
+                <?php if (isset($p['payment']['deposit'])): $d = $p['payment']['deposit']; ?>
+                    <p class="mt-1 text-xs text-gray-500"><?= e(t(($d['per'] ?? 'person') === 'person' ? 'book.deposit_from_pp' : 'book.deposit_from', ['amount' => money((int) $d['amount'], $form->currency())])) ?></p>
+                    <?php if (!empty($tier['next'])): ?><p class="mt-1 text-xs text-gray-500" data-deposit-fixed><?= e(t('book.deposit_fixed')) ?></p><?php endif; ?>
+                <?php endif; ?>
             <?php if ($bookable): ?>
                 <span class="mt-4 text-sm font-semibold text-(--accent) group-hover:underline"><?= e(t('event.book_package')) ?> →</span>
             </a>
