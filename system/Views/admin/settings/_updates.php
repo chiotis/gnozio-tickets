@@ -66,6 +66,8 @@ $checkedAt = $updateCheck['checked_at'] ? format_datetime(gmdate('Y-m-d\TH:i:s\Z
         ]) ?>
     <?php elseif ($updateCheck['error'] !== null): ?>
         <p class="mt-4 text-sm text-red-700"><?= e(t('updates.check_failed', ['error' => $updateCheck['error']])) ?></p>
+    <?php elseif (($updateCheck['blocked'] ?? null) !== null): ?>
+        <p class="mt-4 text-sm text-amber-800"><?= e(t('updates.blocked_' . $updateCheck['blocked']['reason'], ['version' => $updateCheck['blocked']['version'], 'need' => $updateCheck['blocked']['need'], 'php' => PHP_VERSION])) ?></p>
     <?php else: ?>
         <p class="mt-4 text-sm text-green-800"><?= e(t('updates.up_to_date')) ?></p>
     <?php endif; ?>

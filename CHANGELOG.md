@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-15
+
+### Fixed
+- The update check no longer says "Up to date" when a newer release exists but cannot be
+  installed here. `php bin/console update` and Settings → System now say why: the release needs
+  a newer PHP than the one running (common when the server's `php` command is older than the
+  site's PHP), or it must be reached through an earlier version first.
+
 ## [1.6.1] - 2026-12-15
 
 ### Fixed

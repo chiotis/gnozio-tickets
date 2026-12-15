@@ -522,3 +522,18 @@ test('settings list the backups; restore needs a superadmin and a tick', functio
     assert_contains(t('backups.confirm_required'), json_encode(pull_flash(), JSON_UNESCAPED_UNICODE));
     assert_same(APP_VERSION . "\n", file_get_contents(BASE_PATH . '/VERSION'), 'the real installation is untouched');
 });
+
+test('a release passed over for PHP or min_from is reported instead of "up to date"', function () {
+    fake_github([gh_release('v0.3.0')], ['0.3.0' => manifest_for('0.3.0', ['min_php' => '8.2'])]);
+    $check = (new ReleaseChecker(STORAGE_PATH, '0.2.0', '8.1.27'))->check(true);
+    assert_same(null, $check['latest']);
+    assert_same(['version' => '0.3.0', 'reason' => 'php', 'need' => '8.2'], $check['blocked']);
+
+    fake_github([gh_release('v0.3.0')], ['0.3.0' => manifest_for('0.3.0', ['min_from' => '0.2.5'])]);
+    assert_same('min_from', (new ReleaseChecker(STORAGE_PATH, '0.2.0'))->check(true)['blocked']['reason']);
+
+    fake_github([gh_release('v0.3.0')], ['0.3.0' => manifest_for('0.3.0')]);
+    $ok = (new ReleaseChecker(STORAGE_PATH, '0.2.0'))->check(true);
+    assert_same('0.3.0', $ok['latest']['version']);
+    assert_same(null, $ok['blocked']);
+});
