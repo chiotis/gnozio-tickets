@@ -99,7 +99,7 @@ final class VivaClient
         }
         is_dir(dirname($file)) || mkdir(dirname($file), 0775, true);
         file_put_contents($file, (string) json_encode(['token' => $json['access_token'], 'exp' => time() + (int) ($json['expires_in'] ?? 3600)]), LOCK_EX);
-        @chmod($file, 0600);
+        function_exists('chmod') && @chmod($file, 0600);
         return (string) $json['access_token'];
     }
 

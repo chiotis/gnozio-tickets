@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-15
+
+### Fixed
+- The one-click update in Settings → System failed with an error on hosts that disable
+  `set_time_limit` (RunCloud does by default). The updater, and saving settings and Viva
+  tokens, now skip such functions when the host has turned them off.
+
 ## [1.6.3] - 2026-12-15
 
 ### Added
