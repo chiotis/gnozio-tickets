@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.5] - 2026-12-15
+
+### Changed
+- Test release to check the one-click update from Settings → System on hosts that disable
+  `set_time_limit` (fixed in 1.6.4). No other changes.
+
 ## [1.6.4] - 2026-12-15
 
 ### Fixed
