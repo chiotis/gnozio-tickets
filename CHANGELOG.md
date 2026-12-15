@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-15
+
+### Added
+- Google Sheet mirror of an event's bookings: Events → the event → Google Sheet creates a secret
+  link and shows a ready-made Apps Script. Pasted into a Google Sheet, it rewrites a "Bookings"
+  tab every 5 minutes with one row per person, booking ref first, every field included. The link
+  can be replaced or switched off at any time. See `docs/GOOGLE_SHEET.md`.
+
 ## [1.7.1] - 2026-12-15
 
 ### Added

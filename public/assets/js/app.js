@@ -5,6 +5,7 @@
  * - data-email-preview="<url>" (admin): show a sent email in the #email-preview panel.
  * - data-toggle="<id>": show/hide an element (filter panels).
  * - form[data-confirm]: ask before submitting (deletes).
+ * - data-copy="<id>": copy the value (or text) of element <id>; data-copied="<text>" shows briefly.
  * - form[data-busy="<text>"]: after submit, disable its buttons and show <text> (long actions).
  * - data-repeater: add/remove/move rows; new rows come from a <template> whose names hold __INDEX__.
  * - data-embed: replace a placeholder with an iframe on click (videos load only on demand).
@@ -153,6 +154,27 @@
 
     document.addEventListener('focusin', function (event) {
         if (event.target.matches('[data-select-on-focus]')) event.target.select();
+    });
+
+    // ---- copy to clipboard
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-copy]');
+        if (!button) return;
+        var target = document.getElementById(button.getAttribute('data-copy'));
+        if (!target) return;
+        var text = 'value' in target ? target.value : target.textContent;
+        var done = function () {
+            var label = button.textContent;
+            button.textContent = button.getAttribute('data-copied') || '✓';
+            setTimeout(function () { button.textContent = label; }, 2000);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(done);
+        } else if (target.select) {
+            target.select();
+            document.execCommand('copy');
+            done();
+        }
     });
 
     // ---- repeaters
