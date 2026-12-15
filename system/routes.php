@@ -29,6 +29,7 @@ use App\Controllers\Public\InstallController;
 use App\Controllers\Public\MediaController;
 use App\Controllers\Public\PageController;
 use App\Controllers\Public\PaymentController;
+use App\Controllers\Public\SheetFeedController;
 use App\Controllers\Public\TicketController;
 
 $router->get('/install', [InstallController::class, 'show']);
@@ -52,6 +53,8 @@ $router->get('/payments/viva/success', [PaymentController::class, 'success']);
 $router->get('/payments/viva/failure', [PaymentController::class, 'failure']);
 $router->get('/payments/viva/webhook', [PaymentController::class, 'webhookKey']);
 $router->add('POST', '/payments/viva/webhook', [PaymentController::class, 'webhook']);
+// Google Sheet mirror of an event's bookings (docs/GOOGLE_SHEET.md): the secret token is the credential
+$router->get('/sheet/{token}', [SheetFeedController::class, 'show']);
 $router->get('/e/{slug}/calendar.ics', [EventController::class, 'calendar']);
 $router->get('/media/events/{slug}/{file}', [MediaController::class, 'event']);
 $router->get('/terms', [PageController::class, 'terms']);
@@ -118,6 +121,7 @@ $router->post('/admin/events/{slug}/images/upload', [EventsController::class, 'u
 $router->post('/admin/events/{slug}/images/delete', [EventsController::class, 'deleteImage'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/images', [EventsController::class, 'saveImages'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/delete', [EventsController::class, 'destroy'], ['auth', 'role:admin']);
+$router->post('/admin/events/{slug}/sheet', [EventsController::class, 'sheet'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/duplicate', [EventsController::class, 'duplicate'], ['auth', 'role:admin']);
 $router->post('/admin/events/{slug}/{tab}', [EventsController::class, 'update'], ['auth', 'role:admin']);
 $router->get('/admin/codes', [CodesController::class, 'index'], ['auth', 'role:admin']);

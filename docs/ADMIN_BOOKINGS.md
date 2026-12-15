@@ -148,6 +148,10 @@ contain only confirmed bookings (confirmed, deposit paid, paid, conflict) unless
 filtered by status. CSV is UTF-8 with a BOM; cells that a spreadsheet would run as a formula
 are prefixed with an apostrophe.
 
+The attendees export can also be mirrored to a **Google Sheet** that refreshes every 5 minutes
+through a secret per-event link, sensitive fields included (client decision, 2026-12-15). See
+[GOOGLE_SHEET.md](GOOGLE_SHEET.md).
+
 ## 6. Booker and code report
 
 `/admin/reports/codes?event=<slug>` (and an all-events view): one row per discount code and one per

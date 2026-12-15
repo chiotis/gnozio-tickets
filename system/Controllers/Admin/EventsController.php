@@ -11,6 +11,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\SheetFeed;
 use App\Services\Content\Embed;
 use App\Services\Media\ImageException;
 use App\Services\Media\ImageService;
@@ -18,7 +19,7 @@ use App\Services\Media\ImageService;
 /** Event CRUD. The edit page has tabs; each tab posts and saves only its own fields. */
 final class EventsController
 {
-    public const TABS = ['details', 'content', 'program', 'images', 'blocks'];
+    public const TABS = ['details', 'content', 'program', 'images', 'blocks', 'sheet'];
 
     public function index(Request $request): Response
     {
@@ -108,7 +109,7 @@ final class EventsController
     public function update(Request $request, string $slug, string $tab): Response
     {
         $event = Event::find($slug);
-        if ($event === null || !in_array($tab, self::TABS, true) || $tab === 'images') {
+        if ($event === null || !in_array($tab, self::TABS, true) || in_array($tab, ['images', 'sheet'], true)) {
             return App::notFound();
         }
         $errors = [];
@@ -134,6 +135,28 @@ final class EventsController
         AuditLog::record((int) Auth::user()['id'], 'event', $updated['slug'], 'update', ['tab' => $tab], $request->ip());
         flash('success', t('events.saved'));
         return Response::redirect('/admin/events/' . $updated['slug'] . '?tab=' . $tab);
+    }
+
+    /** Google Sheet link: turn on, replace with a new one, or switch off (docs/GOOGLE_SHEET.md). */
+    public function sheet(Request $request, string $slug): Response
+    {
+        $event = Event::find($slug);
+        if ($event === null) {
+            return App::notFound();
+        }
+        $eventId = Event::id($slug);
+        $action = $request->string('action');
+        if ($action === 'disable') {
+            SheetFeed::disable($eventId);
+            flash('success', t('sheet.disabled'));
+        } elseif (in_array($action, ['enable', 'rotate'], true)) {
+            SheetFeed::rotate($eventId, (int) Auth::user()['id']);
+            flash('success', t($action === 'enable' ? 'sheet.enabled' : 'sheet.rotated'));
+        } else {
+            return App::notFound();
+        }
+        AuditLog::record((int) Auth::user()['id'], 'event', $slug, 'sheet_' . $action, [], $request->ip());
+        return Response::redirect('/admin/events/' . $slug . '?tab=sheet');
     }
 
     /** Copy an event (page, images, booking form) as a new draft. */
