@@ -463,6 +463,8 @@ return [
     'updates.checking' => 'Checking…',
     'updates.available' => 'Version :version is available.',
     'updates.up_to_date' => 'You have the latest version.',
+    'updates.blocked_php' => 'Version :version is out but needs PHP :need or newer; this server runs PHP :php.',
+    'updates.blocked_min_from' => 'Version :version is out but can only be installed from :need or newer. Update to :need first.',
     'updates.check_failed' => 'Could not check for updates: :error',
     'updates.checked_at' => 'Last checked :time',
     'updates.whats_new' => 'See what\'s new',

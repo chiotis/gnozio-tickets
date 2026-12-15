@@ -463,6 +463,8 @@ return [
     'updates.checking' => 'Έλεγχος…',
     'updates.available' => 'Η έκδοση :version είναι διαθέσιμη.',
     'updates.up_to_date' => 'Έχετε την πιο πρόσφατη έκδοση.',
+    'updates.blocked_php' => 'Υπάρχει η έκδοση :version, αλλά χρειάζεται PHP :need ή νεότερη· ο server τρέχει PHP :php.',
+    'updates.blocked_min_from' => 'Υπάρχει η έκδοση :version, αλλά εγκαθίσταται μόνο από την :need και μετά. Ενημερώστε πρώτα στην :need.',
     'updates.check_failed' => 'Δεν έγινε έλεγχος για ενημερώσεις: :error',
     'updates.checked_at' => 'Τελευταίος έλεγχος :time',
     'updates.whats_new' => 'Τι νέο υπάρχει',

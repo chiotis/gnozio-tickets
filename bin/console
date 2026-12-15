@@ -141,6 +141,12 @@ switch ($command) {
             fail('Could not check for updates: ' . $check['error']);
         }
         $latest = $check['latest'];
+        if ($latest === null && ($check['blocked'] ?? null) !== null) {
+            $b = $check['blocked'];
+            fail($b['reason'] === 'php'
+                ? "Version {$b['version']} needs PHP {$b['need']} or newer; this command runs on PHP " . PHP_VERSION . '. Run it with the PHP binary of the site (e.g. php8.3 bin/console update).'
+                : "Version {$b['version']} can only be installed from {$b['need']} or newer; update to {$b['need']} first.");
+        }
         if ($latest === null) {
             out('Up to date (' . APP_VERSION . ').');
             break;

@@ -23,6 +23,9 @@ final class ReleaseChecker
     /** How many newer releases to inspect (each costs one manifest download). */
     private const MAX_CANDIDATES = 3;
 
+    /** Why the newest release was passed over, from the last findLatest(): {version, reason: php|min_from, need}. */
+    public ?array $blocked = null;
+
     public function __construct(
         private string $storagePath,
         private string $current = APP_VERSION,
@@ -55,7 +58,7 @@ final class ReleaseChecker
         if (is_array($data['latest'] ?? null) && Version::compare($data['latest']['version'], $this->current) <= 0) {
             $data['latest'] = null;
         }
-        return $data + ['latest' => null, 'error' => null];
+        return $data + ['latest' => null, 'error' => null, 'blocked' => null];
     }
 
     public function isStale(): bool
@@ -75,9 +78,11 @@ final class ReleaseChecker
             return (array) $this->cached();
         }
         try {
-            $result = ['checked_at' => time(), 'channel' => $this->channel, 'latest' => $this->findLatest(), 'error' => null];
+            $latest = $this->findLatest();
+            $result = ['checked_at' => time(), 'channel' => $this->channel, 'latest' => $latest, 'error' => null,
+                       'blocked' => $latest === null ? $this->blocked : null];
         } catch (\Throwable $e) {
-            $result = ['checked_at' => time(), 'channel' => $this->channel, 'latest' => null, 'error' => $e->getMessage()];
+            $result = ['checked_at' => time(), 'channel' => $this->channel, 'latest' => null, 'error' => $e->getMessage(), 'blocked' => null];
         }
         $dir = dirname($this->cacheFile());
         if (!is_dir($dir)) {
@@ -94,6 +99,7 @@ final class ReleaseChecker
      */
     public function findLatest(): ?array
     {
+        $this->blocked = null;
         $releases = $this->releases();
         $beta = $this->channel === 'beta';
 
@@ -126,10 +132,12 @@ final class ReleaseChecker
                 continue;
             }
             if (version_compare($this->phpVersion, (string) ($manifest['min_php'] ?? '8.2'), '<')) {
+                $this->blocked ??= ['version' => $version, 'reason' => 'php', 'need' => (string) ($manifest['min_php'] ?? '8.2')];
                 continue;
             }
             $minFrom = (string) ($manifest['min_from'] ?? '0.0.0');
             if (Version::isValid($minFrom) && Version::compare($this->current, $minFrom) < 0) {
+                $this->blocked ??= ['version' => $version, 'reason' => 'min_from', 'need' => $minFrom];
                 continue;
             }
             return [
