@@ -142,7 +142,10 @@ test('terms and privacy pages render from content/pages', function () {
     installed_app();
     $res = http('GET', '/terms');
     assert_same(200, $res->status);
-    assert_contains('Write your booking terms here.', $res->body);
+    assert_contains('Γράψτε εδώ τους όρους κράτησης', $res->body);
+    assert_contains('Όροι χρήσης', $res->body);
+    $_SESSION['locale'] = 'en';
+    assert_contains('Write your booking terms here', http('GET', '/terms')->body);
 });
 
 test('pages render in both languages without missing translations', function () {

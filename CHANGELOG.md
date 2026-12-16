@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-16
+
+### Added
+- Admin → Pages: edit the terms, the privacy policy and any other text page of the site
+  (cancellation policy, contact, FAQ, ...) in Greek and English, with simple formatting, without
+  touching files. New pages open at `/p/<address>` and can have a link in the site footer.
+  See `docs/ADMIN_PAGES.md`.
+
+### Changed
+- The site footer now lists the pages from Admin → Pages, using their titles.
+
 ## [1.9.0] - 2026-12-16
 
 ### Added

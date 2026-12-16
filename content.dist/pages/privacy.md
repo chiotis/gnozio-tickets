@@ -1,5 +1,11 @@
 ---
-title: Privacy
+title:
+  el: ''
+  en: ''
 ---
 
-Write your privacy notice here.
+<!-- lang:el -->
+Γράψτε εδώ την πολιτική απορρήτου (Διαχείριση → Σελίδες).
+
+<!-- lang:en -->
+Write your privacy policy here (Admin → Pages).

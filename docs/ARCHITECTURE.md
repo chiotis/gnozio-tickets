@@ -48,7 +48,7 @@ gnozio-tickets/
 ├── content/                    # vendor content; never replaced on update
 │   ├── events/<slug>/event.md  # event settings + page blocks (YAML front matter + Markdown)
 │   ├── events/<slug>/form.yaml # booking form definition
-│   ├── pages/                  # terms.md, privacy.md, ...
+│   ├── pages/                  # terms.md, privacy.md, custom pages (docs/ADMIN_PAGES.md)
 │   └── templates/emails/       # vendor overrides of email templates
 ├── storage/                    # runtime data; never replaced on update
 │   ├── config.local.php        # secrets and environment (created by installer)
