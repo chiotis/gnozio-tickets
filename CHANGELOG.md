@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-16
+
+### Changed
+- The packages section on an event page now takes its heading from the title of the booking
+  form's step that holds the packages (e.g. "Book your pass"), in the visitor's language. Without
+  a step title it still says "Packages".
+
 ## [1.8.2] - 2026-12-16
 
 ### Changed
