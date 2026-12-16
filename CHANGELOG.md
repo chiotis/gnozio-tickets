@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-16
+
+### Changed
+- Removed the line "The deposit stays the same whenever you book; price increases only change
+  the balance" from the package cards (added in 1.6.6). The deposit amount is still shown.
+
 ## [1.8.0] - 2026-12-15
 
 ### Added
