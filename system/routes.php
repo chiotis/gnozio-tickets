@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 use App\Controllers\Admin\BookingsController;
 use App\Controllers\Admin\CodesController;
+use App\Controllers\Admin\PagesController;
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\EmailsController;
 use App\Controllers\Admin\EventsController;
@@ -59,6 +60,7 @@ $router->get('/e/{slug}/calendar.ics', [EventController::class, 'calendar']);
 $router->get('/media/events/{slug}/{file}', [MediaController::class, 'event']);
 $router->get('/terms', [PageController::class, 'terms']);
 $router->get('/privacy', [PageController::class, 'privacy']);
+$router->get('/p/{slug}', [PageController::class, 'show']);
 $router->get('/sitemap.xml', [PageController::class, 'sitemap']);
 $router->get('/robots.txt', [PageController::class, 'robots']);
 
@@ -128,6 +130,12 @@ $router->get('/admin/codes', [CodesController::class, 'index'], ['auth', 'role:a
 $router->post('/admin/codes', [CodesController::class, 'store'], ['auth', 'role:admin']);
 $router->post('/admin/codes/{id}/delete', [CodesController::class, 'destroy'], ['auth', 'role:admin']);
 $router->post('/admin/codes/{id}', [CodesController::class, 'update'], ['auth', 'role:admin']);
+$router->get('/admin/pages', [PagesController::class, 'index'], ['auth', 'role:admin']);
+$router->get('/admin/pages/new', [PagesController::class, 'create'], ['auth', 'role:admin']);
+$router->post('/admin/pages', [PagesController::class, 'store'], ['auth', 'role:admin']);
+$router->get('/admin/pages/{slug}', [PagesController::class, 'edit'], ['auth', 'role:admin']);
+$router->post('/admin/pages/{slug}/delete', [PagesController::class, 'destroy'], ['auth', 'role:admin']);
+$router->post('/admin/pages/{slug}', [PagesController::class, 'update'], ['auth', 'role:admin']);
 $router->get('/admin/users', [UsersController::class, 'index'], ['auth', 'role:admin']);
 $router->post('/admin/users', [UsersController::class, 'store'], ['auth', 'role:admin']);
 $router->get('/admin/users/{id}', [UsersController::class, 'show'], ['auth', 'role:admin']);

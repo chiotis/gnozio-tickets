@@ -8,10 +8,10 @@ use App\Core\App;
 use App\Core\Request;
 use App\Core\Response;
 use App\Models\Event;
-use App\Services\Content\FrontMatter;
+use App\Models\Page;
 use App\Services\Content\Markdown;
 
-/** Simple pages from content/pages/<name>.md, plus sitemap.xml and robots.txt. */
+/** Site pages from content/pages/<slug>.md (edited in Admin → Pages), plus sitemap.xml and robots.txt. */
 final class PageController
 {
     public function terms(Request $request): Response
@@ -24,17 +24,24 @@ final class PageController
         return $this->page('privacy');
     }
 
-    private function page(string $name): Response
+    /** A page the vendor added in Admin → Pages, at /p/<slug>. Built-in pages keep their own URL. */
+    public function show(Request $request, string $slug): Response
     {
-        $file = CONTENT_PATH . '/pages/' . $name . '.md';
-        if (!is_file($file)) {
+        if (in_array($slug, Page::BUILTIN, true)) {
+            return Response::redirect('/' . $slug, 301);
+        }
+        return $this->page($slug);
+    }
+
+    private function page(string $slug): Response
+    {
+        $page = Page::find($slug);
+        if ($page === null || !$page['exists']) {
             return App::notFound();
         }
-        [$data, $body] = FrontMatter::parse((string) file_get_contents($file));
-        $sections = Event::aboutSections($body);
         return Response::view('public/page', [
-            'pageTitle' => tr($data['title'] ?? ucfirst($name)),
-            'html' => Markdown::toHtml(tr($sections)),
+            'pageTitle' => Page::title($page),
+            'html' => Markdown::toHtml(tr($page['body'])),
         ], 'public');
     }
 
@@ -43,6 +50,9 @@ final class PageController
         $urls = [absolute_url('/')];
         foreach (Event::published()['upcoming'] as $event) {
             $urls[] = absolute_url('/e/' . $event['slug']);
+        }
+        foreach (Page::footer() as $page) {
+            $urls[] = absolute_url(Page::url($page['slug']));
         }
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
         foreach ($urls as $loc) {
