@@ -150,3 +150,16 @@ test('event page: package cards are not links while booking is closed', function
     assert_contains('5-Day Pass', $page->body);
     assert_false(str_contains($page->body, 'data-package-link'));
 });
+
+test('event page: the packages section takes its heading from the form step that holds the packages', function () {
+    guest_setup();
+    $yaml = (string) file_get_contents(BASE_PATH . '/tests/fixtures/forms/island-dance-festival.yaml');
+    $step = App\Models\EventForm::load('island-fest')->steps()[0]['title'];
+    $en = is_array($step) ? (string) $step['en'] : (string) $step;
+    $page = http('GET', '/e/island-fest', [], ['lang' => 'en']);
+    assert_contains('>' . e($en) . '<', $page->body, 'the step title is the heading');
+    $renamed = preg_replace('/^(\s+title:\s*).*$/m', '$1{ el: "Κλείσε το pass σου", en: "Book your pass" }', $yaml, 1);
+    EventForm::save('island-fest', $renamed);
+    assert_contains('Book your pass', http('GET', '/e/island-fest', [], ['lang' => 'en'])->body);
+    assert_contains('Κλείσε το pass σου', http('GET', '/e/island-fest', [], ['lang' => 'el'])->body);
+});

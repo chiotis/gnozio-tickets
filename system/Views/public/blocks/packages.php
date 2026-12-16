@@ -53,4 +53,4 @@ ob_start(); ?>
 </div>
 <?php endif; ?>
 <?php
-echo App\Core\View::render('public/blocks/_section', ['id' => 'packages', 'heading' => t('event.packages'), 'body' => (string) ob_get_clean()]);
+echo App\Core\View::render('public/blocks/_section', ['id' => 'packages', 'heading' => trim(tr($form?->packageStepTitle() ?? '')) ?: t('event.packages'), 'body' => (string) ob_get_clean()]);

@@ -176,6 +176,19 @@ final class FormDefinition
         return array_values(array_filter($this->fields, static fn ($f) => $f['_scope'] === 'top' && ($f['type'] ?? '') === $type));
     }
 
+    /** Title of the step that holds the package (or ticket) choice, as written in the form; null if none. */
+    public function packageStepTitle(): mixed
+    {
+        foreach ($this->steps() as $step) {
+            foreach ($step['blocks'] as $block) {
+                if (in_array($block['type'] ?? '', ['package_select', 'ticket_select'], true)) {
+                    return ($step['title'] ?? '') !== '' ? $step['title'] : null;
+                }
+            }
+        }
+        return null;
+    }
+
     public function packages(): array
     {
         return $this->packages;
