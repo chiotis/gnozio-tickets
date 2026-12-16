@@ -32,7 +32,7 @@ without design work.
 | **Hero** | Header image (cropped variants generated on upload), optional logo, overlay on/off, title, subtitle |
 | **Key facts** | Auto from event data: dates, venue, "from" price, add to calendar (`.ics`, Google) |
 | **About** | Rich text (Markdown) |
-| **Packages** | Auto from the booking form: cards with includes/excludes, current tier price, crossed-out next price hint, badges ("Free T-shirt", "Limited spots"). While booking is open, a card links to `/e/<slug>/book?package=<id>`, which opens the form with that package chosen |
+| **Packages** | Auto from the booking form. Heading = the title of the form step that holds the `package_select` (or `ticket_select`), falling back to "Packages". Cards with includes/excludes, current tier price, crossed-out next price hint, badges ("Free T-shirt", "Limited spots"). While booking is open, a card links to `/e/<slug>/book?package=<id>`, which opens the form with that package chosen |
 | **Price timeline** | Optional: shows all tiers with the current one highlighted (good for early-bird urgency). Arrives with the pricing engine in M2. |
 | **Schedule** | Days → items (time, title, description, location) |
 | **Gallery** | Images, lightbox |
