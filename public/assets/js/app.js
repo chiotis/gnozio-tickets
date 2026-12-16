@@ -9,6 +9,9 @@
  * - form[data-busy="<text>"]: after submit, disable its buttons and show <text> (long actions).
  * - data-repeater: add/remove/move rows; new rows come from a <template> whose names hold __INDEX__.
  * - data-embed: replace a placeholder with an iframe on click (videos load only on demand).
+ * - data-sortable="<text>": reorder its [data-sort-item] children by dragging a [data-sort-handle]
+ *   (mouse or touch) or with [data-sort-move="prev|next"] buttons; <text> is a toast shown after
+ *   the first change. Hidden inputs inside the items keep the new order for the form.
  * - data-lightbox: open gallery images in a <dialog id="lightbox">.
  * - data-poll-status="<url>": while a payment is being confirmed, ask <url> every few seconds and
  *   reload the page once the status changes (gives up after about two minutes).
@@ -278,6 +281,59 @@
         };
         setTimeout(poll, 2000);
     }
+
+    // ---- sortable lists (drag and drop with pointer events, so it also works on touch screens)
+    function sortChanged(list) {
+        if (list.hasAttribute('data-sort-dirty')) return;
+        list.setAttribute('data-sort-dirty', '');
+        if (list.getAttribute('data-sortable')) showToast(list.getAttribute('data-sortable'), 'info');
+    }
+
+    document.addEventListener('click', function (event) {
+        var move = event.target.closest('[data-sort-move]');
+        if (!move) return;
+        var item = move.closest('[data-sort-item]');
+        var list = item.closest('[data-sortable]');
+        if (move.getAttribute('data-sort-move') === 'prev') {
+            if (!item.previousElementSibling) return;
+            list.insertBefore(item, item.previousElementSibling);
+        } else {
+            if (!item.nextElementSibling) return;
+            list.insertBefore(item.nextElementSibling, item);
+        }
+        move.focus();
+        sortChanged(list);
+    });
+
+    document.addEventListener('pointerdown', function (event) {
+        var handle = event.target.closest('[data-sort-handle]');
+        if (!handle || event.button !== 0) return;
+        var item = handle.closest('[data-sort-item]');
+        var list = item.closest('[data-sortable]');
+        event.preventDefault();
+        var startOrder = Array.prototype.indexOf.call(list.children, item);
+        item.classList.add('opacity-50', 'ring-2', 'ring-gray-400');
+        document.body.classList.add('select-none');
+
+        function onMove(e) {
+            var under = document.elementFromPoint(e.clientX, e.clientY);
+            var target = under && under.closest('[data-sort-item]');
+            if (!target || target === item || target.parentNode !== list) return;
+            var items = Array.prototype.slice.call(list.children);
+            list.insertBefore(item, items.indexOf(target) > items.indexOf(item) ? target.nextElementSibling : target);
+        }
+        function onUp() {
+            document.removeEventListener('pointermove', onMove);
+            document.removeEventListener('pointerup', onUp);
+            document.removeEventListener('pointercancel', onUp);
+            item.classList.remove('opacity-50', 'ring-2', 'ring-gray-400');
+            document.body.classList.remove('select-none');
+            if (Array.prototype.indexOf.call(list.children, item) !== startOrder) sortChanged(list);
+        }
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onUp);
+    });
 
     window.GT = { toast: showToast, openCanvas: openCanvas, closeCanvas: closeCanvas };
 })();
