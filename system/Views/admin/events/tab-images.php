@@ -23,11 +23,24 @@ $input = 'block w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 te
     <?php else: ?>
         <form id="images-form" method="post" action="<?= e(url('/admin/events/' . $event['slug'] . '/images')) ?>" class="space-y-4">
             <?= csrf_field() ?>
-            <p class="text-sm text-gray-600"><?= e(t('image.roles_help')) ?></p>
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <p class="text-sm text-gray-600"><?= e(t('image.roles_help')) ?> <?= e(t('image.order_help')) ?></p>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" data-sortable="<?= e(t('image.order_changed')) ?>">
                 <?php foreach ($event['images'] as $image): $file = $image['file']; ?>
-                    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
-                        <img src="<?= e(Event::imageUrl($event['slug'], $file, '480')) ?>" alt="" class="aspect-video w-full bg-gray-100 object-cover">
+                    <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm" data-sort-item>
+                        <input type="hidden" name="order[]" value="<?= e($file) ?>">
+                        <div class="relative">
+                            <img src="<?= e(Event::imageUrl($event['slug'], $file, '480')) ?>" alt="" draggable="false" class="aspect-video w-full bg-gray-100 object-cover">
+                            <div class="absolute inset-x-2 top-2 flex items-center justify-between">
+                                <span data-sort-handle title="<?= e(t('image.drag')) ?>" aria-hidden="true"
+                                      class="flex h-9 w-9 cursor-grab touch-none select-none items-center justify-center rounded-md bg-white/90 text-lg text-gray-700 shadow hover:bg-white active:cursor-grabbing">⠿</span>
+                                <span class="flex gap-1">
+                                    <button type="button" data-sort-move="prev" title="<?= e(t('image.move_earlier')) ?>" aria-label="<?= e(t('image.move_earlier')) ?>"
+                                            class="flex h-9 w-9 items-center justify-center rounded-md bg-white/90 text-gray-700 shadow hover:bg-white">←</button>
+                                    <button type="button" data-sort-move="next" title="<?= e(t('image.move_later')) ?>" aria-label="<?= e(t('image.move_later')) ?>"
+                                            class="flex h-9 w-9 items-center justify-center rounded-md bg-white/90 text-gray-700 shadow hover:bg-white">→</button>
+                                </span>
+                            </div>
+                        </div>
                         <div class="space-y-3 p-3 text-sm">
                             <div class="grid grid-cols-2 gap-x-3 gap-y-1">
                                 <?php foreach ($roles as $role => $current): ?>

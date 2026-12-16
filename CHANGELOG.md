@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-16
+
+### Added
+- Events → Images: change the order of the photos by dragging them by the ⠿ handle (mouse or
+  touch), or with the ← → buttons on each photo. Press Save to keep the order; the event page's
+  gallery shows the photos in that order.
+
 ## [1.8.3] - 2026-12-16
 
 ### Changed
