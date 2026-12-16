@@ -256,7 +256,6 @@ return [
     'book.price_rises' => 'Price increases to :price on :date',
     'book.deposit_from_pp' => 'Or pay a deposit of :amount per person now',
     'book.deposit_from' => 'Or pay a deposit of :amount now',
-    'book.deposit_fixed' => 'The deposit stays the same whenever you book; price increases only change the balance.',
     'book.surcharge_per.person_night' => 'per person per night',
     'book.surcharge_per.night' => 'per night',
     'book.surcharge_per.person' => 'per person',

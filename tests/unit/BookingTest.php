@@ -42,7 +42,7 @@ test('booking: the form page lists packages with today\'s price and the next one
     assert_contains('€575', $page->body);
     assert_contains('Price increases to €580 on 1 March 2027', $page->body);
     assert_contains('Or pay a deposit of €250 per person now', $page->body);
-    assert_contains('The deposit stays the same whenever you book', $page->body, 'buyers see that tiers never move the deposit');
+    assert_false(str_contains($page->body, 'The deposit stays the same'), 'the fixed-deposit rule is internal, not shown to buyers');
     assert_false(str_contains($page->body, 'LOVE OFFER'), 'the love offer is only on 14/2');
     assert_contains('value="Maria Buyer"', $page->body, 'card 1 is prefilled from the account');
     Clock::freeze(new DateTimeImmutable('2027-02-14 10:00', new DateTimeZone('Europe/Athens')));
@@ -178,5 +178,4 @@ test('booking: the event page lists the form\'s packages with today\'s prices', 
     assert_contains('€375', $page->body);
     assert_contains('Price increases to €380 on 1 March 2027', $page->body);
     assert_contains('Or pay a deposit of €150 per person now', $page->body, 'the event page shows the fixed deposit too');
-    assert_contains('The deposit stays the same whenever you book', $page->body);
 });

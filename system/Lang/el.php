@@ -256,7 +256,6 @@ return [
     'book.price_rises' => 'Η τιμή ανεβαίνει σε :price στις :date',
     'book.deposit_from_pp' => 'Ή πληρώστε τώρα προκαταβολή :amount ανά άτομο',
     'book.deposit_from' => 'Ή πληρώστε τώρα προκαταβολή :amount',
-    'book.deposit_fixed' => 'Η προκαταβολή μένει ίδια όποτε κι αν κλείσετε· οι αυξήσεις τιμής αφορούν μόνο το υπόλοιπο.',
     'book.surcharge_per.person_night' => 'ανά άτομο ανά βράδυ',
     'book.surcharge_per.night' => 'ανά βράδυ',
     'book.surcharge_per.person' => 'ανά άτομο',
