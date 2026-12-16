@@ -19,6 +19,12 @@ final class Embed
         return null;
     }
 
+    /** True for a portrait video (a YouTube Short), which the event page shows in a 9:16 frame. */
+    public static function isVertical(string $url): bool
+    {
+        return preg_match('#^https?://(?:www\.|m\.)?youtube\.com/shorts/[A-Za-z0-9_-]{11}#', $url) === 1;
+    }
+
     /** OpenStreetMap embed around a point (no API key, no script). */
     public static function map(float $lat, float $lng, float $span = 0.01): string
     {
