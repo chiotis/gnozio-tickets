@@ -53,5 +53,10 @@ test('embeds: video urls and maps', function () {
     assert_contains('/embed/dQw4w9WgXcQ', (string) Embed::video('https://youtu.be/dQw4w9WgXcQ'));
     assert_contains('player.vimeo.com/video/76979871', (string) Embed::video('https://vimeo.com/76979871'));
     assert_same(null, Embed::video('https://evil.test/watch?v=dQw4w9WgXcQ'));
+    assert_contains('/embed/dQw4w9WgXcQ', (string) Embed::video('https://youtube.com/shorts/dQw4w9WgXcQ?si=abc'));
+    assert_true(Embed::isVertical('https://www.youtube.com/shorts/dQw4w9WgXcQ'));
+    assert_true(Embed::isVertical('https://youtube.com/shorts/dQw4w9WgXcQ?feature=share'));
+    assert_false(Embed::isVertical('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
+    assert_false(Embed::isVertical('https://vimeo.com/76979871'));
     assert_contains('marker=37.10000,25.40000', Embed::map(37.1, 25.4));
 });

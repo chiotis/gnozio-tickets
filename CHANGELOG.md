@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-16
+
+### Changed
+- A YouTube Shorts link in an event's video now shows in a portrait (9:16) frame, centred,
+  instead of a landscape frame with black bars.
+
 ## [1.8.1] - 2026-12-16
 
 ### Changed

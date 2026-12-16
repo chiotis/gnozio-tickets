@@ -36,7 +36,7 @@ without design work.
 | **Price timeline** | Optional: shows all tiers with the current one highlighted (good for early-bird urgency). Arrives with the pricing engine in M2. |
 | **Schedule** | Days → items (time, title, description, location) |
 | **Gallery** | Images, lightbox |
-| **Video** | YouTube/Vimeo URL (loaded only on click, privacy-friendly) |
+| **Video** | YouTube/Vimeo URL (loaded only on click, privacy-friendly); YouTube Shorts links show in a portrait 9:16 frame |
 | **Location** | Venue name, address, map. Default: OpenStreetMap embed (no API key, no script; ADR 0007) plus a "Get directions" link. Multiple locations allowed (e.g. workshops venue, party venue, port); the first is the main venue. |
 | **FAQ** | Question/answer accordion, in the order set in the admin (rows move up/down) |
 | **Organiser** | Logo, name, short text, contact email/phone, social links |
