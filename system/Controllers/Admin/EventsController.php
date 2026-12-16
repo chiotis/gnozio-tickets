@@ -244,6 +244,9 @@ final class EventsController
         $pick = static fn (string $key): ?string => in_array($request->string($key), $files, true) ? $request->string($key) : null;
         $alts = is_array($request->post['alt'] ?? null) ? $request->post['alt'] : [];
         $gallery = is_array($request->post['gallery'] ?? null) ? $request->post['gallery'] : [];
+        if (is_array($request->post['order'] ?? null)) {
+            $event['images'] = self::orderImages($event['images'], $request->post['order']);
+        }
         foreach ($event['images'] as $i => $image) {
             $alt = is_array($alts[$image['file']] ?? null) ? $alts[$image['file']] : [];
             $event['images'][$i]['alt'] = self::cleanTr($alt);
@@ -256,6 +259,23 @@ final class EventsController
         Event::save($event, $slug);
         flash('success', t('events.saved'));
         return Response::redirect('/admin/events/' . $slug . '?tab=images');
+    }
+
+    /**
+     * Put images in the order of the given file names (the admin's drag and drop). Unknown or
+     * repeated names are ignored; images missing from the list keep their place after the rest.
+     */
+    public static function orderImages(array $images, array $order): array
+    {
+        $byFile = array_column($images, null, 'file');
+        $sorted = [];
+        foreach ($order as $file) {
+            if (is_string($file) && isset($byFile[$file])) {
+                $sorted[] = $byFile[$file];
+                unset($byFile[$file]);
+            }
+        }
+        return array_merge($sorted, array_values($byFile));
     }
 
     public function deleteImage(Request $request, string $slug): Response

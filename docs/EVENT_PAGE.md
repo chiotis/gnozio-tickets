@@ -86,7 +86,7 @@ terms_url: ""                # "" = the site's /terms
 privacy_url: ""
 hero: {image: img-xxxxxxxxxx.jpg, logo: null, overlay: true, subtitle: {el: ..., en: ...}}
 og_image: null               # null = the hero
-images:
+images:                      # list order = gallery order (admin: drag and drop on the Images tab)
   - file: img-xxxxxxxxxx.jpg
     alt: {el: ..., en: ...}
     gallery: true

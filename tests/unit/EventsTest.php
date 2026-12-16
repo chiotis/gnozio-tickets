@@ -225,6 +225,14 @@ test('admin: only admins manage events; drafts can be deleted, published cannot'
     assert_same(null, Event::find('draft-one'));
 });
 
+test('images: reordered by file name, unknown and missing names handled', function () {
+    $images = [['file' => 'a.jpg'], ['file' => 'b.jpg'], ['file' => 'c.jpg']];
+    $files = static fn (array $order): array => array_column(EventsController::orderImages($images, $order), 'file');
+    assert_same(['c.jpg', 'a.jpg', 'b.jpg'], $files(['c.jpg', 'a.jpg', 'b.jpg']));
+    assert_same(['b.jpg', 'a.jpg', 'c.jpg'], $files(['b.jpg', 'x.jpg', 'b.jpg', ['a.jpg']]), 'unknown, repeated and non-string names ignored');
+    assert_same(['a.jpg', 'b.jpg', 'c.jpg'], $files([]));
+});
+
 test('admin: image roles and deletion', function () {
     installed_app();
     sign_in_admin();
@@ -243,6 +251,9 @@ test('admin: image roles and deletion', function () {
     assert_same(null, $event['og_image']);
     assert_same('Sea', Event::image($event, $b)['alt']['en']);
     assert_false(Event::image($event, $a)['gallery']);
+
+    post('/admin/events/island-fest/images', ['hero_image' => $b, 'order' => [$b, $a]]);
+    assert_same([$b, $a], array_column(Event::find('island-fest')['images'], 'file'), 'drag and drop order is saved');
 
     post('/admin/events/island-fest/images/delete', ['file' => $b]);
     $event = Event::find('island-fest');

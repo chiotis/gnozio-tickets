@@ -25,7 +25,7 @@ English text in Markdown.
 
 The body uses the same per-language sections as an event's about text. A file without
 `<!-- lang:xx -->` markers shows the same text in every language, and a title written as one
-string is used for every language, so pages from before 1.9.0 keep working. The shipped
+string is used for every language, so pages from before 1.10.0 keep working. The shipped
 English titles "Terms" and "Privacy" give way to the translated defaults.
 
 ## Built-in and custom pages

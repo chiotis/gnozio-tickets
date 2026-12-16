@@ -461,6 +461,11 @@ return [
     'image.delete' => 'Delete image',
     'image.delete_confirm' => 'Delete this image?',
     'image.deleted' => 'Image deleted.',
+    'image.order_help' => 'Drag images by the ⠿ handle (or use the arrows) to change their order in the gallery, then press Save.',
+    'image.drag' => 'Drag to reorder',
+    'image.move_earlier' => 'Move earlier',
+    'image.move_later' => 'Move later',
+    'image.order_changed' => 'The order has changed. Press Save to keep it.',
 
     'settings.tab.signin' => 'Sign-in',
     'settings.google_step1' => 'In :link create an "OAuth client ID" of type "Web application".',

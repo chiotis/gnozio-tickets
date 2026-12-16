@@ -461,6 +461,11 @@ return [
     'image.delete' => 'Διαγραφή εικόνας',
     'image.delete_confirm' => 'Διαγραφή της εικόνας;',
     'image.deleted' => 'Η εικόνα διαγράφηκε.',
+    'image.order_help' => 'Σύρετε τις εικόνες από τη λαβή ⠿ (ή με τα βέλη) για να αλλάξετε τη σειρά τους στη συλλογή και πατήστε Αποθήκευση.',
+    'image.drag' => 'Σύρετε για αλλαγή σειράς',
+    'image.move_earlier' => 'Μετακίνηση νωρίτερα',
+    'image.move_later' => 'Μετακίνηση αργότερα',
+    'image.order_changed' => 'Η σειρά άλλαξε. Πατήστε Αποθήκευση για να την κρατήσετε.',
 
     'settings.tab.signin' => 'Σύνδεση',
     'settings.google_step1' => 'Στο :link δημιουργήστε «OAuth client ID» τύπου «Web application».',
