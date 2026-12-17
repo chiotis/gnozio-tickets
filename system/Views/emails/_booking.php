@@ -12,8 +12,8 @@ $balance = (int) $booking['total_cents'] - (int) $booking['paid_cents'];
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:14px;">
     <tr><td style="color:#6b7280;padding:2px 0;"><?= e(t('book.reference')) ?></td><td align="right" style="font-family:monospace;font-weight:600;"><?= e($booking['ref']) ?></td></tr>
     <?php if ($event): ?>
-        <tr><td style="color:#6b7280;padding:2px 0;"><?= e(t('email.booking.event')) ?></td><td align="right"><?= e(tr($event['title'])) ?></td></tr>
-        <tr><td style="color:#6b7280;padding:2px 0;"><?= e(t('email.booking.dates')) ?></td><td align="right"><?= e(format_date_range($event['starts_at'] ?? null, $event['ends_at'] ?? null)) ?></td></tr>
+        <tr><td style="color:#6b7280;padding:2px 0;"><?= mail_html('email.booking.event') ?></td><td align="right"><?= e(tr($event['title'])) ?></td></tr>
+        <tr><td style="color:#6b7280;padding:2px 0;"><?= mail_html('email.booking.dates') ?></td><td align="right"><?= e(format_date_range($event['starts_at'] ?? null, $event['ends_at'] ?? null)) ?></td></tr>
     <?php endif; ?>
 </table>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:14px;">

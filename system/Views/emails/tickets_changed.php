@@ -1,9 +1,9 @@
 <?php
 /** @var array $booking @var string $name @var string $link */
-$subject = t('email.tickets_changed.subject', ['ref' => $booking['ref']]);
+$subject = mail_text('email.tickets_changed.subject', ['ref' => $booking['ref']]);
 $button = 'display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;';
 ?>
-<p style="margin:0 0 16px;"><?= e(t('email.hello', ['name' => $name])) ?></p>
-<p style="margin:0 0 20px;"><?= e(t('email.tickets_changed.body')) ?></p>
+<p style="margin:0 0 16px;"><?= mail_html('email.hello', ['name' => $name]) ?></p>
+<p style="margin:0 0 20px;"><?= mail_html('email.tickets_changed.body') ?></p>
 <?php include SYSTEM_PATH . '/Views/emails/_booking.php'; ?>
-<p style="margin:0 0 12px;"><a href="<?= e($link) ?>" style="<?= $button ?>"><?= e(t('email.booking.view')) ?></a></p>
+<p style="margin:0 0 12px;"><a href="<?= e($link) ?>" style="<?= $button ?>"><?= mail_html('email.booking.view') ?></a></p>

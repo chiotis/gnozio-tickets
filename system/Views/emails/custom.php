@@ -3,4 +3,4 @@
 $subject = $custom_subject;
 ?>
 <div style="margin:0 0 20px;"><?= nl2br(e($custom_body)) ?></div>
-<p style="margin:0;font-size:13px;"><a href="<?= e($link) ?>" style="color:#111827;"><?= e(t('email.booking.view')) ?></a></p>
+<p style="margin:0;font-size:13px;"><a href="<?= e($link) ?>" style="color:#111827;"><?= mail_html('email.booking.view') ?></a></p>

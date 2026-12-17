@@ -20,6 +20,18 @@ function t(string $key, array $params = []): string
     return Lang::get($key, $params);
 }
 
+/** An email text (Settings → Email templates): the admin's wording if set, else t(). */
+function mail_text(string $key, array $params = []): string
+{
+    return \App\Services\Mail\EmailTexts::get($key, $params);
+}
+
+/** mail_text() escaped for an email body, line breaks kept. */
+function mail_html(string $key, array $params = []): string
+{
+    return nl2br(e(mail_text($key, $params)), false);
+}
+
 /** Read a config value with dot notation, e.g. config('app.timezone'). */
 function config(string $key, mixed $default = null): mixed
 {

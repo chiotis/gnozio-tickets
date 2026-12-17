@@ -25,7 +25,15 @@ installation in `content/templates/emails/`, in Greek and English (buyer's chose
 in a side panel from Settings → Email and from a booking's Emails tab. One-time sign-in links are
 removed from the stored copy, and erasing a person drops the copies that name them. See ADR 0016.
 
-Merge fields: `{{buyer.name}}`, `{{booking.ref}}`, `{{booking.total}}`, `{{booking.balance}}`,
+**Editable texts (since v1.12.0).** Settings → Email templates lets admins and super admins
+change each email's subject, message, button and note texts, per language; an empty field keeps
+the built-in text, and "Restore defaults" drops a template's changes. Placeholders use the
+`:name` form of the built-in texts (e.g. `:ref`, `:amount`, `:balance`), listed under each
+field. Shared texts (greeting, "View my booking") apply to every booking email. The layout,
+booking summary, tickets and links are not editable. A Preview button renders the email with
+sample data in either language. Stored in setting `emails.texts`; see ADR 0018.
+
+Merge fields (custom emails only): `{{buyer.name}}`, `{{booking.ref}}`, `{{booking.total}}`, `{{booking.balance}}`,
 `{{event.title}}`, `{{event.dates}}`, `{{attendees}}`, `{{event.balance_instructions}}`, etc.
 
 Each email to a booking goes to the account email; a per-event option also copies attendee
