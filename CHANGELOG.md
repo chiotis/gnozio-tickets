@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.11.2] - 2026-12-17
+
+### Changed
+- On phones the event page's hero image is back to 16:9; the taller 2:1 (tablet) and 5:2
+  (desktop) ratios from 1.11.1 stay.
+
 ## [1.11.1] - 2026-12-17
 
 ### Changed
