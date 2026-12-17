@@ -88,7 +88,7 @@ $gcal = $event['starts_at'] ? 'https://calendar.google.com/calendar/render?' . h
             <img src="<?= e($heroUrl) ?>"
                  srcset="<?= e(Event::imageUrl($slug, $event['hero']['image'], '960')) ?> 960w, <?= e($heroUrl) ?> 1600w, <?= e(Event::imageUrl($slug, $event['hero']['image'])) ?> 2400w"
                  sizes="100vw" alt="<?= e(tr(Event::image($event, $event['hero']['image'])['alt'] ?? '')) ?>"
-                 class="aspect-video w-full object-cover sm:aspect-[5/2] lg:aspect-[3/1]" fetchpriority="high">
+                 class="aspect-[4/3] w-full object-cover sm:aspect-[2/1] lg:aspect-[5/2]" fetchpriority="high">
             <?php if ($overlay): ?>
                 <div class="absolute inset-0 flex items-end bg-gradient-to-t from-black/75 via-black/25 to-transparent">
                     <div class="mx-auto w-full max-w-6xl px-4 pb-5 sm:px-6 sm:pb-8">
