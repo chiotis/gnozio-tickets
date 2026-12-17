@@ -14,6 +14,7 @@ use App\Controllers\Admin\CodesController;
 use App\Controllers\Admin\PagesController;
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\EmailsController;
+use App\Controllers\Admin\EmailTemplatesController;
 use App\Controllers\Admin\EventsController;
 use App\Controllers\Admin\FormController;
 use App\Controllers\Admin\PrivacyController;
@@ -152,4 +153,7 @@ $router->post('/admin/settings/updates/channel', [UpdatesController::class, 'cha
 $router->post('/admin/settings/updates/restore', [UpdatesController::class, 'restore'], ['auth', 'role:superadmin']);
 $router->get('/admin/privacy/export', [PrivacyController::class, 'export'], ['auth', 'role:admin']);
 $router->post('/admin/privacy/erase', [PrivacyController::class, 'erase'], ['auth', 'role:admin']);
+$router->get('/admin/settings/emails/{template}', [EmailTemplatesController::class, 'edit'], ['auth', 'role:admin']);
+$router->get('/admin/settings/emails/{template}/preview', [EmailTemplatesController::class, 'preview'], ['auth', 'role:admin']);
+$router->post('/admin/settings/emails/{template}', [EmailTemplatesController::class, 'update'], ['auth', 'role:admin']);
 $router->post('/admin/settings/{tab}', [SettingsController::class, 'update'], ['auth', 'role:admin']);

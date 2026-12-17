@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-17
+
+### Added
+- Settings → Email templates: admins and super admins can change the wording of every
+  notification email (subject, message, buttons, notes) in Greek and English, with the
+  placeholders each text may use (`:ref`, `:amount`, ...), a preview with sample data in either
+  language, and "Restore defaults". Empty fields keep the built-in text. The booking summary,
+  tickets and links are added as before.
+
 ## [1.11.2] - 2026-12-17
 
 ### Changed
