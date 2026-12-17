@@ -351,6 +351,11 @@ final class EventsController
         if ($event['contact_email'] !== '' && !filter_var($event['contact_email'], FILTER_VALIDATE_EMAIL)) {
             $errors['contact_email'] = 'validation.email';
         }
+        $notify = Event::parseEmails($request->string('notify_emails'), $invalid);
+        $event['notify_emails'] = $invalid === [] ? implode(', ', $notify) : $request->string('notify_emails');
+        if ($invalid !== []) {
+            $errors['notify_emails'] = 'validation.emails';
+        }
         foreach (['terms_url', 'privacy_url'] as $key) {
             $event[$key] = $request->string($key);
             if ($event[$key] !== '' && !self::isUrl($event[$key])) {

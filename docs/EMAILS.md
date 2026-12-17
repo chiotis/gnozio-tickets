@@ -13,12 +13,12 @@ installation in `content/templates/emails/`, in Greek and English (buyer's chose
 | `deposit_confirmed` | Deposit verified | As above (PDF attached), plus outstanding balance, the event's **balance payment instructions** text and the **bold cancellation notice** |
 | `tickets_changed` | Staff reissue a ticket (lost or shared) | The current ticket links and the PDF again; old codes stop working |
 | `booking_conflict` | Paid after its places went to others | "We received your payment; the organiser will contact you" |
-| `staff_payment_problem` | Conflict, or a second paid order of a confirmed booking | To `site.contact_email` (else admins): what happened and the booking summary |
+| `staff_payment_problem` | Conflict, or a second paid order of a confirmed booking | To `site.contact_email` (else admins), plus the event's `notify_emails`: what happened and the booking summary |
 | `balance_recorded` | Staff mark the balance paid | Receipt, "you are fully paid" |
 | `balance_reminder` | Optional, X days before balance due date (cron) or bulk action | Outstanding amount and the event's balance payment instructions |
 | `booking_changed` | Staff change a booking | What changed, new total/balance |
 | `booking_cancelled` | Staff cancel a booking | Cancellation notice; contact the organiser for any refund |
-| `staff_new_booking` | Each confirmed booking (optional, per event) | Short notice to the vendor's inbox |
+| `staff_new_booking` | Each booking confirmed by a verified payment, or with nothing to pay (once; not for staff actions or resends) | To each address in the event's `notify_emails` (Events → Details, comma-separated; empty: none), in the site language: who booked, deposit or full, the booking summary and a link to it in the admin |
 | `custom` | Bulk email from the admin | Free text with merge fields |
 
 **Preview.** Each log row keeps the HTML that was sent (`email_log.html`, since v1.6.0), shown

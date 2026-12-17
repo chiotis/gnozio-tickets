@@ -49,6 +49,7 @@ $dt = static fn (string $key) => is_string($old[$key] ?? null) ? $old[$key] : C:
             <?= $field(['name' => 'terms_url', 'label' => t('events.field.terms_url'), 'value' => (string) $val('terms_url', $event['terms_url']), 'help' => t('events.field.url_help')]) ?>
             <?= $field(['name' => 'privacy_url', 'label' => t('events.field.privacy_url'), 'value' => (string) $val('privacy_url', $event['privacy_url']), 'help' => t('events.field.url_help')]) ?>
         </div>
+        <?= $field(['name' => 'notify_emails', 'label' => t('events.field.notify_emails'), 'value' => (string) $val('notify_emails', $event['notify_emails']), 'help' => t('events.field.notify_emails_help')]) ?>
         <?php $defaultRetention = (string) setting('privacy.retention_months', ''); ?>
         <?= $field(['name' => 'retention_months', 'label' => t('privacy.event_retention'), 'type' => 'number',
             'value' => (string) $val('retention_months', (string) ($event['retention_months'] ?? '')),

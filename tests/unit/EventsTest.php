@@ -154,6 +154,7 @@ test('admin: create, edit details, programme and blocks', function () {
         'summary' => ['el' => 'Σύντομα', 'en' => 'Soon'], 'timezone' => 'Europe/Athens',
         'starts_at' => '2027-01-10T18:00', 'ends_at' => '2027-01-12T23:00', 'booking_opens_at' => '', 'booking_closes_at' => '',
         'currency' => 'EUR', 'from_price' => '95,50', 'accent' => '#FF0000', 'contact_email' => 'info@example.com',
+        'notify_emails' => ' Office@Example.com;info@example.com,, office@example.com ',
         'terms_url' => '', 'privacy_url' => '', 'balance_instructions' => ['el' => 'Στην άφιξη', 'en' => 'On arrival'],
         'hero_subtitle' => ['el' => '', 'en' => ''], 'hero_overlay' => '1',
     ];
@@ -163,6 +164,8 @@ test('admin: create, edit details, programme and blocks', function () {
     assert_same(9550, $event['from_price_cents']);
     assert_same('#ff0000', $event['accent']);
     assert_same('published', $event['status']);
+    assert_same('office@example.com, info@example.com', $event['notify_emails'], 'cleaned up: lower case, commas, no duplicates');
+    assert_same(['office@example.com', 'info@example.com'], Event::notifyEmails($event));
 
     post('/admin/events/winter-fest/program', [
         'locations' => [['name' => ['el' => 'Πλατεία', 'en' => 'Square'], 'address' => ['el' => '', 'en' => ''], 'lat' => '37,10', 'lng' => '25.4']],
@@ -201,9 +204,9 @@ test('admin: invalid details are refused and nothing is saved', function () {
     sign_in_admin();
     sample_event(['status' => 'draft']);
     post('/admin/events/island-fest/details', ['title' => ['el' => '', 'en' => ''], 'slug' => 'Bad Slug', 'status' => 'published', 'timezone' => 'Mars/Base',
-        'starts_at' => '2027-02-01T10:00', 'ends_at' => '2027-01-01T10:00', 'from_price' => 'abc', 'contact_email' => 'x', 'terms_url' => 'ftp://x']);
+        'starts_at' => '2027-02-01T10:00', 'ends_at' => '2027-01-01T10:00', 'from_price' => 'abc', 'contact_email' => 'x', 'notify_emails' => 'ok@example.com, not-an-email', 'terms_url' => 'ftp://x']);
     $errors = $_SESSION['_errors'];
-    foreach (['title', 'slug', 'timezone', 'ends_at', 'from_price', 'contact_email', 'terms_url'] as $key) {
+    foreach (['title', 'slug', 'timezone', 'ends_at', 'from_price', 'contact_email', 'notify_emails', 'terms_url'] as $key) {
         assert_true(isset($errors[$key]), $key);
     }
     assert_same('draft', Event::find('island-fest')['status']);
