@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-17
+
+### Added
+- Events → Details → Contact and links: a "Booking notification emails" field. List one or more
+  addresses separated by commas; each gets an email for every confirmed booking of that event
+  (who booked, deposit or full payment, the summary and a link to the booking in the admin), and
+  a copy of the event's payment-problem alerts (conflict, duplicate payment). Empty: no emails,
+  as before.
+
 ## [1.10.0] - 2026-12-16
 
 ### Added

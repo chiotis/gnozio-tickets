@@ -8,6 +8,7 @@ use App\Core\Database;
 use App\Core\Lang;
 use App\Core\Logger;
 use App\Models\Booking;
+use App\Models\Event;
 use App\Models\EventForm;
 use App\Models\Ticket;
 use App\Services\Tickets\TicketPdf;
@@ -45,6 +46,28 @@ final class BookingMailer
         }
         $ok = self::send($data, 'booking_conflict');
         self::toStaff($data + ['problem' => 'conflict', 'detail' => implode(', ', $lostQuotas)]);
+        return $ok;
+    }
+
+    /**
+     * A booking was confirmed (paid, deposit paid, or nothing to pay): tell the addresses the
+     * event lists under "Booking notification emails". None listed: nothing is sent.
+     */
+    public static function staffNewBooking(int $bookingId): bool
+    {
+        $data = self::data($bookingId);
+        if ($data === null) {
+            return false;
+        }
+        $ok = true;
+        foreach (Event::notifyEmails($data['event']) as $email) {
+            try {
+                $ok = Mailer::send($email, 'staff_new_booking', ['tickets' => []] + $data, (string) setting('site.locale', 'en'), $bookingId) && $ok;
+            } catch (\Throwable $e) {
+                Logger::error('Staff email failed', ['error' => $e->getMessage()]);
+                $ok = false;
+            }
+        }
         return $ok;
     }
 
@@ -152,6 +175,8 @@ final class BookingMailer
     {
         $to = (string) setting('site.contact_email', '');
         $recipients = $to !== '' ? [$to] : array_column(Database::all("SELECT email FROM users WHERE role IN ('admin', 'superadmin') AND status = 'active'"), 'email');
+        // The event's notification addresses hear about its payment problems too.
+        $recipients = array_values(array_unique(array_merge(array_map('mb_strtolower', $recipients), Event::notifyEmails($data['event']))));
         $ok = true;
         foreach ($recipients as $email) {
             try {

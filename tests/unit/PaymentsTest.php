@@ -313,12 +313,44 @@ test('payments: reconcile confirms a paid order whose webhook never came and exp
     assert_same('expired', Database::one('SELECT status FROM payments WHERE booking_id = ?', [$unpaid['id']])['status']);
 });
 
+test('payments: each confirmed booking emails the event\'s notification addresses, once', function () {
+    $viva = viva_setup();
+    $event = App\Models\Event::find('island-fest');
+    App\Models\Event::save(['notify_emails' => 'office@example.com, boss@example.com'] + $event);
+    Mailer::fake();
+    book('deposit');
+    $tx = $viva->pay($viva->lastOrderCode());
+    webhook($tx);
+    $b = the_booking();
+    assert_same(['deposit_confirmed', 'staff_new_booking', 'staff_new_booking'], templates_sent());
+    assert_same(['maria@example.com', 'office@example.com', 'boss@example.com'], array_column(Mailer::sent(), 'to'));
+    $staff = Mailer::sent()[1];
+    assert_contains($b['ref'], $staff['subject']);
+    assert_contains('Φεστιβάλ Νησιού', $staff['subject'], 'in the site\'s language');
+    assert_contains('με προκαταβολή', $staff['html']);
+    assert_contains('/admin/bookings?open=' . $b['id'], $staff['html']);
+    assert_false(str_contains($staff['html'], '/t/'), 'no ticket links in the staff copy');
+
+    webhook($tx);
+    assert_same(3, count(Mailer::sent()), 'a repeated webhook sends nothing again');
+});
+
+test('payments: without notification addresses no staff email goes out for a new booking', function () {
+    $viva = viva_setup();
+    Setting::set('site.contact_email', 'office@example.com');
+    Mailer::fake();
+    book('full');
+    webhook($viva->pay($viva->lastOrderCode()));
+    assert_same(['booking_confirmed'], templates_sent());
+});
+
 test('payments: paid after the places went to someone else ends as conflict and staff are told', function () {
     $viva = viva_setup('2027-01-10 12:00');
     $yaml = str_replace('quotas: {}', 'quotas: { bootcamp: 2 }', (string) EventForm::yaml('island-fest'));
     $yaml = str_replace("        input: yes_no\n        required: true\n      - type: addon", "        input: yes_no\n        required: true\n        quota: bootcamp\n      - type: addon", $yaml);
     EventForm::save('island-fest', $yaml);
     Setting::set('site.contact_email', 'office@example.com');
+    App\Models\Event::save(['notify_emails' => 'Office@example.com, events@example.com'] + App\Models\Event::find('island-fest'));
     $people = [guest(['bootcamp' => 'yes', 'full_name' => 'Maria Buyer']), guest(['bootcamp' => 'yes'])];
     book('full', $people);
     $late = the_booking();
@@ -332,8 +364,8 @@ test('payments: paid after the places went to someone else ends as conflict and 
     webhook($viva->pay($lateCode));
     assert_same('conflict', Booking::find((int) $late['id'])['status']);
     assert_same((int) $late['total_cents'], (int) Booking::find((int) $late['id'])['paid_cents']);
-    assert_same(['booking_conflict', 'staff_payment_problem'], templates_sent());
-    assert_same('office@example.com', Mailer::sent()[1]['to']);
+    assert_same(['booking_conflict', 'staff_payment_problem', 'staff_payment_problem'], templates_sent());
+    assert_same(['office@example.com', 'events@example.com'], array_column(array_slice(Mailer::sent(), 1), 'to'), 'the event\'s addresses too, without duplicates');
     assert_contains('bootcamp', Mailer::sent()[1]['html']);
     $eventId = App\Models\Event::id('island-fest');
     assert_same(['bootcamp' => 0], Booking::remaining($eventId, EventForm::load('island-fest')), 'no overbooking is counted');

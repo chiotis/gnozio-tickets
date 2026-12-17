@@ -63,6 +63,7 @@ final class Event
             'booking_opens_at' => null,
             'booking_closes_at' => null,
             'contact_email' => '',
+            'notify_emails' => '',
             'balance_instructions' => ['el' => '', 'en' => ''],
             'terms_url' => '',
             'privacy_url' => '',
@@ -79,6 +80,34 @@ final class Event
             'custom' => ['title' => ['el' => '', 'en' => ''], 'body' => ['el' => '', 'en' => '']],
             'blocks' => array_map(static fn ($type) => ['type' => $type, 'enabled' => !in_array($type, self::OFF_BY_DEFAULT, true)], self::BLOCKS),
         ];
+    }
+
+    /**
+     * The addresses in a comma-separated list (commas, semicolons or new lines), lower-cased,
+     * without duplicates. Invalid entries are returned in $invalid.
+     */
+    public static function parseEmails(string $list, ?array &$invalid = null): array
+    {
+        $invalid = [];
+        $out = [];
+        foreach (preg_split('/[\s,;]+/', $list) ?: [] as $email) {
+            $email = mb_strtolower(trim($email));
+            if ($email === '') {
+                continue;
+            }
+            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                $invalid[] = $email;
+            } elseif (!in_array($email, $out, true)) {
+                $out[] = $email;
+            }
+        }
+        return $out;
+    }
+
+    /** Who hears about each new booking of this event (Events → Details), maybe none. */
+    public static function notifyEmails(?array $event): array
+    {
+        return $event === null ? [] : self::parseEmails((string) ($event['notify_emails'] ?? ''));
     }
 
     /** Load an event, or null. The result has every default key, plus 'slug' and 'body'. */

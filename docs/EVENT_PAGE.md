@@ -81,6 +81,7 @@ accent: "#0f766e"
 booking_opens_at: null       # null: open once published
 booking_closes_at: null      # null: close when the event ends
 contact_email: info@example.com
+notify_emails: "office@example.com, info@example.com"   # staff_new_booking + payment problems; "" = none
 balance_instructions: {el: ..., en: ...}
 terms_url: ""                # "" = the site's /terms
 privacy_url: ""

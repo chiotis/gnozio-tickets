@@ -107,6 +107,7 @@ final class PaymentService
         if ($changed) {
             TicketService::issueFor((int) $booking['id']);
             BookingMailer::confirmed((int) $booking['id']);
+            BookingMailer::staffNewBooking((int) $booking['id']);
         }
     }
 
@@ -172,6 +173,9 @@ final class PaymentService
             'conflict' => BookingMailer::conflict((int) $b['id'], $info['lost']),
             default => BookingMailer::duplicate((int) $b['id'], $tx),
         };
+        if ($result === 'confirmed') {
+            BookingMailer::staffNewBooking((int) $b['id']);
+        }
         return $result;
     }
 
