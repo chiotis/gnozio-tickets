@@ -56,6 +56,8 @@ The app parses its own YAML subset (`system/Services/Content/Yaml.php`):
   means up to **23:59:59 of that day**; use `"2027-02-14T00:00"` style for a time.
 - Every label can be `{ el: "…", en: "…" }`; a plain string is the same in all languages. Greek
   and English must both be right for a client form.
+- Buyer-facing labels say **pass**, never "package"/"πακέτο" (vendors are not travel agencies).
+  The block type `package_select` and the `package` field id stay as they are.
 
 ## Skeleton
 
@@ -73,7 +75,7 @@ settings:
 quotas: {}                  # named limits, e.g. { bootcamp: 30 }
 steps:
   - id: package
-    title: { el: "Πακέτο", en: "Package" }
+    title: { el: "Pass", en: "Pass" }
     blocks: [ ... ]
 ```
 
@@ -113,7 +115,7 @@ Documented in the spec but **not implemented yet**, so do not rely on them: `exp
 ```yaml
 - type: package_select
   id: package
-  label: { el: "Διάλεξε πακέτο", en: "Choose your package" }
+  label: { el: "Διάλεξε pass", en: "Choose your pass" }
   options:
     - id: three_day
       label: { el: "3-Day Pass", en: "3-Day Pass" }

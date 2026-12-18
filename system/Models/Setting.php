@@ -42,6 +42,7 @@ final class Setting
     public static function flush(): void
     {
         self::$cache = null;
+        \App\Services\Content\SiteTexts::flush();
     }
 
     private static function load(): void

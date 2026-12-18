@@ -135,7 +135,7 @@ test('event page: a package card opens the booking form with that package chosen
     guest_setup();
     $page = http('GET', '/e/island-fest', [], ['lang' => 'en']);
     assert_contains('href="/e/island-fest/book?package=five_day"', $page->body);
-    assert_contains('Book this package', $page->body);
+    assert_contains('Book this pass', $page->body);
     $form = http('GET', '/e/island-fest/book', [], ['package' => 'five_day']);
     assert_true((bool) preg_match('/<input[^>]*value="five_day"[^>]*checked|<input[^>]*checked[^>]*value="five_day"/', $form->body), 'the package is chosen');
     $love = http('GET', '/e/island-fest/book', [], ['package' => 'five_day_love']);

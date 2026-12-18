@@ -32,7 +32,7 @@ settings:
   hold_minutes: 30               # capacity held while payment is pending
 steps:
   - id: package
-    title: { el: "Πακέτο", en: "Package" }
+    title: { el: "Pass", en: "Pass" }
     blocks: [ ... ]
   - id: room
     title: { el: "Δωμάτιο", en: "Room" }
