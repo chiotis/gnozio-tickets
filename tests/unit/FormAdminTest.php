@@ -73,6 +73,24 @@ test('codes admin: create, validate, edit and delete', function () {
     assert_same(null, DiscountCode::find((int) $c['id']));
 });
 
+test('codes admin: the table shows whether a code combines and is active', function () {
+    installed_app();
+    sign_in_admin();
+    post('/admin/codes', ['code' => 'DUO', 'type' => 'fixed', 'amount' => '5', 'per' => 'booking', 'stackable' => '1', 'active' => '1']);
+    post('/admin/codes', ['code' => 'SOLO', 'type' => 'fixed', 'amount' => '5', 'per' => 'booking']);
+    post('/admin/codes', ['code' => 'OLD', 'type' => 'fixed', 'amount' => '5', 'per' => 'booking', 'active' => '1', 'valid_until' => '2020-01-01T10:00']);
+    $body = http('GET', '/admin/codes')->body;
+    $row = static function (string $code) use ($body): string {
+        preg_match('~<tr[^>]*>\s*<td[^>]*>' . $code . '</td>.*?</tr>~s', $body, $m);
+        return $m[0] ?? '';
+    };
+    assert_contains(t('app.yes'), $row('DUO'));
+    assert_contains(t('codes.status.active'), $row('DUO'));
+    assert_contains(t('app.no'), $row('SOLO'));
+    assert_contains(t('codes.status.inactive'), $row('SOLO'));
+    assert_contains(t('codes.status.expired'), $row('OLD'));
+});
+
 test('codes admin: buyers cannot reach it', function () {
     installed_app();
     App\Models\User::createBuyer('B', 'b@example.com', 'a long enough password', 'el');
