@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-18
+
+### Added
+- Admin → Codes: the table shows whether each code combines with another code and its status
+  (active, inactive, expired, not started yet or used up), without opening the code.
+
 ## [1.13.1] - 2026-12-18
 
 ### Fixed

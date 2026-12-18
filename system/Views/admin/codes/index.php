@@ -6,6 +6,24 @@ use App\Core\View;
 $tz = (string) config('app.timezone', 'Europe/Athens');
 $input = 'block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-200';
 $lbl = 'mb-1 block text-sm font-medium text-gray-700';
+$now = gmdate('Y-m-d\TH:i:s\Z');
+$pill = static fn (string $tone, string $text): string => '<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ' . [
+    'green' => 'bg-green-50 text-green-800', 'amber' => 'bg-amber-50 text-amber-800', 'gray' => 'bg-gray-100 text-gray-600'][$tone] . '">' . e($text) . '</span>';
+$status = static function (array $c) use ($now, $pill): string {
+    if (!$c['active']) {
+        return $pill('gray', t('codes.status.inactive'));
+    }
+    if ($c['valid_until'] !== null && $c['valid_until'] !== '' && $c['valid_until'] < $now) {
+        return $pill('amber', t('codes.status.expired'));
+    }
+    if ($c['valid_from'] !== null && $c['valid_from'] !== '' && $c['valid_from'] > $now) {
+        return $pill('amber', t('codes.status.not_yet'));
+    }
+    if ($c['max_uses'] !== null && (int) $c['uses'] >= (int) $c['max_uses']) {
+        return $pill('amber', t('codes.status.used_up'));
+    }
+    return $pill('green', t('codes.status.active'));
+};
 $formBody = static function (?array $c) use ($events, $tz, $input, $lbl): string {
     $c ??= ['id' => null, 'event_id' => null, 'code' => '', 'booker' => '', 'type' => 'fixed', 'amount' => 500, 'per' => 'booking', 'valid_from' => null,
         'valid_until' => null, 'packages_json' => '[]', 'max_uses' => null, 'stackable' => 1, 'priority' => 0, 'active' => 1];
@@ -68,16 +86,19 @@ $formBody = static function (?array $c) use ($events, $tz, $input, $lbl): string
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
                     <tr><th class="px-4 py-3"><?= e(t('codes.code')) ?></th><th class="px-4 py-3"><?= e(t('codes.booker')) ?></th><th class="px-4 py-3"><?= e(t('codes.amount')) ?></th>
-                        <th class="hidden px-4 py-3 md:table-cell"><?= e(t('codes.event')) ?></th><th class="px-4 py-3"><?= e(t('codes.uses')) ?></th><th class="px-4 py-3 text-right"><span class="sr-only"><?= e(t('app.actions')) ?></span></th></tr>
+                        <th class="hidden px-4 py-3 md:table-cell"><?= e(t('codes.event')) ?></th><th class="px-4 py-3"><?= e(t('codes.uses')) ?></th>
+                        <th class="px-4 py-3"><?= e(t('codes.col.stackable')) ?></th><th class="px-4 py-3"><?= e(t('codes.col.status')) ?></th><th class="px-4 py-3 text-right"><span class="sr-only"><?= e(t('app.actions')) ?></span></th></tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
                     <?php foreach ($codes as $c): ?>
                         <tr class="<?= $c['active'] ? '' : 'text-gray-500' ?>">
-                            <td class="px-4 py-3 font-mono font-semibold"><?= e($c['code']) ?><?= $c['active'] ? '' : ' <span class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 font-sans text-xs font-normal">' . e(t('codes.inactive')) . '</span>' ?></td>
+                            <td class="px-4 py-3 font-mono font-semibold"><?= e($c['code']) ?></td>
                             <td class="px-4 py-3"><?= e((string) $c['booker']) ?></td>
                             <td class="whitespace-nowrap px-4 py-3">−<?= e($c['type'] === 'percent' ? $c['amount'] . '%' : money((int) $c['amount'])) ?> <span class="text-xs text-gray-500"><?= e($c['type'] === 'fixed' ? t('codes.per.' . $c['per']) : '') ?></span></td>
                             <td class="hidden px-4 py-3 md:table-cell"><?= e($c['event_title'] ?? t('codes.all_events')) ?></td>
                             <td class="px-4 py-3 tabular-nums"><?= (int) $c['uses'] ?><?= $c['max_uses'] !== null ? ' / ' . (int) $c['max_uses'] : '' ?></td>
+                            <td class="px-4 py-3" data-col="stackable"><?= $c['stackable'] ? $pill('green', t('app.yes')) : $pill('gray', t('app.no')) ?></td>
+                            <td class="whitespace-nowrap px-4 py-3" data-col="status"><?= $status($c) ?></td>
                             <td class="whitespace-nowrap px-4 py-3 text-right">
                                 <button type="button" data-canvas-open="code-<?= (int) $c['id'] ?>" class="inline-flex rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900" title="<?= e(t('app.edit')) ?>" aria-label="<?= e(t('app.edit')) ?>">✎</button>
                                 <form method="post" action="<?= e(url('/admin/codes/' . $c['id'] . '/delete')) ?>" class="inline" data-confirm="<?= e(t('codes.confirm_delete', ['code' => $c['code']])) ?>">
