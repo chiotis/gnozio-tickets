@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-18
+
+### Fixed
+- Terms and privacy still showed in the footer and at sign-up on installations that never wrote
+  them, because the placeholder sentence shipped with the app counted as text. Placeholders now
+  count as no text, and new installations start with empty pages.
+
 ## [1.12.1] - 2026-12-18
 
 ### Fixed
