@@ -129,6 +129,8 @@ return [
     'auth.registered' => 'Welcome! We sent you an email to confirm your address.',
     'auth.password_help' => 'At least 10 characters. A short sentence is easy to remember.',
     'auth.terms_label' => 'I accept the :terms and the :privacy.',
+    'auth.terms_label_terms' => 'I accept the :terms.',
+    'auth.terms_label_privacy' => 'I accept the :privacy.',
     'auth.terms_required' => 'Please accept the terms to continue.',
     'auth.email_taken' => 'There is already an account with this email. Sign in, or reset your password.',
     'auth.google_continue' => 'Continue with Google',

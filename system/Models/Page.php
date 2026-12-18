@@ -93,6 +93,13 @@ final class Page
         return trim(implode('', $page['body'])) !== '';
     }
 
+    /** Whether a page exists and has text, so that a link to it leads somewhere. */
+    public static function published(string $slug): bool
+    {
+        $page = self::find($slug);
+        return $page !== null && $page['exists'] && self::hasText($page);
+    }
+
     /** Title in the current language, with a fallback for the built-in pages. */
     public static function title(array $page): string
     {

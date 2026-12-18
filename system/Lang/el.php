@@ -129,6 +129,8 @@ return [
     'auth.registered' => 'Καλώς ήρθατε! Σας στείλαμε email για να επιβεβαιώσετε τη διεύθυνσή σας.',
     'auth.password_help' => 'Τουλάχιστον 10 χαρακτήρες. Μια μικρή φράση θυμάται εύκολα.',
     'auth.terms_label' => 'Αποδέχομαι τους :terms και την :privacy.',
+    'auth.terms_label_terms' => 'Αποδέχομαι τους :terms.',
+    'auth.terms_label_privacy' => 'Αποδέχομαι την :privacy.',
     'auth.terms_required' => 'Αποδεχτείτε τους όρους για να συνεχίσετε.',
     'auth.email_taken' => 'Υπάρχει ήδη λογαριασμός με αυτό το email. Συνδεθείτε ή ορίστε νέο κωδικό.',
     'auth.google_continue' => 'Συνέχεια με Google',
