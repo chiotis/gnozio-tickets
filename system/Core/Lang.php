@@ -32,14 +32,22 @@ final class Lang
         return isset(self::AVAILABLE[$locale]);
     }
 
+    /** The text in a language: the admin's wording from Settings → Site texts if any, else the built-in one. */
     public static function get(string $key, array $params = [], ?string $locale = null): string
     {
         $locale ??= self::$locale;
-        $text = self::lines($locale)[$key] ?? self::lines(self::FALLBACK)[$key] ?? $key;
+        $text = \App\Services\Content\SiteTexts::override($key, $locale) ?? self::builtin($key, $locale);
         foreach ($params as $name => $value) {
             $text = str_replace(':' . $name, (string) $value, $text);
         }
         return $text;
+    }
+
+    /** The text shipped in the language files, ignoring the admin's wording. */
+    public static function builtin(string $key, ?string $locale = null): string
+    {
+        $locale ??= self::$locale;
+        return self::lines($locale)[$key] ?? self::lines(self::FALLBACK)[$key] ?? $key;
     }
 
     /** @return array<string,string> */

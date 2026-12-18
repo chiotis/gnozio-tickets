@@ -19,7 +19,7 @@ use App\Services\Update\Updater;
 /** Settings with tabs. Each tab has a view in Views/admin/settings/ and a field list here. */
 final class SettingsController
 {
-    public const TABS = ['general', 'email', 'templates', 'signin', 'payments', 'privacy', 'system'];
+    public const TABS = ['general', 'email', 'templates', 'texts', 'signin', 'payments', 'privacy', 'system'];
 
     /** Editable fields per tab: setting key => input name. */
     private const FIELDS = [
