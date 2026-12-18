@@ -51,6 +51,11 @@ Graph image (defaults to the hero), booking open/close dates, contact email for 
 confirmation email extras, **balance payment instructions** (free textarea, EL/EN, shown to
 buyers who pay a deposit), terms and privacy links.
 
+### 3.1 Wording (since v1.13.0)
+What buyers choose is called a **pass** in the built-in texts. Admins may reword any text of the
+event page and the booking form in Settings → Site texts (Greek and English, empty = built-in);
+see ADR 0019. Step titles and labels written in a form.yaml are edited in the form builder.
+
 ## 4. SEO and sharing
 
 - Server-rendered HTML, `schema.org/Event` JSON-LD with offers and price tiers.

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-18
+
+### Added
+- Settings → Site texts: admins reword the texts buyers see on the event page and the booking
+  form, in Greek and English. An empty field keeps the built-in text (ADR 0019).
+
+### Changed
+- What buyers choose is called a **pass** everywhere ("Book this pass", "Choose a pass to see
+  the price"), in the admin too, instead of "package".
+
 ## [1.12.2] - 2026-12-18
 
 ### Fixed

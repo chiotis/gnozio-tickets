@@ -9,11 +9,11 @@ settings:
 quotas: {}
 steps:
   - id: package
-    title: { el: "Πακέτο", en: "Package" }
+    title: { el: "Pass", en: "Pass" }
     blocks:
       - type: package_select
         id: package
-        label: { el: "Διάλεξε πακέτο", en: "Choose your package" }
+        label: { el: "Διάλεξε pass", en: "Choose your pass" }
         options:
           - id: three_day_love
             label: { el: "3-Day Pass LOVE OFFER", en: "3-Day Pass LOVE OFFER" }
