@@ -355,6 +355,7 @@ $renderBlock = static function (array $block) use ($form, $field, $cards, $avail
             return '<div class="mt-4" data-field="' . e($block['id']) . '"' . $visAttr($block['visible_if'] ?? null) . '>' . $label($block + ['label' => t('book.code')], $id)
                 . '<div class="flex gap-2"><input id="' . e($id) . '" name="' . e($name([$block['id']])) . '" value="' . e((string) $value([$block['id']])) . '" autocomplete="off" autocapitalize="characters" class="' . e($input) . ' uppercase">'
                 . '<button type="button" data-apply-code class="shrink-0 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50">' . e(t('book.apply')) . '</button></div>'
+                . '<p class="mt-1 text-xs text-gray-500">' . e(t('book.code_help')) . '</p>'
                 . '<p class="mt-1 hidden text-sm text-red-600" data-code-error></p><p class="mt-1 hidden text-sm text-green-700" data-code-ok data-text="' . e(t('book.code_applied')) . ' "></p>' . $errorText([$block['id']]) . '</div>';
 
         case 'payment_option':

@@ -269,6 +269,7 @@ return [
     'book.attendees' => 'Συμμετέχοντες',
     'book.code' => 'Κωδικός έκπτωσης',
     'book.apply' => 'Εφαρμογή',
+    'book.code_help' => 'Έχετε δύο κωδικούς; Γράψτε τους και τους δύο, π.χ. ΚΩΔΙΚΟΣ1, ΚΩΔΙΚΟΣ2.',
     'book.code_applied' => 'Ο κωδικός εφαρμόστηκε:',
     'book.code_line' => 'Κωδικός :code',
     'book.booker' => 'Booker: :name',

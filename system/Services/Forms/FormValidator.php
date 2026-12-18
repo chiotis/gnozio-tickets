@@ -219,7 +219,9 @@ final class FormValidator
             return is_numeric($v) ? (str_contains($v, '.') ? (float) $v : (int) $v) : $v;
         }
         if ($type === 'discount_code') {
-            return mb_strtoupper(preg_replace('/\s+/', '', $v) ?? '');
+            // Buyers type two codes as "A B", "A & B", "A+B"…: any of these separates codes.
+            $parts = preg_split('/[\s,;&+\/]+/u', mb_strtoupper($v), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            return $parts === [] ? null : implode(',', $parts);
         }
         if ($type === 'email') {
             return mb_strtolower($v);

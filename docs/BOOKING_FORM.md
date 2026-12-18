@@ -91,6 +91,10 @@ Implementation notes (M2):
 
 `discount_code`, `payment_option` (full vs deposit), `summary` (price breakdown), `terms`.
 
+`discount_code` takes up to two codes in one field. The buyer may separate them with a comma,
+space, `&`, `+`, `;` or `/`; the server stores them comma-separated. Two codes apply together only
+when both are marked stackable (*Can be combined with another code*) in Admin → Codes.
+
 ## 3. Packages and price tiers
 
 ```yaml

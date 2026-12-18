@@ -269,6 +269,7 @@ return [
     'book.attendees' => 'Attendees',
     'book.code' => 'Discount code',
     'book.apply' => 'Apply',
+    'book.code_help' => 'Two codes? Enter both, e.g. CODE1, CODE2.',
     'book.code_applied' => 'Code applied:',
     'book.code_line' => 'Code :code',
     'book.booker' => 'Booker: :name',
