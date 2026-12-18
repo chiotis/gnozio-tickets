@@ -92,8 +92,9 @@ Implementation notes (M2):
 `discount_code`, `payment_option` (full vs deposit), `summary` (price breakdown), `terms`.
 
 `discount_code` takes up to two codes in one field. The buyer may separate them with a comma,
-space, `&`, `+`, `;` or `/`; the server stores them comma-separated. Two codes apply together only
-when both are marked stackable (*Can be combined with another code*) in Admin → Codes.
+space, `&`, `+`, `;` or `/`; the server stores them comma-separated. Two codes apply together when
+at least one of them is marked stackable (*Can be combined with any other code*) in Admin → Codes:
+a combinable code goes with any other code, and two non-combinable codes never go together.
 
 ## 3. Packages and price tiers
 
@@ -232,11 +233,11 @@ per: booking                  # booking | person
 valid_from / valid_until
 packages: [full, three_day, five_day]   # empty = all; also covers offers with tiers_from
 max_uses: null
-stackable: true               # can be combined with other stackable codes
+stackable: true               # can be combined with any other code
 priority: 10
 ```
 
-v1 allows **at most two codes** per booking, and only if both are `stackable`.
+v1 allows **at most two codes** per booking, and only if at least one of them is `stackable`.
 
 ### Deposits and balances
 

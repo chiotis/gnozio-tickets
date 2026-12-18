@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-18
+
+### Changed
+- Discount codes: two codes go together when **at least one** of them is marked *Combinable*
+  (before, both had to be). A combinable code such as a festival-wide code now works with any
+  booker code, while two non-combinable codes still cannot be used together. The code form says so.
+
 ## [1.14.0] - 2026-12-18
 
 ### Added

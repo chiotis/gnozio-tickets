@@ -251,7 +251,7 @@ test('pricing: required questions and formats are checked per attendee', functio
     assert_same('validation.required', $errors['terms'] ?? null);
 });
 
-test('pricing: discount codes: unknown, wrong package, used up, expired, not stackable', function () {
+test('pricing: discount codes: unknown, wrong package, used up, expired, two non-combinable codes', function () {
     $base = ['package' => 'three_day', 'occupancy' => 'single', 'attendees' => [person()]];
     [$q] = priced($base + ['code' => 'NOPE'], '2027-01-10 12:00', anna_code());
     assert_same('book.error.code_invalid', $q->errors[0]['key']);
@@ -264,8 +264,15 @@ test('pricing: discount codes: unknown, wrong package, used up, expired, not sta
     assert_same('book.error.code_invalid', $q->errors[0]['key']);
     $two = anna_code() + ['TEN' => ['id' => 2, 'code' => 'TEN', 'booker' => null, 'type' => 'percent', 'amount' => 10, 'per' => 'booking',
         'valid_from' => null, 'valid_until' => null, 'packages' => [], 'max_uses' => null, 'uses' => 0, 'stackable' => false, 'priority' => 0, 'active' => true]];
+    // One combinable code is enough: ANNA (combinable) goes with TEN (not combinable).
+    [$q] = priced($base + ['code' => 'ANNA,TEN'], '2027-01-10 12:00', $two);
+    assert_same([], $q->errors, 'one combinable code is enough');
+    assert_same(36900, $q->totalCents);
+    // Two codes that are both not combinable cannot be used together.
+    $two['ANNA']['stackable'] = false;
     [$q] = priced($base + ['code' => 'ANNA,TEN'], '2027-01-10 12:00', $two);
     assert_same('book.error.codes_not_stackable', $q->errors[0]['key']);
+    $two['ANNA']['stackable'] = true;
     $two['TEN']['stackable'] = true;
     [$q] = priced($base + ['code' => 'ANNA, TEN'], '2027-01-10 12:00', $two);
     assert_same([], $q->errors);
