@@ -36,7 +36,7 @@ final class PageController
     private function page(string $slug): Response
     {
         $page = Page::find($slug);
-        if ($page === null || !$page['exists']) {
+        if ($page === null || !$page['exists'] || !Page::hasText($page)) {
             return App::notFound();
         }
         return Response::view('public/page', [

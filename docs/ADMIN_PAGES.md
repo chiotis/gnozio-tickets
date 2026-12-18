@@ -38,3 +38,7 @@ English titles "Terms" and "Privacy" give way to the translated defaults.
   Changing the slug renames the file (old links stop working). Deleting removes the file.
 - The footer lists terms, privacy, then custom pages with "footer" ticked, each only when it
   has text. Footer pages are also listed in `sitemap.xml`.
+- A page without text is never linked and its address answers 404. Sign-up links only the
+  built-in pages that have text; with neither, sign-up shows no "I accept" checkbox. The booking
+  form's `terms` block keeps its checkbox but drops the "read the terms" link when the event has
+  no `terms_url` and `/terms` has no text.

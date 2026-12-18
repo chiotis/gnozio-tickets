@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-18
+
+### Fixed
+- Terms and privacy pages without text are no longer linked: sign-up links only the pages that
+  have text (and asks for no acceptance when neither has), the booking form's terms checkbox
+  drops its "read the terms" link, and an empty page answers 404 instead of a blank page.
+
 ## [1.12.0] - 2026-12-17
 
 ### Added

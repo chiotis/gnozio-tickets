@@ -127,8 +127,9 @@ $field = static function (array $f, array $path, array $extraCondition = []) use
         case 'terms':
             $link = '';
             if ($type === 'terms') {
-                $href = $event['terms_url'] ?: url('/terms');
-                $link = ' <a href="' . e($href) . '" target="_blank" rel="noopener" class="underline">' . e(t('book.read_terms')) . '</a>';
+                // The event's own terms link, else the site's terms page when it has text.
+                $href = $event['terms_url'] ?: (App\Models\Page::published('terms') ? url('/terms') : '');
+                $link = $href !== '' ? ' <a href="' . e($href) . '" target="_blank" rel="noopener" class="underline">' . e(t('book.read_terms')) . '</a>' : '';
             }
             echo '<label class="flex items-start gap-3 text-sm text-gray-800"><input type="checkbox" name="' . e($n) . '" value="1"' . ($v ? ' checked' : '') . $required
                 . ' class="mt-0.5 h-5 w-5 shrink-0 accent-(--accent)"><span>' . e(tr($f['label'] ?? '')) . (!empty($f['required']) ? ' <span class="text-red-600">*</span>' : '') . $link . '</span></label>';

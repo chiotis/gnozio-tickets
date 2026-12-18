@@ -178,3 +178,23 @@ test('event page: without a booking form visitors see "opens soon", not a dead B
     assert_false(str_contains($page, 'href="/e/island-fest/book"'), 'no Book link');
     assert_contains('Bookings open soon', $page);
 });
+
+test('terms and privacy without text: no links, the pages are 404 and sign-up does not ask', function () {
+    installed_app();
+    sample_event();
+    file_put_contents(\App\Models\Page::path('privacy'), "---\ntitle: ''\n---\n\n");
+    $home = http('GET', '/')->body;
+    assert_contains('href="/terms"', $home);
+    assert_false(str_contains($home, 'href="/privacy"'), 'footer hides an empty privacy page');
+    assert_same(404, http('GET', '/privacy')->status);
+    $register = http('GET', '/register')->body;
+    assert_contains('href="/terms"', $register);
+    assert_false(str_contains($register, '/privacy'), 'sign-up links only pages with text');
+
+    unlink(\App\Models\Page::path('terms'));
+    assert_same(404, http('GET', '/terms')->status);
+    $register = http('GET', '/register')->body;
+    assert_false(str_contains($register, 'name="terms"'), 'no checkbox when there is nothing to accept');
+    $res = post('/register', ['name' => 'Ann', 'email' => 'ann@example.com', 'password' => 'a long enough password']);
+    assert_same(302, $res->status);
+});

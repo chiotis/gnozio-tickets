@@ -10,6 +10,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Models\AuditLog;
 use App\Models\Event;
+use App\Models\Page;
 use App\Models\User;
 use App\Models\UserToken;
 use App\Services\Auth\GoogleOAuth;
@@ -94,7 +95,7 @@ final class AuthController
         if (($problem = PasswordPolicy::check($password, $email)) !== null) {
             $errors['password'] = $problem;
         }
-        if (empty($request->post['terms'])) {
+        if (empty($request->post['terms']) && (Page::published('terms') || Page::published('privacy'))) {
             $errors['terms'] = 'auth.terms_required';
         }
         // At most 10 new accounts an hour from one address (sign-up spam, email bombing).
