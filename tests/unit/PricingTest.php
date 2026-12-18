@@ -273,6 +273,18 @@ test('pricing: discount codes: unknown, wrong package, used up, expired, not sta
     assert_same(36900, $q->totalCents);
 });
 
+test('pricing: two codes may be separated by a space, &, +, ; or / as well as a comma', function () {
+    $base = ['package' => 'three_day', 'occupancy' => 'single', 'attendees' => [person()]];
+    $two = anna_code() + ['TEN' => ['id' => 2, 'code' => 'TEN', 'booker' => null, 'type' => 'percent', 'amount' => 10, 'per' => 'booking',
+        'valid_from' => null, 'valid_until' => null, 'packages' => [], 'max_uses' => null, 'uses' => 0, 'stackable' => true, 'priority' => 0, 'active' => true]];
+    foreach (['anna ten', 'ANNA & TEN', 'anna+ten', 'ANNA; TEN', 'anna / ten', ' ANNA,, TEN '] as $entered) {
+        [$q, $errors] = priced($base + ['code' => $entered], '2027-01-10 12:00', $two);
+        assert_false(isset($errors['code']), "{$entered}: accepted");
+        assert_same([], $q->errors, $entered);
+        assert_same(36900, $q->totalCents, $entered);
+    }
+});
+
 test('pricing: percent codes round half up and totals never go below zero', function () {
     $codes = ['HALF' => ['id' => 3, 'code' => 'HALF', 'booker' => null, 'type' => 'percent', 'amount' => 33, 'per' => 'booking',
         'valid_from' => null, 'valid_until' => null, 'packages' => [], 'max_uses' => null, 'uses' => 0, 'stackable' => true, 'priority' => 0, 'active' => true]];
