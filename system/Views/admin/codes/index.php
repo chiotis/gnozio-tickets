@@ -57,7 +57,8 @@ $formBody = static function (?array $c) use ($events, $tz, $input, $lbl): string
             <div><label class="<?= $lbl ?>"><?= e(t('codes.max_uses')) ?></label><input type="number" min="1" name="max_uses" value="<?= e((string) $c['max_uses']) ?>" class="<?= $input ?>"></div>
             <div><label class="<?= $lbl ?>"><?= e(t('codes.priority')) ?></label><input type="number" name="priority" value="<?= e((string) $c['priority']) ?>" class="<?= $input ?>"></div>
         </div>
-        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="stackable" value="1"<?= $c['stackable'] ? ' checked' : '' ?> class="h-4 w-4"> <?= e(t('codes.stackable')) ?></label>
+        <div><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="stackable" value="1"<?= $c['stackable'] ? ' checked' : '' ?> class="h-4 w-4"> <?= e(t('codes.stackable')) ?></label>
+            <p class="mt-1 text-xs text-gray-500"><?= e(t('codes.stackable_help')) ?></p></div>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="active" value="1"<?= $c['active'] ? ' checked' : '' ?> class="h-4 w-4"> <?= e(t('codes.active')) ?></label>
         <div class="flex justify-end gap-2 border-t border-gray-200 pt-4">
             <button type="button" data-canvas-close class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"><?= e(t('app.cancel')) ?></button>

@@ -270,7 +270,8 @@ final class PricingEngine
             }
             $valid[] = $c;
         }
-        if (count($valid) > 1 && in_array(false, array_map(static fn ($c) => (bool) $c['stackable'], $valid), true)) {
+        // Two codes go together when at least one of them is marked combinable.
+        if (count($valid) > 1 && !in_array(true, array_map(static fn ($c) => (bool) $c['stackable'], $valid), true)) {
             $q->error('book.error.codes_not_stackable', [], $block['id']);
             return;
         }
