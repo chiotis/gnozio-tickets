@@ -57,7 +57,7 @@ final class EmailTemplatesController
         $previous = Lang::locale();
         Lang::setLocale($locale);
         try {
-            [, $html] = Mailer::render($view, self::sample($view));
+            [, $html] = Mailer::render($view, self::sample($view, $view === 'booking_confirmed' && $request->string('deposit') === '1'));
         } finally {
             Lang::setLocale($previous);
         }
@@ -92,8 +92,8 @@ final class EmailTemplatesController
         return $out;
     }
 
-    /** Made-up data for a preview: no real buyer appears in it. */
-    private static function sample(string $view): array
+    /** Made-up data for a preview: no real buyer appears in it. $deposit: the confirmation after a deposit. */
+    private static function sample(string $view, bool $deposit = false): array
     {
         $now = gmdate('Y-m-d\TH:i:s\Z');
         $event = [
@@ -103,12 +103,11 @@ final class EmailTemplatesController
             'ends_at' => gmdate('Y-m-d\T18:00:00\Z', strtotime('+63 days')),
             'balance_instructions' => ['el' => 'Τράπεζα · IBAN GR00 0000 0000 0000 0000 0000 000', 'en' => 'Bank · IBAN GR00 0000 0000 0000 0000 0000 000'],
         ];
-        $deposit = $view === 'deposit_confirmed';
         $booking = [
             'id' => 0, 'ref' => 'AB12CD', 'currency' => 'EUR', 'locale' => Lang::locale(),
             'status' => match ($view) {
                 'booking_received' => 'pending', 'booking_cancelled' => 'cancelled', 'booking_conflict' => 'conflict',
-                'deposit_confirmed', 'balance_reminder' => 'deposit_paid', default => 'paid',
+                'balance_reminder' => 'deposit_paid', default => $deposit ? 'deposit_paid' : 'paid',
             },
             'total_cents' => 48000,
             'paid_cents' => $view === 'booking_received' ? 0 : ($deposit || $view === 'balance_reminder' ? 14400 : 48000),

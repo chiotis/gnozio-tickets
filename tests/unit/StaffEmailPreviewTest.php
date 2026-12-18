@@ -30,7 +30,7 @@ test('email preview: staff see the emails of a booking in a locked-down frame', 
     $viva = viva_setup();
     $b = paid_booking($viva);
     as_staff('staff');
-    $row = logged_email('deposit_confirmed');
+    $row = logged_email('booking_confirmed');
     assert_contains('data-email-preview="' . e(url('/admin/emails/' . $row['id'] . '/preview')) . '"', http('GET', '/admin/bookings/' . $b['id'] . '/panel')->body);
 
     $response = http('GET', '/admin/emails/' . $row['id'] . '/preview');
@@ -53,7 +53,7 @@ test('email preview: staff see the emails of a booking in a locked-down frame', 
 test('email preview: erasing a booking or a person drops the stored copies', function () {
     $viva = viva_setup();
     $b = paid_booking($viva);
-    $copy = static fn (): ?string => logged_email('deposit_confirmed')['html'];
+    $copy = static fn (): ?string => logged_email('booking_confirmed')['html'];
     assert_true($copy() !== null);
     Anonymiser::attendeesByEmail('nobody-else@example.com');
     assert_true($copy() !== null, 'other people keep theirs');
@@ -65,6 +65,6 @@ test('email preview: erasing a booking or a person drops the stored copies', fun
     assert_same(null, $copy(), 'an anonymised booking');
 
     as_staff('admin');
-    $id = logged_email('deposit_confirmed')['id'];
+    $id = logged_email('booking_confirmed')['id'];
     assert_contains(e(t('emails.preview_missing')), http('GET', '/admin/emails/' . $id . '/preview')->body);
 });

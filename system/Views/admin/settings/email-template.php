@@ -11,11 +11,17 @@ $base = '/admin/settings/emails/' . $template;
     <a href="<?= e(url('/admin/settings?tab=templates')) ?>" class="text-sm text-gray-600 hover:text-gray-900">← <?= e(t('settings.tab.templates')) ?></a>
     <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <p class="text-sm text-gray-600"><?= e(t('email_templates.when.' . $template)) ?></p>
-        <div class="flex shrink-0 gap-2">
+        <div class="flex shrink-0 flex-wrap gap-2">
             <?php foreach (Lang::AVAILABLE as $code => $langName): ?>
                 <button type="button" class="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
                     data-email-preview="<?= e(url($base . '/preview?lang=' . $code)) ?>" data-email-subject="<?= e(t('email_templates.name.' . $template) . ' · ' . $langName) ?>"><?= e(t('emails.preview')) ?> <?= e(strtoupper($code)) ?></button>
             <?php endforeach; ?>
+            <?php if ($template === 'booking_confirmed'): ?>
+                <?php foreach (Lang::AVAILABLE as $code => $langName): ?>
+                    <button type="button" class="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                        data-email-preview="<?= e(url($base . '/preview?deposit=1&lang=' . $code)) ?>" data-email-subject="<?= e(t('email_templates.name.' . $template) . ' · ' . t('email_templates.with_deposit') . ' · ' . $langName) ?>"><?= e(t('email_templates.preview_deposit')) ?> <?= e(strtoupper($code)) ?></button>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </div>
     </div>
     <form method="post" action="<?= e(url($base)) ?>" novalidate class="space-y-4">

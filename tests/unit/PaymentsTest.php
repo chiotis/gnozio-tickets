@@ -150,6 +150,7 @@ test('payments: a 1796 webhook confirms a full payment once, however often it ar
     assert_same('maria@example.com', $mail['to']);
     assert_contains($b['ref'], $mail['subject']);
     assert_contains('€750', $mail['html']);
+    assert_false(str_contains($mail['html'], 'is a deposit'), 'no deposit text after a full payment');
 
     assert_same('already', json_decode(webhook($tx)->body, true)['status'], 'duplicates are harmless');
     assert_same(['booking_confirmed'], templates_sent(), 'no second email');
@@ -166,12 +167,14 @@ test('payments: a deposit ends as deposit_paid with the cancellation notice and 
     $b = the_booking();
     assert_same('deposit_paid', $b['status']);
     assert_same(30000, (int) $b['paid_cents']);
-    assert_same(['deposit_confirmed'], templates_sent());
+    assert_same(['booking_confirmed'], templates_sent());
     $html = Mailer::sent()[0]['html'];
     assert_contains('If you cancel by 31 March, the deposit is refunded.', $html);
     assert_contains('font-weight:700', $html);
     assert_contains('Pay the balance on arrival.', $html);
     assert_contains('€450', $html, 'the balance');
+    assert_contains('The amount you paid is a deposit. The balance of €450 is paid directly to the organiser.', $html, 'one email, with the deposit text added');
+    assert_contains('Booking confirmed: ' . $b['ref'], Mailer::sent()[0]['subject']);
     $page = http('GET', '/bookings/' . $b['ref']);
     assert_contains('Deposit of €300 received', $page->body);
     assert_contains('If you cancel by 31 March', $page->body);
@@ -322,7 +325,7 @@ test('payments: each confirmed booking emails the event\'s notification addresse
     $tx = $viva->pay($viva->lastOrderCode());
     webhook($tx);
     $b = the_booking();
-    assert_same(['deposit_confirmed', 'staff_new_booking', 'staff_new_booking'], templates_sent());
+    assert_same(['booking_confirmed', 'staff_new_booking', 'staff_new_booking'], templates_sent());
     assert_same(['maria@example.com', 'office@example.com', 'boss@example.com'], array_column(Mailer::sent(), 'to'));
     $staff = Mailer::sent()[1];
     assert_contains($b['ref'], $staff['subject']);

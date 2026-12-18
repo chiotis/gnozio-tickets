@@ -193,7 +193,7 @@ test('back office: a manual payment confirms a booking still waiting for Viva, a
     $after = Booking::find((int) $b['id']);
     assert_same(['deposit_paid', 30000, null], [$after['status'], (int) $after['paid_cents'], $after['hold_expires_at']]);
     assert_same('cancelled', Database::one("SELECT status FROM payments WHERE method = 'viva'")['status']);
-    assert_same(['deposit_confirmed'], templates_sent());
+    assert_same(['booking_confirmed'], templates_sent());
 });
 
 test('back office: cancel frees the places, cancels open Viva orders and tells the buyer', function () {
