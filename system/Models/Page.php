@@ -20,6 +20,16 @@ final class Page
     /** Slugs that would clash with app routes if a page were served at /<slug>. Pages live at /p/<slug>, but keep these clear anyway. */
     private const RESERVED = ['p', 'admin', 'e', 'new'];
 
+    /**
+     * Placeholder texts that earlier versions shipped in content.dist/pages/. Installations still
+     * have them in their files; they count as no text, so the pages stay unlinked until written.
+     */
+    private const PLACEHOLDERS = [
+        'Write your booking terms here.', 'Write your privacy notice here.',
+        'Γράψτε εδώ τους όρους κράτησης (Διαχείριση → Σελίδες).', 'Write your booking terms here (Admin → Pages).',
+        'Γράψτε εδώ την πολιτική απορρήτου (Διαχείριση → Σελίδες).', 'Write your privacy policy here (Admin → Pages).',
+    ];
+
     public static function path(string $slug): string
     {
         return CONTENT_PATH . '/pages/' . $slug . '.md';
@@ -57,7 +67,7 @@ final class Page
             $title = $builtin && in_array($title, ['Terms', 'Privacy'], true) ? '' : (string) $title;
             $title = array_fill_keys(array_keys(Lang::AVAILABLE), $title);
         }
-        $sections = Event::aboutSections($body);
+        $sections = array_map(static fn (string $text) => in_array($text, self::PLACEHOLDERS, true) ? '' : $text, Event::aboutSections($body));
         return [
             'slug' => $slug,
             'title' => array_map('strval', array_merge(array_fill_keys(array_keys(Lang::AVAILABLE), ''), array_filter($title, 'is_scalar'))),

@@ -42,3 +42,6 @@ English titles "Terms" and "Privacy" give way to the translated defaults.
   built-in pages that have text; with neither, sign-up shows no "I accept" checkbox. The booking
   form's `terms` block keeps its checkbox but drops the "read the terms" link when the event has
   no `terms_url` and `/terms` has no text.
+- A fresh installation ships both built-in pages empty. The placeholder sentences that earlier
+  versions shipped ("Write your booking terms here." and the like, see `Page::PLACEHOLDERS`)
+  count as no text, so existing installations stop linking them without any edit.

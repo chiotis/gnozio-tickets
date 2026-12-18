@@ -140,12 +140,24 @@ test('media: image URLs carry no file extension, so nginx static rules cannot sw
 
 test('terms and privacy pages render from content/pages', function () {
     installed_app();
+    assert_same(404, http('GET', '/terms')->status, 'a fresh installation has no terms text yet');
+    \App\Models\Page::save('terms', ['title' => ['el' => '', 'en' => ''], 'body' => ['el' => 'Οι όροι μας.', 'en' => 'Our terms.']]);
     $res = http('GET', '/terms');
     assert_same(200, $res->status);
-    assert_contains('Γράψτε εδώ τους όρους κράτησης', $res->body);
+    assert_contains('Οι όροι μας.', $res->body);
     assert_contains('Όροι χρήσης', $res->body);
     $_SESSION['locale'] = 'en';
-    assert_contains('Write your booking terms here', http('GET', '/terms')->body);
+    assert_contains('Our terms.', http('GET', '/terms')->body);
+});
+
+test('placeholder texts shipped by earlier versions count as no text', function () {
+    installed_app();
+    file_put_contents(\App\Models\Page::path('terms'), "---\ntitle: Terms\n---\n\nWrite your booking terms here.\n");
+    file_put_contents(\App\Models\Page::path('privacy'), "---\ntitle:\n  el: ''\n  en: ''\n---\n\n<!-- lang:el -->\nΓράψτε εδώ την πολιτική απορρήτου (Διαχείριση → Σελίδες).\n\n<!-- lang:en -->\nWrite your privacy policy here (Admin → Pages).\n");
+    $home = http('GET', '/')->body;
+    assert_false(str_contains($home, 'href="/terms"') || str_contains($home, 'href="/privacy"'), 'footer links no placeholder page');
+    assert_same(404, http('GET', '/privacy')->status);
+    assert_false(str_contains(http('GET', '/register')->body, 'name="terms"'));
 });
 
 test('pages render in both languages without missing translations', function () {
@@ -182,6 +194,7 @@ test('event page: without a booking form visitors see "opens soon", not a dead B
 test('terms and privacy without text: no links, the pages are 404 and sign-up does not ask', function () {
     installed_app();
     sample_event();
+    \App\Models\Page::save('terms', ['title' => ['el' => '', 'en' => ''], 'body' => ['el' => 'Όροι.', 'en' => 'Terms.']]);
     file_put_contents(\App\Models\Page::path('privacy'), "---\ntitle: ''\n---\n\n");
     $home = http('GET', '/')->body;
     assert_contains('href="/terms"', $home);
