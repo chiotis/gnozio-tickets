@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-18
+
+### Changed
+- One confirmation email for every booking: the separate "Deposit received" email is gone. When
+  a deposit was paid, the booking confirmation adds a deposit text with the balance, the
+  cancellation notice and the balance payment instructions. In Settings → Email templates these
+  texts are now edited under "Booking confirmed", with a "Preview with deposit" button. Changes
+  made earlier to the old deposit email's subject and message are no longer used.
+
 ## [1.14.1] - 2026-12-18
 
 ### Changed

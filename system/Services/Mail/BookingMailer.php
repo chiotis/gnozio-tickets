@@ -19,15 +19,14 @@ use App\Services\Tickets\TicketPdf;
  */
 final class BookingMailer
 {
-    /** booking_confirmed, or deposit_confirmed with the balance instructions and the cancellation notice. */
+    /**
+     * The one confirmation email (booking_confirmed). After a deposit it also carries the
+     * balance, the cancellation notice and the balance payment instructions.
+     */
     public static function confirmed(int $bookingId): bool
     {
         $data = self::data($bookingId);
-        if ($data === null) {
-            return false;
-        }
-        $template = $data['booking']['status'] === 'deposit_paid' ? 'deposit_confirmed' : 'booking_confirmed';
-        return self::send($data, $template, self::confirmationPdf($data['booking']));
+        return $data !== null && self::send($data, 'booking_confirmed', self::confirmationPdf($data['booking']));
     }
 
     /** "We are waiting for your payment", with a link back to pay. */

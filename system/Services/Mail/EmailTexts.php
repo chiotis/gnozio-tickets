@@ -35,10 +35,7 @@ final class EmailTexts
             'email.confirmed.subject' => ['ref'],
             'email.confirmed.body' => ['amount'],
             'email.confirmed.body_free' => [],
-        ],
-        'deposit_confirmed' => [
-            'email.deposit.subject' => ['ref'],
-            'email.deposit.body' => ['amount', 'balance'],
+            'email.confirmed.deposit' => ['balance'],
             'email.deposit.how_to_pay' => [],
         ],
         'balance_reminder' => [
@@ -95,7 +92,7 @@ final class EmailTexts
 
     /** Who receives each template, for the list in Settings. */
     public const AUDIENCE = [
-        'common' => 'buyer', 'booking_received' => 'buyer', 'booking_confirmed' => 'buyer', 'deposit_confirmed' => 'buyer',
+        'common' => 'buyer', 'booking_received' => 'buyer', 'booking_confirmed' => 'buyer',
         'balance_reminder' => 'buyer', 'balance_recorded' => 'buyer', 'tickets_changed' => 'buyer', 'booking_cancelled' => 'buyer',
         'booking_conflict' => 'buyer', 'staff_new_booking' => 'staff', 'staff_payment_problem' => 'staff',
         'account_verify' => 'account', 'password_reset' => 'account', 'user_invite' => 'account',

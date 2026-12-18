@@ -50,6 +50,13 @@ test('email templates: admins edit, preview and reset a template from Settings',
     assert_contains('Thanks for ' . e(money(48000, 'EUR')) . '.<br>', $preview->body);
     assert_contains('See you soon.', $preview->body);
     assert_contains('Sample event', $preview->body);
+    assert_false(str_contains($preview->body, 'is a deposit'), 'paid preview: no deposit texts');
+    $withDeposit = http('GET', '/admin/settings/emails/booking_confirmed/preview', [], ['lang' => 'en', 'deposit' => '1'])->body;
+    assert_contains('The amount you paid is a deposit.', $withDeposit);
+    assert_contains('The deposit is not refundable.', $withDeposit);
+    assert_contains('How to pay the balance', $withDeposit);
+    assert_contains('IBAN', $withDeposit);
+    assert_false(EmailTexts::exists('deposit_confirmed'), 'no separate deposit email');
     assert_same(\App\Controllers\Admin\EmailsController::PREVIEW_CSP, $preview->headers['Content-Security-Policy']);
     foreach (array_keys(EmailTexts::TEMPLATES) as $name) {
         foreach (['el', 'en'] as $lang) {
