@@ -173,6 +173,22 @@ final class FormSchema
         }
     }
 
+    /** A pass's own dates (starts_on / ends_on), shown on the confirmation instead of the event's. */
+    private static function passDates(array $o, string $op, array &$e): void
+    {
+        foreach (['starts_on', 'ends_on'] as $key) {
+            if (isset($o[$key]) && (!is_string($o[$key]) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $o[$key]) || strtotime($o[$key]) === false)) {
+                $e[] = "{$op}.{$key}: use a date like \"2027-06-11\" in quotes";
+                return;
+            }
+        }
+        if (isset($o['ends_on']) && !isset($o['starts_on'])) {
+            $e[] = "{$op}.ends_on: set starts_on too";
+        } elseif (isset($o['starts_on'], $o['ends_on']) && $o['ends_on'] < $o['starts_on']) {
+            $e[] = "{$op}.ends_on: must not be before starts_on";
+        }
+    }
+
     private static function packages(array $f, string $p, FormDefinition $form, array &$e): void
     {
         $ids = array_keys($form->packages());
@@ -195,6 +211,7 @@ final class FormSchema
             if (isset($o['nights']) && (!is_int($o['nights']) || $o['nights'] < 0)) {
                 $e[] = "{$op}.nights: must be a whole number";
             }
+            self::passDates($o, $op, $e);
             if (isset($o['discount'])) {
                 self::cents($o['discount']['amount'] ?? null, "{$op}.discount.amount", $e, false);
                 self::per($o['discount']['per'] ?? 'booking', ['person', 'booking'], "{$op}.discount.per", $e);

@@ -179,6 +179,13 @@ function format_day(DateTimeImmutable $date, bool $weekday = false, bool $year =
     return $text;
 }
 
+/** Calendar days without a time zone, "2027-06-11" to "2027-06-13": "11–13 June 2027". */
+function format_days(string $from, ?string $to = null): string
+{
+    $utc = static fn (string $d): string => substr($d, 0, 10) . 'T00:00:00Z';
+    return format_date_range($utc($from), $to !== null && $to !== '' ? $utc($to) : null, 'UTC');
+}
+
 /** Human date range of an event: "20–25 June 2027", "28 June – 2 July 2027", "20 June 2027, 18:00". */
 function format_date_range(?string $startUtc, ?string $endUtc, ?string $tz = null): string
 {

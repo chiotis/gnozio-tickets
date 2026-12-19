@@ -124,6 +124,11 @@ final class EmailTemplatesController
                 ['kind' => 'package', 'label' => 'Full pass', 'quantity' => 2, 'total_cents' => 36000],
                 ['kind' => 'addon', 'label' => 'Hotel, 3 nights', 'quantity' => 1, 'total_cents' => 12000],
             ],
+            'package' => [
+                'label' => 'Full pass',
+                'includes' => [['el' => 'Όλα τα workshops και τα πάρτι', 'en' => 'All workshops and parties'], ['el' => 'Ξενοδοχείο', 'en' => 'Hotel']],
+                'excludes' => [['el' => 'Ποτά', 'en' => 'Drinks']],
+            ],
             'attendees' => [['name' => 'Maria Papadopoulou', 'email' => 'maria@example.com'], ['name' => 'Nikos Georgiou', 'email' => '']],
             'tickets' => [],
             'notices' => $deposit ? [['el' => 'Η προκαταβολή δεν επιστρέφεται.', 'en' => 'The deposit is not refundable.']] : [],

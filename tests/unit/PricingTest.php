@@ -340,6 +340,21 @@ test('forms: schema errors name the path and what is expected', function () {
     assert_contains('YAML:', $e->errors()[0]);
 });
 
+test('forms: a pass may have its own dates; they must be days in order', function () {
+    $pkg = static fn (string $extra): string => "steps:\n  - id: a\n    blocks:\n      - type: package_select\n        id: package\n        options:\n          - id: p\n            tiers: [{ price: 100 }]\n" . $extra;
+    $form = FormDefinition::fromYaml($pkg("            starts_on: \"2027-06-11\"\n            ends_on: \"2027-06-13\"\n"));
+    assert_same('2027-06-11', $form->package('p')['starts_on']);
+    $all = implode("\n", assert_throws(FormException::class, fn () => FormDefinition::fromYaml($pkg("            starts_on: \"2027-06-13\"\n            ends_on: \"2027-06-11\"\n")))->errors());
+    assert_contains('options[0].ends_on: must not be before starts_on', $all);
+    $all = implode("\n", assert_throws(FormException::class, fn () => FormDefinition::fromYaml($pkg("            starts_on: \"11/6/2027\"\n")))->errors());
+    assert_contains('options[0].starts_on: use a date like', $all);
+    $all = implode("\n", assert_throws(FormException::class, fn () => FormDefinition::fromYaml($pkg("            ends_on: \"2027-06-13\"\n")))->errors());
+    assert_contains('options[0].ends_on: set starts_on too', $all);
+    assert_same('11–13 June 2027', format_days('2027-06-11', '2027-06-13'));
+    assert_same('30 June – 2 July 2027', format_days('2027-06-30', '2027-07-02'));
+    assert_same('11 June 2027', format_days('2027-06-11'));
+});
+
 // ------------------------------------------------------------ conditions (shared with JS)
 
 test('conditions: shared PHP/JS cases', function () {

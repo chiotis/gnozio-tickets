@@ -51,7 +51,7 @@ final class TicketPdf
             $pdf->text($m, 36, self::siteName(), 10, true, self::MUTED);
             $pdf->textRight($right, 36, t('tickets.confirmation'), 10, true, self::MUTED);
             $y = 58 + $pdf->paragraph($m, 58, $width, $event !== null ? tr($event['title']) : '', 20, true, self::INK, 1.25);
-            $when = $event !== null ? format_date_range($event['starts_at'] ?? null, $event['ends_at'] ?? null, $event['timezone'] ?? null) : '';
+            $when = (string) ($data['dates'] ?? Booking::dates(null, $event));
             $where = self::venue($event);
             foreach (array_filter([$when, $where]) as $line) {
                 $y += $pdf->paragraph($m, $y, $width, $line, 10.5, false, self::MUTED);
@@ -106,6 +106,27 @@ final class TicketPdf
                 $instructions = $event !== null ? tr($event['balance_instructions'] ?? '') : '';
                 if ($instructions !== '') {
                     $y += $pdf->paragraph($m, $y, $width, $instructions, 9.5, false, self::MUTED) + 6;
+                }
+            }
+            // What the pass includes and does not, so the buyer remembers months later.
+            $package = $data['package'] ?? null;
+            $lines = [];
+            foreach ((array) ($package['includes'] ?? []) as $l) {
+                if (trim(tr($l)) !== '') {
+                    $lines[] = ['✓  ' . tr($l), self::INK];
+                }
+            }
+            foreach ((array) ($package['excludes'] ?? []) as $l) {
+                if (trim(tr($l)) !== '') {
+                    $lines[] = ['✗  ' . t('email.booking.not_included', ['item' => tr($l)]), self::MUTED];
+                }
+            }
+            if ($lines !== []) {
+                $y = self::pageBreak($pdf, $y + 10, 60);
+                $pdf->text($m, $y, t('email.booking.your_pass', ['pass' => tr($package['label'] ?? '')]), 11, true);
+                $y += 18;
+                foreach ($lines as [$text, $color]) {
+                    $y = self::pageBreak($pdf, $y + $pdf->paragraph($m, $y, $width, $text, 9.5, false, $color) + 3);
                 }
             }
             foreach ($data['notices'] as $notice) {
@@ -178,7 +199,7 @@ final class TicketPdf
         $x = $m + 16;
         $y = $top + 52;
         $y += $pdf->paragraph($x, $y, $textW, $event !== null ? tr($event['title']) : '', 17, true, self::INK, 1.2) + 4;
-        $when = $event !== null ? format_date_range($event['starts_at'] ?? null, $event['ends_at'] ?? null, $event['timezone'] ?? null) : '';
+        $when = Booking::dates(Booking::package($booking), $event);
         foreach (array_filter([$when, self::venue($event)]) as $line) {
             $y += $pdf->paragraph($x, $y, $textW, $line, 9.5, false, self::MUTED);
         }

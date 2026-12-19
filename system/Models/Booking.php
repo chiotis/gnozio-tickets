@@ -41,6 +41,37 @@ final class Booking
         return $slug !== null ? Event::find($slug) : null;
     }
 
+    /**
+     * The pass a booking is for, as the form version it was booked with defines it (label,
+     * includes, excludes, dates). The pass's dates fall back to the current form, so dates
+     * added to a form later also show on earlier bookings.
+     */
+    public static function package(array $booking): ?array
+    {
+        $slug = self::eventSlug($booking);
+        $id = (string) ($booking['package_id'] ?? '');
+        if ($slug === null || $id === '') {
+            return null;
+        }
+        $package = EventForm::version($slug, (string) $booking['form_hash'])?->package($id);
+        if ($package === null || empty($package['starts_on'])) {
+            $current = EventForm::tryLoad($slug)?->package($id);
+            if ($current !== null && !empty($current['starts_on'])) {
+                $package = ($package ?? $current) + ['starts_on' => $current['starts_on'], 'ends_on' => $current['ends_on'] ?? null];
+            }
+        }
+        return $package;
+    }
+
+    /** The dates a booking covers: its pass's own dates when set, else the event's. */
+    public static function dates(?array $package, ?array $event): string
+    {
+        if (!empty($package['starts_on'])) {
+            return format_days((string) $package['starts_on'], isset($package['ends_on']) ? (string) $package['ends_on'] : null);
+        }
+        return $event !== null ? format_date_range($event['starts_at'] ?? null, $event['ends_at'] ?? null, $event['timezone'] ?? null) : '';
+    }
+
     /** A user's bookings, newest first, with the event title. */
     public static function forUser(int $userId): array
     {

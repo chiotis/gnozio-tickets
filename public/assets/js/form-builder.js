@@ -567,6 +567,12 @@
             out.push(section(t(key), rows, lines.length > 0));
         });
 
+        // The pass's own dates, shown on the confirmation instead of the event's
+        out.push(section(t('pass_dates'), [
+            grid([dateInput(p, 'starts_on', t('starts_on')), dateInput(p, 'ends_on', t('ends_on'))]),
+            h('p', { class: HELP, text: t('pass_dates_help') })
+        ], !!(p.starts_on || p.ends_on)));
+
         // Payment
         p.payment = isMap(p.payment) ? p.payment : { full: true };
         var pay = p.payment;

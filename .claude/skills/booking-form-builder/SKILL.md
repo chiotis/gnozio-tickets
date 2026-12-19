@@ -21,7 +21,9 @@ templates are in `system/Services/Forms/templates/` (`simple`, `conference`, `fe
 
 1. **Collect the rules** before writing anything. For every package: name, what it includes and
    excludes, price per person or per booking, the price tiers with their last day, the last day
-   it sells, full payment and/or a fixed deposit, nights (if any charge is per night). For rooms:
+   it sells, full payment and/or a fixed deposit, nights (if any charge is per night), its own
+   first and last day when it does not cover the whole event (`starts_on` / `ends_on`; offer
+   packages that reuse another's tiers need their own). For rooms:
    persons per option and any surcharge. For extras: price (0 = free), per person or per
    booking, which packages offer them. Attendee fields, discount/booker codes, notices (e.g.
    deposit refund policy). If a rule about money is unclear, ask; do not guess.
@@ -123,6 +125,8 @@ Documented in the spec but **not implemented yet**, so do not rely on them: `exp
       includes: [ { el: "Ferry", en: "Ferry" }, { el: "2 νύχτες B&B", en: "2 nights B&B" } ]
       excludes: [ { el: "Ποτό", en: "Drinks" } ]
       nights: 2                     # needed by every per-night charge
+      starts_on: "2027-06-11"       # the pass's own days, when shorter than the event (since v1.16.0);
+      ends_on: "2027-06-13"         #   shown on the form, confirmation email, PDF and tickets
       price_per: person             # or booking
       tiers:                        # in date order; the first whose 'until' has not passed wins
         - { label: "Super Early Bird", price: 36000, until: "2026-12-31" }
