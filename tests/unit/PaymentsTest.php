@@ -160,6 +160,31 @@ test('payments: a 1796 webhook confirms a full payment once, however often it ar
     assert_true($log[0]['processed_at'] !== null);
 });
 
+test('payments: the confirmation shows the pass\'s own dates and what it includes, in the email and the PDF', function () {
+    $viva = viva_setup();
+    book('deposit');
+    webhook($viva->pay($viva->lastOrderCode()));
+    $mail = Mailer::sent()[0];
+    assert_contains('11–13 June 2027', $mail['html'], 'the 3-day pass dates, not the event\'s');
+    assert_false(str_contains($mail['html'], '9–13 June 2027'), 'not the event dates');
+    assert_contains('What 3-Day Pass includes', $mail['html']);
+    assert_contains('2 nights B&amp;B with half board', $mail['html']);
+    assert_contains('Ferry Piraeus–island–Piraeus', $mail['html']);
+    $pdf = App\Services\Tickets\TicketPdf::confirmation(the_booking());
+    assert_true(str_starts_with($pdf, '%PDF'), 'the PDF still builds');
+});
+
+test('payments: dates added to a pass later show on earlier bookings; a pass without dates shows the event\'s', function () {
+    $viva = viva_setup();
+    $yaml = (string) file_get_contents(BASE_PATH . '/tests/fixtures/forms/island-dance-festival.yaml');
+    EventForm::save('island-fest', str_replace("            starts_on: \"2027-06-11\"\n            ends_on: \"2027-06-13\"\n", '', $yaml));
+    book('deposit');
+    EventForm::save('island-fest', $yaml);
+    $b = the_booking();
+    assert_same('11–13 June 2027', Booking::dates(Booking::package($b), Booking::event($b)));
+    assert_contains('9–13 June 2027', Booking::dates(null, Booking::event($b)));
+});
+
 test('payments: a deposit ends as deposit_paid with the cancellation notice and balance instructions', function () {
     $viva = viva_setup();
     book('deposit');

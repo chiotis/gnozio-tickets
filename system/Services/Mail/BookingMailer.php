@@ -137,7 +137,7 @@ final class BookingMailer
             '{{booking.balance}}' => money(max(0, (int) $b['total_cents'] - (int) $b['paid_cents']), $cur),
             '{{booking.link}}' => $data['link'],
             '{{event.title}}' => $event !== null ? tr($event['title']) : '',
-            '{{event.dates}}' => $event !== null ? format_date_range($event['starts_at'] ?? null, $event['ends_at'] ?? null) : '',
+            '{{event.dates}}' => (string) ($data['dates'] ?? Booking::dates(null, $event)),
             '{{event.balance_instructions}}' => $event !== null ? tr($event['balance_instructions'] ?? '') : '',
             '{{attendees}}' => implode(', ', array_filter(array_map(static fn ($a) => (string) $a['name'], $data['attendees']))),
         ];
@@ -197,9 +197,12 @@ final class BookingMailer
         }
         $user = Database::one('SELECT name, email FROM users WHERE id = ?', [$booking['user_id']]);
         $event = Booking::event($booking);
+        $package = Booking::package($booking);
         return [
             'booking' => $booking,
             'event' => $event,
+            'package' => $package,
+            'dates' => Booking::dates($package, $event),
             'name' => (string) ($user['name'] ?? ''),
             'to' => (string) ($user['email'] ?? ''),
             'items' => Booking::items($bookingId),

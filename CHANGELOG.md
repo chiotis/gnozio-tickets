@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-19
+
+### Added
+- A pass can have its own dates (booking form → pass → "Dates of this pass", or `starts_on` /
+  `ends_on` in form.yaml), e.g. 11–13 June for a 3-day pass in a 9–13 June festival. They show
+  on the pass card, in the confirmation email, the PDF and the tickets instead of the event's
+  dates. Dates added later also show for earlier bookings.
+- The confirmation email and PDF list what the booked pass includes and does not include.
+
 ## [1.15.0] - 2026-12-18
 
 ### Changed

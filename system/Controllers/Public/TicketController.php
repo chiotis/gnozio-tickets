@@ -34,6 +34,7 @@ final class TicketController
             'ticket' => $ticket,
             'booking' => $booking,
             'event' => $event,
+            'dates' => Booking::dates(Booking::package($booking), $event),
             'qr' => $ticket['status'] === 'valid' ? QrCode::encode(TicketService::payload($ticket))->svg(t('tickets.qr_label')) : null,
             'replacement' => $ticket['status'] === 'void' ? self::replacement((int) $ticket['id']) : null,
         ], 'public')->withHeader('X-Robots-Tag', 'noindex')->withHeader('Cache-Control', 'private, no-store')->withHeader('Referrer-Policy', 'no-referrer');

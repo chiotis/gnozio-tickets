@@ -255,6 +255,9 @@ $renderBlock = static function (array $block) use ($form, $field, $cards, $avail
                 if (isset($p['discount'])) {
                     $body .= '<span class="mt-1 block text-sm font-medium text-green-700">' . e(t('book.offer_off', ['amount' => money((int) $p['discount']['amount'], $currency)])) . '</span>';
                 }
+                if (!empty($p['starts_on'])) {
+                    $body .= '<span class="mt-1 block text-sm text-gray-700">' . e(format_days((string) $p['starts_on'], isset($p['ends_on']) ? (string) $p['ends_on'] : null)) . '</span>';
+                }
                 if (!empty($p['includes'])) {
                     $body .= '<ul class="mt-2 space-y-0.5 text-sm text-gray-600">';
                     foreach ((array) $p['includes'] as $inc) {

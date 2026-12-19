@@ -58,6 +58,8 @@ steps:
               full: true
           - id: three_day
             label: { el: "3-Day Pass", en: "3-Day Pass" }
+            starts_on: "2027-06-11"
+            ends_on: "2027-06-13"
             badge: { el: "ΔΩΡΕΑΝ T-Shirt", en: "FREE T-Shirt" }
             includes:
               - { el: "Full Pass", en: "Full Pass" }

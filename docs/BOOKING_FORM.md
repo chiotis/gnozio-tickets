@@ -108,6 +108,8 @@ a combinable code goes with any other code, and two non-combinable codes never g
       excludes: ["Drinks", "Boat trip", ...]
       badge: { el: "ΔΩΡΕΑΝ T-Shirt", en: "FREE T-Shirt" }
       nights: 2                       # used by per-night surcharges
+      starts_on: "2027-06-11"         # optional: the pass's own first and last day
+      ends_on: "2027-06-13"
       price_per: person
       tiers:                          # first tier whose 'until' is not passed wins
         - { label: "Super Early Bird", price: 36000, until: "2026-12-31" }
@@ -126,6 +128,12 @@ a combinable code goes with any other code, and two non-combinable codes never g
 
 Rules:
 
+- `starts_on` / `ends_on` (optional, since v1.16.0) are the days a pass covers when it is
+  shorter than the event, e.g. a 3-day pass in a 5-day festival. They show on the package card,
+  in the confirmation email, the PDF, the ticket page and `{{event.dates}}`; without them the
+  event's dates show. Dates added to a pass later also show for its earlier bookings. The
+  confirmation email and PDF also list the pass's `includes` and `excludes`, so buyers can see
+  months later what they booked.
 - Package cards on the event page and in the form show the package's fixed deposit. The rule
   that the deposit never rises with the tiers is internal and is not spelled out to buyers.
 - Every package stops selling at its own `available_until` (or the event's booking close date,

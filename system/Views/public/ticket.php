@@ -7,6 +7,7 @@ App\Core\View::share('meta', ['accent' => $event['accent'] ?? null, 'noindex' =>
 $valid = $ticket['status'] === 'valid' && in_array($booking['status'], App\Models\Booking::CONSUMING, true);
 $venue = $event['locations'][0] ?? null;
 $venueText = is_array($venue) ? trim(tr($venue['name'] ?? '') . (tr($venue['address'] ?? '') !== '' ? ', ' . tr($venue['address']) : ''), ', ') : '';
+$dates ??= App\Models\Booking::dates(null, $event ?? null);
 ?>
 <div class="mx-auto max-w-md px-4 py-6 sm:py-10">
     <article class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -15,8 +16,8 @@ $venueText = is_array($venue) ? trim(tr($venue['name'] ?? '') . (tr($venue['addr
         </header>
         <div class="px-5 pt-5">
             <h1 class="text-xl font-bold text-gray-900"><?= e($event !== null ? tr($event['title']) : '') ?></h1>
-            <?php if ($event !== null && $event['starts_at']): ?>
-                <p class="mt-1 text-sm text-gray-600"><?= e(format_date_range($event['starts_at'], $event['ends_at'], $event['timezone'] ?? null)) ?></p>
+            <?php if ($dates !== ''): ?>
+                <p class="mt-1 text-sm text-gray-600"><?= e($dates) ?></p>
             <?php endif; ?>
             <?php if ($venueText !== ''): ?><p class="text-sm text-gray-600"><?= e($venueText) ?></p><?php endif; ?>
         </div>
